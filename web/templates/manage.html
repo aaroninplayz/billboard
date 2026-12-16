@@ -1,0 +1,110 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Public Board</a>
+  </div>
+
+  {{if .Message}}
+  <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md font-label text-label-sm">{{.Message}}</div>
+  {{end}}
+  {{if .Error}}
+  <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-md font-label text-label-sm">{{.Error}}</div>
+  {{end}}
+
+  {{with .Opp}}
+  <section aria-label="Listing status and quick actions" class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <span class="pill {{if eq .Status "live"}}bg-badge-civic-bg text-badge-civic-ink{{else if eq .Status "closed"}}bg-light-surface-container-high text-light-on-surface-variant{{else}}bg-badge-local-bg text-badge-local-ink{{end}}">{{.Status}}</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.DeadlineLabel}} — Renewal {{.RenewalsCount}} of 3</span>
+    </div>
+
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-md text-light-on-surface">{{.Title}}</h1>
+      <p class="text-body-sm text-light-on-surface-variant">{{.OrganizerName}} · {{.Location}} · {{.ModeLabel}}</p>
+    </div>
+
+    <div class="pt-gutter-sm border-t flex flex-wrap items-center gap-gutter-sm">
+      {{if lt .RenewalsCount 3}}
+      <form method="POST" action="/manage/{{.ManageToken}}/renew">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <button type="submit" class="btn-primary">Renew (+30 Days)</button>
+      </form>
+      {{else}}
+      <a href="/post?from={{.ManageToken}}" class="btn-primary">Recreate Fresh Listing →</a>
+      {{end}}
+
+      <button type="button" onclick="document.getElementById('edit-box').hidden = !document.getElementById('edit-box').hidden" class="btn-secondary">Edit Details</button>
+
+      {{if ne .Status "closed"}}
+      <form method="POST" action="/manage/{{.ManageToken}}/close" onsubmit="return confirm('Close this listing immediately?');">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <button type="submit" class="btn-danger">Close Listing</button>
+      </form>
+      {{end}}
+    </div>
+
+    <form id="edit-box" hidden method="POST" action="/manage/{{.ManageToken}}/edit" class="border-t pt-gutter-md flex flex-col gap-gutter-sm">
+      <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+      <label class="font-label text-label-sm">Title <input name="title" type="text" required value="{{.Title}}"></label>
+      <label class="font-label text-label-sm">Location <input name="location" type="text" required value="{{.Location}}"></label>
+      <label class="font-label text-label-sm">Eligibility <input name="eligibility" type="text" required value="{{.Eligibility}}"></label>
+      <label class="font-label text-label-sm">Pay / Cost Display <input name="pay_display" type="text" value="{{.PayDisplay}}"></label>
+      <label class="font-label text-label-sm">Description <textarea name="description" rows="3" required>{{.Description}}</textarea></label>
+      <button type="submit" class="btn-primary">Save Changes</button>
+    </form>
+  </section>
+
+  <section class="grid grid-cols-2 bg-light-surface-container-lowest border rounded-sm divide-y" style="grid-template-columns: repeat(2, 1fr);">
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-top: 0; border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Total Views</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.ViewsCount}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-top: 0;">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Total Applicants</span>
+      <span class="font-headline text-headline-md tabular-nums">{{len $.Applications}}</span>
+    </div>
+  </section>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div>
+        <h2 class="font-headline text-title-lg">Applicants</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Visible only to you via this private link. Auto-purges after listing expiry.</p>
+      </div>
+      {{if $.Applications}}
+      <a href="/manage/{{.ManageToken}}/export.csv" class="btn-secondary">Export CSV</a>
+      {{end}}
+    </div>
+
+    {{if $.Applications}}
+      {{range $.Applications}}
+      <article class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap justify-between gap-gutter-sm">
+          <div>
+            <h3 class="font-headline text-title-md">{{.FullName}}</h3>
+            <span class="text-body-sm text-light-on-surface-variant">{{.EducationLevel}} · {{.Availability}}</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.CreatedAt.Format "02 Jan 2006"}}</span>
+        </div>
+        <div class="font-mono text-mono-sm text-light-on-surface">{{.Contact}}</div>
+        {{if .Note}}
+        <p class="text-body-md bg-light-surface-container-low border rounded-sm p-gutter-md">“{{.Note}}”</p>
+        {{end}}
+        <div class="flex justify-end">
+          <form method="POST" action="/manage/{{$.Opp.ManageToken}}/applicants/{{.ID}}/delete" onsubmit="return confirm('Delete this applicant permanently?');">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <button type="submit" class="btn-danger">Delete Applicant</button>
+          </form>
+        </div>
+      </article>
+      {{end}}
+    {{else}}
+      <div class="p-gutter-xl text-center flex flex-col items-center gap-gutter-xs">
+        <p class="font-headline text-title-md">No applications have arrived yet.</p>
+        <p class="text-body-sm text-light-on-surface-variant">New Quick Apply submissions appear here automatically.</p>
+      </div>
+    {{end}}
+  </section>
+  {{end}}
+</main>
+{{end}}

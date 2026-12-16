@@ -1,0 +1,19 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-md mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <h1 class="font-headline text-headline-md">Coordinator Login</h1>
+    <p class="text-body-sm text-light-on-surface-variant">Sign in to review pending listings and view aggregate demand analytics (no student PII).</p>
+    {{if .Error}}
+    <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-sm text-body-sm">{{.Error}}</div>
+    {{end}}
+    <form method="POST" action="/admin/login" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="admin-pass" class="font-label text-label-sm">Coordinator Password</label>
+        <input id="admin-pass" name="password" type="password" required placeholder="Enter coordinator password">
+      </div>
+      <button type="submit" class="btn-primary w-full">Sign In</button>
+    </form>
+  </section>
+</main>
+{{end}}

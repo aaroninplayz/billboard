@@ -1,0 +1,180 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+    <div>
+      <h1 class="font-headline text-headline-md">Coordinator Dashboard</h1>
+      <p class="text-body-sm text-light-on-surface-variant">Moderation queue &amp; aggregate analytics only (zero student PII).</p>
+    </div>
+    <form method="POST" action="/admin/logout">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <button type="submit" class="btn-secondary">Sign Out</button>
+    </form>
+  </div>
+
+  {{if .Message}}
+  <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md font-label text-label-sm">{{.Message}}</div>
+  {{end}}
+
+  {{with .Analytics}}
+  <section aria-label="Key board metrics" class="grid grid-cols-2 lg:grid-cols-4 bg-light-surface-container-lowest border rounded-sm">
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Active Listings</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.ActiveListings}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Pending Approvals</span>
+      <span class="font-headline text-headline-md text-light-primary tabular-nums">{{.PendingApprovals}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Total Views</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.TotalViews}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Applications / Clicks</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.TotalAppsClicks}}</span>
+    </div>
+  </section>
+  {{end}}
+
+  <section aria-label="Moderation queue" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div>
+        <h2 class="font-headline text-title-lg">Moderation Queue</h2>
+        <p class="text-body-sm text-light-on-surface-variant">New and flagged listings awaiting coordinator review.</p>
+      </div>
+      <span class="font-mono text-mono-sm text-light-primary">{{len .Queue}} AWAITING REVIEW</span>
+    </div>
+
+    {{if .Queue}}
+      {{range .Queue}}
+      <article class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
+              {{if eq .Status "flagged"}}
+              <span class="pill bg-light-error-container text-light-on-error-container">Flagged: {{.FlagReason}}</span>
+              {{end}}
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">Submitted {{.CreatedAt.Format "02 Jan"}}</span>
+            </div>
+            <h3 class="font-headline text-title-md pt-gutter-xs">{{.Title}}</h3>
+            <p class="text-body-sm text-light-on-surface-variant">{{.OrganizerName}} · {{.Location}} · {{.ApplyMode}}</p>
+            <p class="text-body-sm text-light-on-surface">{{.Description}}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <form method="POST" action="/admin/listings/{{.ID}}/approve">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-primary">Approve</button>
+            </form>
+            <form method="POST" action="/admin/listings/{{.ID}}/reject" class="flex items-center gap-gutter-xs">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <select name="reason" aria-label="Rejection reason" style="min-width: 170px;">
+                <option value="Incomplete details">Incomplete details</option>
+                <option value="Missing stipend/fee">Missing stipend/fee</option>
+                <option value="Duplicate">Duplicate</option>
+                <option value="Outside scope">Outside scope</option>
+              </select>
+              <button type="submit" class="btn-danger">Reject</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    {{else}}
+      <div class="p-gutter-xl text-center">
+        <p class="font-headline text-title-md">All caught up</p>
+        <p class="text-body-sm text-light-on-surface-variant">No listings are waiting for coordinator review.</p>
+      </div>
+    {{end}}
+  </section>
+
+  {{with .Analytics}}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    <section class="lg:col-span-7 bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-baseline justify-between border-b pb-gutter-sm">
+        <h2 class="font-headline text-title-lg">Demand by Category</h2>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant">Views vs. Applications</span>
+      </div>
+      <div class="flex flex-col gap-gutter-md">
+        {{range .ByCategory}}
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-md">{{.Label}}</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.Views}} views · {{.Apps}} apps</span>
+          </div>
+          <div class="w-full rounded-sm bg-light-surface-container overflow-hidden" style="height: 10px;">
+            <div class="h-full {{.BarClass}}" style="height: 10px; width: {{.WidthPct}}%;"></div>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </section>
+
+    <section class="lg:col-span-5 bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-lg border-b pb-gutter-sm">Search Demand</h2>
+      <div>
+        <span class="font-label text-label-sm text-light-on-surface-variant">Top Searched Keywords</span>
+        <ul class="divide-y text-body-sm" style="list-style: none; padding: 0; margin: 8px 0 0 0;">
+          {{range .TopKeywords}}
+          <li class="py-gutter-xs flex justify-between"><span>“{{.Query}}”</span><span class="font-mono text-mono-sm">{{.Count}}</span></li>
+          {{else}}
+          <li class="py-gutter-xs text-light-on-surface-variant">No searches logged yet.</li>
+          {{end}}
+        </ul>
+      </div>
+      <div class="bg-badge-local-bg text-badge-local-ink border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md">Zero-Result Searches</span>
+        <div class="flex flex-wrap gap-gutter-xs font-mono text-mono-sm">
+          {{range .ZeroResults}}
+          <span class="pill bg-light-surface-container-lowest border">{{.Query}} ({{.Count}})</span>
+          {{else}}
+          <span>None yet.</span>
+          {{end}}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+    <div>
+      <h2 class="font-headline text-title-md">Lifecycle Monitor</h2>
+      <p class="text-body-sm text-light-on-surface-variant">Automated renewal links email organizers 7d and 1d before expiry.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <div class="pill bg-badge-local-bg text-badge-local-ink">Expiring Soon (7d): {{.ExpiringSoonCount}}</div>
+      <div class="pill bg-light-surface-container-low border">2-Day Grace: {{.GraceCount}}</div>
+      <form method="POST" action="/admin/lifecycle/sweep">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <button type="submit" class="btn-secondary">Run Sweep Now</button>
+      </form>
+    </div>
+  </section>
+  {{end}}
+
+  <section aria-label="Active listings oversight" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <div class="p-gutter-lg flex items-center justify-between">
+      <div>
+        <h2 class="font-headline text-title-lg">Active Listings Oversight</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Unpublish any live listing if needed (aggregate counts only).</p>
+      </div>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant">{{len .LiveListings}} LIVE</span>
+    </div>
+    {{range .LiveListings}}
+    <div class="p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div>
+        <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
+        <strong class="font-headline text-title-md" style="margin-left: 8px;">{{.Title}}</strong>
+        <div class="text-body-sm text-light-on-surface-variant">{{.OrganizerName}} · Views: {{.ViewsCount}} · Clicks: {{.ClicksCount}} · {{.DeadlineLabel}}</div>
+      </div>
+      <form method="POST" action="/admin/listings/{{.ID}}/close" onsubmit="return confirm('Unpublish this live listing?');">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <button type="submit" class="btn-danger">Unpublish</button>
+      </form>
+    </div>
+    {{else}}
+    <div class="p-gutter-lg text-body-sm text-light-on-surface-variant">No live listings.</div>
+    {{end}}
+  </section>
+</main>
+{{end}}

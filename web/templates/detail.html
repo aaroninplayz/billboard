@@ -1,0 +1,150 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-xl">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+  </div>
+
+  {{with .Opp}}
+  <section aria-label="Opportunity summary" class="bg-light-surface-container-lowest border rounded-sm overflow-hidden">
+    <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
+        <span aria-hidden="true" class="text-light-outline-variant">|</span>
+        <span class="font-mono text-mono-sm text-light-primary">{{.DeadlineLabel}}</span>
+      </div>
+      <h1 class="font-headline text-headline-lg text-light-on-surface">{{.Title}}</h1>
+      <div class="flex flex-wrap items-center gap-gutter-md text-light-on-surface-variant text-body-md">
+        <span>{{.OrganizerName}}</span>
+        <span>·</span>
+        <span>{{.Location}} · {{.ModeLabel}}</span>
+      </div>
+    </div>
+
+    <div class="bg-light-surface-container-low border-t grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0">
+      <div class="p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Pay / Cost</span>
+        <span class="font-headline text-title-md text-light-on-surface">{{if .PayDisplay}}{{.PayDisplay}}{{else}}{{.PayType}}{{end}}</span>
+      </div>
+      <div class="p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">{{if eq .Category "events"}}Date &amp; Time{{else}}Duration / Shift{{end}}</span>
+        <span class="font-headline text-title-md text-light-on-surface">{{if eq .Category "events"}}{{.EventDate}} {{.EventTime}}{{else if .DurationOrShift}}{{.DurationOrShift}}{{else}}Flexible{{end}}</span>
+      </div>
+      <div class="p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Eligibility</span>
+        <span class="font-headline text-title-md text-light-on-surface">{{.Eligibility}}</span>
+      </div>
+      <div class="p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Status</span>
+        <span class="font-headline text-title-md text-light-primary">{{.DeadlineLabel}}</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl items-start">
+    <div class="md:col-span-7 bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-lg">
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Overview</h2>
+        <p class="text-body-md text-light-on-surface" style="white-space: pre-line;">{{.Description}}</p>
+      </section>
+      <section class="flex flex-col gap-gutter-sm border-t pt-gutter-lg">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Eligibility</h2>
+        <p class="text-body-md text-light-on-surface">{{.Eligibility}}</p>
+      </section>
+      {{if .CertificateSupport}}
+      <section class="flex flex-col gap-gutter-sm border-t pt-gutter-lg">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Certificate / Support</h2>
+        <p class="text-body-md text-light-on-surface">{{.CertificateSupport}}</p>
+      </section>
+      {{end}}
+    </div>
+
+    <aside class="md:col-span-5 md:sticky md:top-20 bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-lg text-light-on-surface">Take Action</h2>
+      <p class="text-body-sm text-light-on-surface-variant">No student account required.</p>
+
+      {{if eq .ApplyMode "quick"}}
+        {{if $.Applied}}
+        <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+          <strong class="font-headline text-title-md">Application received</strong>
+          <p class="text-body-sm">{{.OrganizerName}} can now view your details and reach out to you.</p>
+        </div>
+        {{else}}
+        <form method="POST" action="/opportunities/{{.ID}}/apply" class="flex flex-col gap-gutter-sm">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-name" class="font-label text-label-sm">Full Name</label>
+            <input id="app-name" name="full_name" type="text" required placeholder="e.g. Priya Nair">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-contact" class="font-label text-label-sm">Phone or Email</label>
+            <input id="app-contact" name="contact" type="text" required placeholder="e.g. +91 98450 11223 or name@college.edu">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-edu" class="font-label text-label-sm">College / Education Level</label>
+            <select id="app-edu" name="education_level">
+              <option value="College / University Student">College / University Student</option>
+              <option value="Vocational / Trade Program">Vocational / Trade Program</option>
+              <option value="High School Graduate">High School Graduate</option>
+              <option value="Other / Self-Taught">Other / Self-Taught</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-avail" class="font-label text-label-sm">Availability</label>
+            <select id="app-avail" name="availability">
+              <option value="Flexible">Flexible</option>
+              <option value="Weekdays">Weekdays</option>
+              <option value="Evenings">Evenings</option>
+              <option value="Weekends">Weekends</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-note" class="font-label text-label-sm">Short Note (optional)</label>
+            <textarea id="app-note" name="note" rows="3" placeholder="Briefly share your interest or relevant skill..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary w-full">Submit Quick Application</button>
+          <a href="/opportunities/{{.ID}}/apply" class="text-center text-label-sm text-light-primary underline">Open full-page Quick Apply form</a>
+        </form>
+        {{end}}
+      {{else if eq .ApplyMode "direct"}}
+        <div class="bg-light-surface-container-low border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Direct Verified Contact</span>
+          <p class="text-body-md text-light-on-surface" style="white-space: pre-line;">{{.DirectContact}}</p>
+        </div>
+        {{if .WhatsAppURL}}
+        <a href="{{.WhatsAppURL}}" target="_blank" rel="noopener noreferrer" class="btn-primary w-full">Message on WhatsApp ↗</a>
+        {{end}}
+        {{if .PhoneHref}}
+        <a href="{{.PhoneHref}}" class="btn-secondary w-full">Call Organizer</a>
+        {{end}}
+        <form method="POST" action="/opportunities/{{.ID}}/click">
+          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-secondary w-full">Mark Contacted / Save Interest</button>
+        </form>
+      {{else}}
+        <p class="text-body-sm text-light-on-surface-variant">This organizer accepts applications on their official portal or form.</p>
+        <a href="/opportunities/{{.ID}}/go" target="_blank" rel="noopener noreferrer" class="btn-primary w-full">Apply on Official Site ↗</a>
+      {{end}}
+    </aside>
+  </div>
+
+  <div class="pt-gutter-lg border-t flex flex-wrap items-center justify-between gap-gutter-sm text-light-on-surface-variant">
+    <div class="flex flex-wrap items-center gap-gutter-md font-mono text-mono-sm">
+      <span class="text-light-primary font-label">Verified Listing</span>
+      <span>·</span>
+      <span>Views: {{.ViewsCount}}</span>
+      <span>·</span>
+      <span>{{.DeadlineLabel}}</span>
+    </div>
+    {{if $.Flagged}}
+      <span class="font-label text-label-sm text-light-primary">Flagged for coordinator review — thank you</span>
+    {{else}}
+      <form method="POST" action="/opportunities/{{.ID}}/report">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <button type="submit" class="text-label-sm text-light-on-surface-variant underline">Report inaccurate listing</button>
+      </form>
+    {{end}}
+  </div>
+  {{end}}
+</main>
+{{end}}

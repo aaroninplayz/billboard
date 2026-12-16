@@ -1,0 +1,69 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  {{with .Opp}}
+  <div>
+    <a href="/opportunities/{{.ID}}" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to listing</a>
+  </div>
+
+  <section class="bg-light-secondary-container border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+      <span class="font-label text-label-sm text-badge-civic-ink">{{.CategoryLabel}} · Quick Apply</span>
+      <span class="font-mono text-mono-sm text-badge-civic-ink">{{.DeadlineLabel}}</span>
+    </div>
+    <h1 class="font-headline text-headline-md text-light-on-surface">{{.Title}}</h1>
+    <p class="text-body-sm text-light-on-surface-variant">{{.OrganizerName}} · {{.Location}} · {{.ModeLabel}}</p>
+  </section>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    {{if $.Applied}}
+      <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md">Application sent</h2>
+        <p class="text-body-md">Your details have been saved for <strong>{{.OrganizerName}}</strong>.</p>
+        <a href="/" class="btn-primary">Browse more opportunities</a>
+      </div>
+    {{else}}
+      <div class="border-b pb-gutter-md">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Your details</h2>
+        <p class="text-body-sm text-light-on-surface-variant">No account or resume upload required. Takes under 1 minute.</p>
+      </div>
+      <form method="POST" action="/opportunities/{{.ID}}/apply" class="flex flex-col gap-gutter-md">
+        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="qa-name" class="font-label text-label-md">Full Name</label>
+          <input id="qa-name" name="full_name" type="text" required placeholder="e.g. Priya Nair">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="qa-contact" class="font-label text-label-md">Phone or Email</label>
+          <input id="qa-contact" name="contact" type="text" required placeholder="e.g. +91 98450 11223 or priya@college.edu">
+          <span class="text-body-sm text-light-on-surface-variant">Shared only with {{.OrganizerName}} so they can contact you.</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="qa-edu" class="font-label text-label-md">College / Education Level</label>
+          <select id="qa-edu" name="education_level">
+            <option value="College / University Student">College / University Student</option>
+            <option value="Vocational / Trade Program">Vocational / Trade Program</option>
+            <option value="High School Graduate">High School Graduate</option>
+            <option value="Other / Self-Taught">Other / Self-Taught</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="qa-avail" class="font-label text-label-md">Availability</label>
+          <select id="qa-avail" name="availability">
+            <option value="Flexible">Flexible</option>
+            <option value="Weekdays">Weekdays</option>
+            <option value="Evenings">Evenings</option>
+            <option value="Weekends">Weekends</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="qa-note" class="font-label text-label-md">Short Note (optional)</label>
+          <textarea id="qa-note" name="note" rows="3" placeholder="Share why you're interested or a relevant skill..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary w-full">Submit Quick Application</button>
+      </form>
+    {{end}}
+  </section>
+  {{end}}
+</main>
+{{end}}

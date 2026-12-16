@@ -1,0 +1,164 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+  </div>
+
+  <section class="flex flex-col gap-gutter-xs">
+    <h1 class="font-headline text-headline-lg text-light-on-surface">Post an opportunity</h1>
+    <p class="text-body-md text-light-on-surface-variant">Publish a verified class, training program, internship, job, or local event for students and youth.</p>
+  </section>
+
+  {{if .Submitted}}
+  <section class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-xl flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-headline-md">Listing submitted for review</h2>
+    <p class="text-body-md">A coordinator will review your listing shortly. We also generated your private management link (sent to your email in production):</p>
+    <div class="bg-light-surface-container-lowest border rounded-sm p-gutter-md font-mono text-mono-sm">
+      <a href="/manage/{{.ManageToken}}" class="underline text-light-primary">/manage/{{.ManageToken}}</a>
+    </div>
+    <div>
+      <a href="/" class="btn-primary">Return to Main Board</a>
+    </div>
+  </section>
+  {{else}}
+  {{if .Error}}
+  <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-md text-body-sm">{{.Error}}</div>
+  {{end}}
+
+  <form method="POST" action="/post" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+
+    <section class="p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-md">1. Category</h2>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-cat" class="font-label text-label-sm">Select Category</label>
+        <select id="post-cat" name="category" onchange="togglePostFields()">
+          <option value="skill-development">Skills</option>
+          <option value="vocational-training">Trades</option>
+          <option value="internships" selected>Internships</option>
+          <option value="employment">Jobs</option>
+          <option value="events">Events</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-md">2. Listing Details</h2>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-title" class="font-label text-label-sm">Opportunity Title</label>
+        <input id="post-title" name="title" type="text" required value="{{.Prefill.Title}}" placeholder="e.g. Community Media Intern">
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-org" class="font-label text-label-sm">Organizer / Business Name</label>
+        <input id="post-org" name="organizer_name" type="text" required value="{{.Prefill.OrganizerName}}" placeholder="e.g. Metro Youth Health NGO">
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-mode" class="font-label text-label-sm">Attendance Mode</label>
+          <select id="post-mode" name="mode">
+            <option value="in-person" {{if eq .Prefill.Mode "in-person"}}selected{{end}}>In-Person</option>
+            <option value="online" {{if eq .Prefill.Mode "online"}}selected{{end}}>Online</option>
+            <option value="hybrid" {{if eq .Prefill.Mode "hybrid"}}selected{{end}}>Hybrid</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-loc" class="font-label text-label-sm">Location / Address</label>
+          <input id="post-loc" name="location" type="text" required value="{{.Prefill.Location}}" placeholder="e.g. KR Puram, Bengaluru">
+        </div>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-elig" class="font-label text-label-sm">Eligibility</label>
+        <input id="post-elig" name="eligibility" type="text" required value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-desc" class="font-label text-label-sm">Description</label>
+        <textarea id="post-desc" name="description" rows="4" required placeholder="Outline what participants will learn or do...">{{.Prefill.Description}}</textarea>
+      </div>
+    </section>
+
+    <section class="p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-md">3. Category Specifics</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-paytype" class="font-label text-label-sm">Cost / Pay Type</label>
+          <select id="post-paytype" name="pay_type">
+            <option value="free">Free</option>
+            <option value="stipend">Stipend</option>
+            <option value="paid">Paid / Salary</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-paydisp" class="font-label text-label-sm">Stipend / Salary / Fee Display</label>
+          <input id="post-paydisp" name="pay_display" type="text" placeholder="e.g. Free or ₹6,000/mo">
+        </div>
+      </div>
+      <div id="non-event-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-dur" class="font-label text-label-sm">Duration / Shift</label>
+          <input id="post-dur" name="duration_or_shift" type="text" placeholder="e.g. 6 weeks · Evenings">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-cert" class="font-label text-label-sm">Certificate / Placement Support</label>
+          <input id="post-cert" name="certificate_support" type="text" placeholder="e.g. Completion Certificate">
+        </div>
+      </div>
+      <div id="event-fields" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-evdate" class="font-label text-label-sm">Event Date</label>
+          <input id="post-evdate" name="event_date" type="date">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="post-evtime" class="font-label text-label-sm">Event Time</label>
+          <input id="post-evtime" name="event_time" type="text" placeholder="e.g. 10:00 AM – 2:00 PM">
+        </div>
+      </div>
+    </section>
+
+    <section class="p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-md">4. How Applicants Reach You</h2>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-applymode" class="font-label text-label-sm">Application Method</label>
+        <select id="post-applymode" name="apply_mode" onchange="toggleReachFields()">
+          <option value="quick" selected>Built-in Quick Apply (stored in your private link)</option>
+          <option value="direct">Direct Contact (WhatsApp / Phone / Walk-in)</option>
+          <option value="external">External Website or Form Link</option>
+        </select>
+      </div>
+      <div id="reach-direct" hidden class="flex flex-col gap-gutter-xs">
+        <label for="post-direct" class="font-label text-label-sm">WhatsApp / Phone / Walk-in Details</label>
+        <input id="post-direct" name="direct_contact" type="text" placeholder="e.g. WhatsApp +91 98450 11223 or Walk-in 10am–4pm">
+      </div>
+      <div id="reach-external" hidden class="flex flex-col gap-gutter-xs">
+        <label for="post-exturl" class="font-label text-label-sm">Official Application URL</label>
+        <input id="post-exturl" name="external_url" type="url" placeholder="https://...">
+      </div>
+    </section>
+
+    <section class="p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-md">5. Organizer Email &amp; Review</h2>
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="post-email" class="font-label text-label-sm">Private Email (for Manage Link &amp; Expiry Reminders)</label>
+        <input id="post-email" name="organizer_email" type="email" required value="{{.Prefill.OrganizerEmail}}" placeholder="coordinator@org.org">
+      </div>
+      <p class="text-body-sm text-light-on-surface-variant bg-light-surface-container-low border rounded-sm p-gutter-md">
+        Listings stay active for 30 days (events expire after event date) and go live after coordinator review.
+      </p>
+      <button type="submit" class="btn-primary w-full">Submit Listing for Review</button>
+    </section>
+  </form>
+  {{end}}
+</main>
+<script>
+function togglePostFields() {
+  var cat = document.getElementById('post-cat').value;
+  document.getElementById('event-fields').hidden = (cat !== 'events');
+  document.getElementById('non-event-fields').hidden = (cat === 'events');
+}
+function toggleReachFields() {
+  var m = document.getElementById('post-applymode').value;
+  document.getElementById('reach-direct').hidden = (m !== 'direct');
+  document.getElementById('reach-external').hidden = (m !== 'external');
+}
+</script>
+{{end}}

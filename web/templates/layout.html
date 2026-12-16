@@ -1,0 +1,142 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Title}} — The Billboard</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('tb_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Lato:wght@400;700&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+</head>
+<body>
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+  <div class="app-shell min-h-screen flex flex-col">
+    {{block "header" .}}
+    <header class="sticky top-0 z-30 header-bar border-b">
+      <div class="max-w-5xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <a href="/" class="flex items-center gap-gutter-sm min-h-touch-min rounded-sm">
+          <svg width="32" height="22" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
+            <rect width="40" height="28" rx="3" fill="currentColor"></rect>
+            <rect x="4" y="4" width="13" height="20" rx="1" fill="#FFFFFF"></rect>
+            <rect x="20" y="4" width="16" height="4.5" rx="1" fill="#FFFFFF"></rect>
+            <circle cx="22.5" cy="21.5" r="2.5" fill="#FFFFFF"></circle>
+          </svg>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-light-on-surface">The Billboard</span>
+            <span class="hidden sm:block text-label-sm text-light-on-surface-variant">Every skill. Every opportunity. One open board.</span>
+          </div>
+        </a>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="theme-toggle" class="btn-secondary" aria-label="Toggle light or dark theme" title="Toggle theme">Theme</button>
+          <a href="/post" class="btn-primary">Post an Opportunity</a>
+        </div>
+      </div>
+    </header>
+    {{end}}
+
+    {{block "content" .}}{{end}}
+
+    <footer class="bg-light-surface-container-lowest border-t mt-auto">
+      <div class="max-w-5xl w-full mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-light-on-surface-variant">
+        <span class="font-headline text-label-md text-light-on-surface">The Billboard</span>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="/post" class="hover:text-light-primary">Post Opportunity</a>
+          <span aria-hidden="true">·</span>
+          <a href="/manage/resend" class="hover:text-light-primary">Lost Manage Link?</a>
+          <span aria-hidden="true">·</span>
+          <a href="/admin" class="hover:text-light-primary">Coordinator</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      function syncLabel() {
+        var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+        if (btn) btn.textContent = cur === 'dark' ? 'Light' : 'Dark';
+      }
+      syncLabel();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+          var next = cur === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('tb_theme', next);
+          syncLabel();
+        });
+      }
+
+      // Lightweight, throttled particle background (desktop/laptop only, honors reduced motion)
+      var canvas = document.getElementById('bg-particles');
+      var mqMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var mqDesktop = window.innerWidth >= 768;
+      if (!canvas || mqMotion || !mqDesktop) return;
+
+      var ctx = canvas.getContext('2d');
+      var w = 0, h = 0, pts = [];
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      for (var i = 0; i < 36; i++) {
+        pts.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: 2.0 + Math.random() * 1.4
+        });
+      }
+
+      var last = 0;
+      function frame(ts) {
+        requestAnimationFrame(frame);
+        if (document.hidden || ts - last < 33) return; // ~30fps cap
+        last = ts;
+        ctx.clearRect(0, 0, w, h);
+        var isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+        ctx.fillStyle = isDark ? 'rgba(165, 208, 185, 0.48)' : 'rgba(27, 67, 50, 0.28)';
+        ctx.strokeStyle = isDark ? 'rgba(165, 208, 185, 0.18)' : 'rgba(27, 67, 50, 0.10)';
+        ctx.lineWidth = 1;
+
+        for (var i = 0; i < pts.length; i++) {
+          var p = pts[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (var j = i + 1; j < pts.length; j++) {
+            var q = pts[j];
+            var dx = p.x - q.x, dy = p.y - q.y;
+            if (dx * dx + dy * dy < 16000) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>{{end}}

@@ -1,0 +1,11 @@
+# SQLite runtime database files
+*.db
+*.db-wal
+*.db-shm
+
+# Compiled binaries & build artifacts
+bin/
+*.exe
+
+# Environment secrets
+.env

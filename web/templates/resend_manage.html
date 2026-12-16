@@ -1,0 +1,30 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-md mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+  </div>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <h1 class="font-headline text-headline-md">Resend Manage Link</h1>
+    <p class="text-body-sm text-light-on-surface-variant">
+      Lost the private link to your listing? Enter the organizer email you used when posting, and we'll email your active manage link(s).
+    </p>
+
+    {{if .Sent}}
+    <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md text-body-sm">
+      If any active or pending listings match that email, we've sent your manage link(s). Check your inbox (or server mail logs in dev).
+    </div>
+    {{end}}
+
+    <form method="POST" action="/manage/resend" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="resend-email" class="font-label text-label-sm">Organizer Email</label>
+        <input id="resend-email" name="email" type="email" required placeholder="coordinator@org.org">
+      </div>
+      <button type="submit" class="btn-primary w-full">Send Manage Link</button>
+    </form>
+  </section>
+</main>
+{{end}}

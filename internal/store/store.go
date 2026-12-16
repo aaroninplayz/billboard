@@ -1,0 +1,553 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"thebillboard/internal/models"
+)
+
+var ErrNotFound = errors.New("not found")
+var ErrMaxRenewals = errors.New("maximum renewals reached (3)")
+
+// Store wraps SQLite queries for The Billboard.
+type Store struct {
+	db *sql.DB
+}
+
+// New creates a Store backed by conn.
+func New(conn *sql.DB) *Store {
+	return &Store{db: conn}
+}
+
+const oppSelectCols = `
+	id, category, title, organizer_name, organizer_email, mode, location, eligibility, description,
+	pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
+	apply_mode, external_url, direct_contact, status, flag_reason, rejection_reason,
+	manage_token, renewals_count, views_count, clicks_count, reminded_7d, reminded_1d,
+	created_at, approved_at, expires_at, grace_until
+`
+
+func scanOpp(row interface {
+	Scan(dest ...any) error
+}) (models.Opportunity, error) {
+	var o models.Opportunity
+	var r7, r1 int
+	var appAt, expAt, graceAt sql.NullTime
+	err := row.Scan(
+		&o.ID, &o.Category, &o.Title, &o.OrganizerName, &o.OrganizerEmail,
+		&o.Mode, &o.Location, &o.Eligibility, &o.Description,
+		&o.PayType, &o.PayDisplay, &o.DurationOrShift, &o.CertificateSupport,
+		&o.EventDate, &o.EventTime, &o.ApplyMode, &o.ExternalURL, &o.DirectContact,
+		&o.Status, &o.FlagReason, &o.RejectionReason, &o.ManageToken,
+		&o.RenewalsCount, &o.ViewsCount, &o.ClicksCount, &r7, &r1,
+		&o.CreatedAt, &appAt, &expAt, &graceAt,
+	)
+	if err != nil {
+		return o, err
+	}
+	o.Reminded7d = r7 == 1
+	o.Reminded1d = r1 == 1
+	if appAt.Valid {
+		t := appAt.Time
+		o.ApprovedAt = &t
+	}
+	if expAt.Valid {
+		t := expAt.Time
+		o.ExpiresAt = &t
+	}
+	if graceAt.Valid {
+		t := graceAt.Time
+		o.GraceUntil = &t
+	}
+	return o, nil
+}
+
+// ListPublicOpportunities returns paginated live, unexpired opportunities and total match count.
+func (s *Store) ListPublicOpportunities(ctx context.Context, f models.OpportunityFilter) ([]models.Opportunity, int, error) {
+	var where []string
+	var args []any
+
+	where = append(where, "status = 'live'")
+	where = append(where, "(expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)")
+
+	if f.Category != "" && f.Category != "all" {
+		where = append(where, "category = ?")
+		args = append(args, f.Category)
+	}
+	if f.Mode != "" && f.Mode != "all" {
+		where = append(where, "mode = ?")
+		args = append(args, f.Mode)
+	}
+	if f.PayType != "" && f.PayType != "all" {
+		where = append(where, "pay_type = ?")
+		args = append(args, f.PayType)
+	}
+	if f.Location != "" && f.Location != "all" {
+		where = append(where, "LOWER(location) LIKE ?")
+		args = append(args, "%"+strings.ToLower(strings.TrimSpace(f.Location))+"%")
+	}
+	q := strings.TrimSpace(f.Query)
+	if q != "" {
+		where = append(where, "(LOWER(title) LIKE ? OR LOWER(organizer_name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(location) LIKE ?)")
+		pat := "%" + strings.ToLower(q) + "%"
+		args = append(args, pat, pat, pat, pat)
+	}
+
+	whereSQL := strings.Join(where, " AND ")
+	var total int
+	countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM opportunities WHERE %s`, whereSQL)
+	if err := s.db.QueryRowContext(ctx, countSQL, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	const pageSize = 15
+	page := f.Page
+	if page < 1 {
+		page = 1
+	}
+	offset := (page - 1) * pageSize
+
+	query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s ORDER BY COALESCE(approved_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,
+		oppSelectCols, whereSQL)
+	queryArgs := append(append([]any{}, args...), pageSize, offset)
+
+	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var list []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		list = append(list, o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+
+	if q != "" && page == 1 {
+		_, _ = s.db.ExecContext(ctx, `INSERT INTO search_logs (query, results_count) VALUES (?, ?)`, strings.ToLower(q), total)
+	}
+	return list, total, nil
+}
+
+// GetPublicOpportunity returns a live opportunity and increments its view count.
+func (s *Store) GetPublicOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
+	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ? AND status = 'live'`, oppSelectCols), id)
+	o, err := scanOpp(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	if err != nil {
+		return o, err
+	}
+	_, _ = s.db.ExecContext(ctx, `UPDATE opportunities SET views_count = views_count + 1 WHERE id = ?`, id)
+	o.ViewsCount++
+	return o, nil
+}
+
+// IncrementClick records an apply click for external or direct-contact listings.
+func (s *Store) IncrementClick(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ? AND status = 'live'`, id)
+	return err
+}
+
+// CreateOpportunity inserts a new listing, auto-flagging duplicates or suspicious links for coordinator review.
+func (s *Store) CreateOpportunity(ctx context.Context, o *models.Opportunity) error {
+	if o.PayType == "" {
+		o.PayType = "free"
+	}
+	status := models.StatusPending
+	flagReason := ""
+
+	var dupCount int
+	_ = s.db.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM opportunities
+		WHERE LOWER(title) = LOWER(?) AND LOWER(organizer_name) = LOWER(?) AND status IN ('live','pending','flagged')
+	`, o.Title, o.OrganizerName).Scan(&dupCount)
+	if dupCount > 0 {
+		status = models.StatusFlagged
+		flagReason = "Auto-flagged: possible duplicate listing"
+	} else {
+		lowerURL := strings.ToLower(o.ExternalURL)
+		if strings.Contains(lowerURL, "bit.ly/") || strings.Contains(lowerURL, "tinyurl.com/") || strings.Contains(lowerURL, "t.me/") {
+			status = models.StatusFlagged
+			flagReason = "Auto-flagged: shortened or unverified external link"
+		}
+	}
+
+	res, err := s.db.ExecContext(ctx, `
+		INSERT INTO opportunities (
+			category, title, organizer_name, organizer_email, mode, location, eligibility, description,
+			pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
+			apply_mode, external_url, direct_contact, status, flag_reason, manage_token
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`,
+		o.Category, o.Title, o.OrganizerName, o.OrganizerEmail, o.Mode, o.Location, o.Eligibility, o.Description,
+		o.PayType, o.PayDisplay, o.DurationOrShift, o.CertificateSupport, o.EventDate, o.EventTime,
+		o.ApplyMode, o.ExternalURL, o.DirectContact, status, flagReason, o.ManageToken,
+	)
+	if err != nil {
+		return err
+	}
+	id, err := res.LastInsertId()
+	if err == nil {
+		o.ID = id
+	}
+	o.Status = status
+	o.FlagReason = flagReason
+	return nil
+}
+
+// FlagOpportunity marks a live listing as flagged for coordinator review.
+func (s *Store) FlagOpportunity(ctx context.Context, id int64, reason string) error {
+	if reason == "" {
+		reason = "Flagged by visitor for review"
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'flagged', flag_reason = ? WHERE id = ? AND status = 'live'`, reason, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// CreateApplication stores a built-in Quick Apply submission and increments clicks_count.
+func (s *Store) CreateApplication(ctx context.Context, app *models.Application) error {
+	var status string
+	err := s.db.QueryRowContext(ctx, `SELECT status FROM opportunities WHERE id = ?`, app.OpportunityID).Scan(&status)
+	if errors.Is(err, sql.ErrNoRows) || status != models.StatusLive {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	res, err := s.db.ExecContext(ctx, `
+		INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
+		VALUES (?, ?, ?, ?, ?, ?)
+	`, app.OpportunityID, app.FullName, app.Contact, app.EducationLevel, app.Availability, app.Note)
+	if err != nil {
+		return err
+	}
+	id, _ := res.LastInsertId()
+	app.ID = id
+	_, _ = s.db.ExecContext(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ?`, app.OpportunityID)
+	return nil
+}
+
+// GetOpportunityByToken fetches an organizer's listing via their private manage_token.
+func (s *Store) GetOpportunityByToken(ctx context.Context, token string) (models.Opportunity, error) {
+	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE manage_token = ? AND status != 'deleted'`, oppSelectCols), token)
+	o, err := scanOpp(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	if err != nil {
+		return o, err
+	}
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM applications WHERE opportunity_id = ?`, o.ID).Scan(&o.ApplicationsCount)
+	return o, nil
+}
+
+// ListManageLinksByEmail returns non-deleted listings for a given organizer email.
+func (s *Store) ListManageLinksByEmail(ctx context.Context, email string) ([]models.Opportunity, error) {
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT %s FROM opportunities
+		WHERE LOWER(organizer_email) = LOWER(?) AND status NOT IN ('deleted', 'rejected')
+		ORDER BY created_at DESC
+	`, oppSelectCols), strings.TrimSpace(email))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, o)
+	}
+	return list, rows.Err()
+}
+
+// ListApplicationsByToken returns applications strictly belonging to the token's listing.
+func (s *Store) ListApplicationsByToken(ctx context.Context, token string) ([]models.Application, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT a.id, a.opportunity_id, a.full_name, a.contact, a.education_level, a.availability, a.note, a.created_at
+		FROM applications a
+		JOIN opportunities o ON o.id = a.opportunity_id
+		WHERE o.manage_token = ? AND o.status != 'deleted'
+		ORDER BY a.created_at DESC, a.id DESC
+	`, token)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var apps []models.Application
+	for rows.Next() {
+		var a models.Application
+		if err := rows.Scan(&a.ID, &a.OpportunityID, &a.FullName, &a.Contact, &a.EducationLevel, &a.Availability, &a.Note, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		apps = append(apps, a)
+	}
+	return apps, rows.Err()
+}
+
+// DeleteApplicationByToken deletes a single applicant only if owned by manage_token.
+func (s *Store) DeleteApplicationByToken(ctx context.Context, token string, appID int64) error {
+	res, err := s.db.ExecContext(ctx, `
+		DELETE FROM applications
+		WHERE id = ? AND opportunity_id = (SELECT id FROM opportunities WHERE manage_token = ? AND status != 'deleted')
+	`, appID, token)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// RenewOpportunity extends a listing by 30 days (up to 3 renewals).
+func (s *Store) RenewOpportunity(ctx context.Context, token string) error {
+	o, err := s.GetOpportunityByToken(ctx, token)
+	if err != nil {
+		return err
+	}
+	if o.RenewalsCount >= 3 {
+		return ErrMaxRenewals
+	}
+	now := time.Now().UTC()
+	exp := now.Add(30 * 24 * time.Hour)
+	grace := exp.Add(48 * time.Hour)
+	_, err = s.db.ExecContext(ctx, `
+		UPDATE opportunities
+		SET status = 'live', renewals_count = renewals_count + 1, expires_at = ?, grace_until = ?, reminded_7d = 0, reminded_1d = 0
+		WHERE manage_token = ?
+	`, exp, grace, token)
+	return err
+}
+
+// CloseOpportunityByToken removes a listing from the public board immediately.
+func (s *Store) CloseOpportunityByToken(ctx context.Context, token string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'closed' WHERE manage_token = ? AND status != 'deleted'`, token)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// UpdateOpportunityByToken allows a poster to edit basic details of their listing.
+func (s *Store) UpdateOpportunityByToken(ctx context.Context, token string, title, location, eligibility, description, payDisplay string) error {
+	res, err := s.db.ExecContext(ctx, `
+		UPDATE opportunities
+		SET title = ?, location = ?, eligibility = ?, description = ?, pay_display = ?
+		WHERE manage_token = ? AND status != 'deleted'
+	`, title, location, eligibility, description, payDisplay, token)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetAdminModerationQueue returns pending and flagged listings (zero student PII).
+func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportunity, error) {
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT %s FROM opportunities
+		WHERE status IN ('pending', 'flagged')
+		ORDER BY created_at ASC, id ASC
+	`, oppSelectCols))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, o)
+	}
+	return list, rows.Err()
+}
+
+// ApproveOpportunity approves a listing and sets its expiry window.
+func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
+	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ?`, oppSelectCols), id)
+	o, err := scanOpp(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	if err != nil {
+		return o, err
+	}
+
+	now := time.Now().UTC()
+	exp := now.Add(30 * 24 * time.Hour)
+	if o.Category == models.CatEvents && o.EventDate != "" {
+		if t, err := time.Parse("2006-01-02", o.EventDate); err == nil {
+			exp = t.Add(24 * time.Hour)
+		}
+	}
+	grace := exp.Add(48 * time.Hour)
+
+	_, err = s.db.ExecContext(ctx, `
+		UPDATE opportunities
+		SET status = 'live', flag_reason = '', approved_at = ?, expires_at = ?, grace_until = ?, reminded_7d = 0, reminded_1d = 0
+		WHERE id = ?
+	`, now, exp, grace, id)
+	if err != nil {
+		return o, err
+	}
+	o.Status = models.StatusLive
+	o.ExpiresAt = &exp
+	return o, nil
+}
+
+// RejectOpportunity marks a listing rejected with a reason.
+func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'rejected', rejection_reason = ? WHERE id = ?`, reason, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetAdminLiveListings returns currently live listings for coordinator oversight (zero student PII).
+func (s *Store) GetAdminLiveListings(ctx context.Context) ([]models.Opportunity, error) {
+	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+		SELECT %s FROM opportunities
+		WHERE status = 'live'
+		ORDER BY COALESCE(approved_at, created_at) DESC, id DESC
+		LIMIT 30
+	`, oppSelectCols))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, o)
+	}
+	return list, rows.Err()
+}
+
+// AdminCloseListing unpublishes a live listing from the public board.
+func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'closed' WHERE id = ? AND status != 'deleted'`, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetAdminAnalytics computes aggregate, zero-PII metrics for the coordinator dashboard.
+func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, error) {
+	var a models.AdminAnalytics
+
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live'`).Scan(&a.ActiveListings)
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status IN ('pending', 'flagged')`).Scan(&a.PendingApprovals)
+	_ = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(views_count), 0), COALESCE(SUM(clicks_count), 0) FROM opportunities WHERE status != 'deleted'`).Scan(&a.TotalViews, &a.TotalAppsClicks)
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live' AND expires_at IS NOT NULL AND expires_at <= datetime('now', '+7 days')`).Scan(&a.ExpiringSoonCount)
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'grace'`).Scan(&a.GraceCount)
+
+	catMeta := []struct {
+		slug, label, barClass string
+	}{
+		{models.CatInternships, "Internships", "bg-light-primary"},
+		{models.CatEmployment, "Jobs", "bg-light-primary-container"},
+		{models.CatVocationalTraining, "Trades", "bg-badge-local-ink"},
+		{models.CatSkillDevelopment, "Skills", "bg-badge-tech-ink"},
+		{models.CatEvents, "Events", "bg-badge-creative-ink"},
+	}
+
+	maxViews := 1
+	temp := make([]models.CategoryMetric, 0, len(catMeta))
+	for _, cm := range catMeta {
+		var v, c int
+		_ = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(views_count),0), COALESCE(SUM(clicks_count),0) FROM opportunities WHERE category = ? AND status != 'deleted'`, cm.slug).Scan(&v, &c)
+		if v > maxViews {
+			maxViews = v
+		}
+		temp = append(temp, models.CategoryMetric{
+			Category: cm.slug,
+			Label:    cm.label,
+			Views:    v,
+			Apps:     c,
+			BarClass: cm.barClass,
+		})
+	}
+	for i := range temp {
+		pct := (temp[i].Views * 100) / maxViews
+		if temp[i].Views > 0 && pct < 8 {
+			pct = 8
+		}
+		temp[i].WidthPct = pct
+	}
+	a.ByCategory = temp
+
+	topRows, err := s.db.QueryContext(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count > 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
+	if err == nil {
+		defer topRows.Close()
+		for topRows.Next() {
+			var km models.KeywordMetric
+			if err := topRows.Scan(&km.Query, &km.Count); err == nil {
+				a.TopKeywords = append(a.TopKeywords, km)
+			}
+		}
+	}
+
+	zeroRows, err := s.db.QueryContext(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count = 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
+	if err == nil {
+		defer zeroRows.Close()
+		for zeroRows.Next() {
+			var km models.KeywordMetric
+			if err := zeroRows.Scan(&km.Query, &km.Count); err == nil {
+				a.ZeroResults = append(a.ZeroResults, km)
+			}
+		}
+	}
+
+	return a, nil
+}

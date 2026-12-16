@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Apply — Community Media Intern — The Billboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#1B4332',
+        'badge-civic-bg': '#D5E7DB',
+        'badge-civic-ink': '#0E3727',
+        'badge-tech-bg': '#DBEAFE',
+        'badge-tech-ink': '#1E3A8A',
+        'badge-creative-bg': '#FFEDEB',
+        'badge-creative-ink': '#673A39',
+        'badge-local-bg': '#FEF3C7',
+        'badge-local-ink': '#78350F',
+        'light-primary': '#012D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4332',
+        'light-on-primary-container': '#86AF99',
+        'light-secondary': '#526259',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D5E7DB',
+        'light-on-secondary-container': '#58685F',
+        'light-surface': '#F9FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container': '#EEEEEB',
+        'light-surface-container-high': '#E8E8E5',
+        'light-on-surface': '#1A1C1A',
+        'light-on-surface-variant': '#414844',
+        'light-outline-variant': '#C1C8C2'
+      },
+      borderRadius: { 'sm': '4px', 'DEFAULT': '8px', 'md': '12px', 'lg': '16px', 'full': '9999px' },
+      spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'page-margin': '16px', 'section-sm': '24px', 'touch-min': '44px' },
+      fontFamily: { 'headline': ['"Archivo"', 'sans-serif'], 'body': ['"Lato"', 'sans-serif'], 'label': ['"Lato"', 'sans-serif'], 'mono': ['"Spline Sans Mono"', 'monospace'] }
+    }
+  }
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>[hidden]{display:none!important;}</style>
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface-container">
+    <header class="sticky top-0 z-30 bg-light-surface-container-low border-b border-light-outline-variant">
+      <div class="max-w-2xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <a href="/opportunities/1" class="inline-flex items-center gap-gutter-xs min-h-touch-min pr-gutter-sm rounded-sm text-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-md">Back to listing</span>
+        </a>
+        <a href="/" class="flex items-center gap-gutter-xs min-h-touch-min rounded-sm" aria-label="The Billboard Home">
+          <svg width="32" height="22" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
+            <rect width="40" height="28" rx="3" fill="currentColor"></rect>
+            <rect x="4" y="4" width="13" height="20" rx="1" fill="#FFFFFF"></rect>
+            <rect x="20" y="4" width="16" height="4.5" rx="1" fill="#FFFFFF"></rect>
+            <circle cx="22.5" cy="21.5" r="2.5" fill="#FFFFFF"></circle>
+          </svg>
+          <span class="font-headline text-label-md text-light-on-surface tracking-tight">The Billboard</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+      <section aria-label="Applying to opportunity" class="bg-light-secondary-container border border-light-outline-variant rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-badge-civic-ink">Internships · Quick Apply</span>
+          <span class="font-mono text-mono-sm text-badge-civic-ink tabular-nums">Closes Fri, 18 Dec</span>
+        </div>
+        <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">Community Media Intern</h1>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Metro Youth Health NGO · Campus Area · Hybrid · $450/mo</p>
+      </section>
+
+      <section aria-label="Quick Apply Form" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs border-b border-light-surface-container-high pb-gutter-md">
+          <h2 class="font-headline text-title-lg text-light-on-surface">Your details</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">No account or resume upload required. Takes under 1 minute.</p>
+        </div>
+
+        <form id="quick-apply-form" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="qa-name" class="font-label text-label-md text-light-on-surface">Full Name</label>
+            <input id="qa-name" type="text" required placeholder="e.g. Maya Patel" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="qa-contact" class="font-label text-label-md text-light-on-surface">Phone or Email</label>
+            <input id="qa-contact" type="text" required placeholder="e.g. (555) 234-8910 or maya@college.edu" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Shared only with Metro Youth Health NGO so they can contact you.</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="qa-edu" class="font-label text-label-md text-light-on-surface">College / Education Level</label>
+            <select id="qa-edu" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+              <option value="college">College / University Student</option>
+              <option value="vocational">Vocational / Trade Program</option>
+              <option value="highschool">High School Graduate</option>
+              <option value="other">Other / Self-Taught</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-light-on-surface">Availability</span>
+            <div class="flex flex-wrap items-center gap-gutter-sm" role="group">
+              <button type="button" aria-pressed="true" class="avail-chip min-h-touch-min px-gutter-md py-gutter-xs rounded-sm bg-light-primary text-light-on-primary border border-light-primary font-label text-label-sm">Flexible</button>
+              <button type="button" aria-pressed="false" class="avail-chip min-h-touch-min px-gutter-md py-gutter-xs rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm">Weekdays</button>
+              <button type="button" aria-pressed="false" class="avail-chip min-h-touch-min px-gutter-md py-gutter-xs rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm">Evenings</button>
+              <button type="button" aria-pressed="false" class="avail-chip min-h-touch-min px-gutter-md py-gutter-xs rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm">Weekends</button>
+            </div>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="qa-note" class="font-label text-label-md text-light-on-surface">Short Note <span class="text-light-on-surface-variant font-normal">(optional)</span></label>
+            <textarea id="qa-note" rows="3" placeholder="Share why you're interested or a relevant skill..." class="w-full px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant"></textarea>
+          </div>
+          <button type="submit" class="w-full min-h-touch-min px-gutter-lg py-gutter-sm rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Submit Quick Application</button>
+        </form>
+      </section>
+    </main>
+  </div>
+</body></html>
