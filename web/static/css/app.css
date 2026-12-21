@@ -397,7 +397,7 @@ button { cursor: pointer; background: none; border: none; }
 }
 .lamp-btn:hover { opacity: 0.85; }
 .lamp-btn svg {
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .lamp-btn.is-lit svg {
   transform: rotate(20deg);
@@ -416,7 +416,7 @@ button { cursor: pointer; background: none; border: none; }
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: opacity 220ms ease;
+  transition: opacity 450ms ease;
   background-color: #FDBA74;
 }
 .app-shell > header,
@@ -451,13 +451,13 @@ button { cursor: pointer; background: none; border: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .hero-line { display: inline-block; opacity: 0; animation: fadeSlideUp 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .hero-line-1 { animation-delay: 150ms; }
-  .hero-line-2 { animation-delay: 320ms; }
-  .hero-line-3 { animation-delay: 490ms; }
-  .search-row-anim { opacity: 0; animation: fadeSlideUp 340ms cubic-bezier(0.22, 1, 0.36, 1) 720ms forwards; }
-  .cat-tabs-anim { opacity: 0; animation: fadeSlideUp 360ms cubic-bezier(0.22, 1, 0.36, 1) 920ms forwards; }
-  .post-cta-anim { opacity: 0; animation: ctaBumpLamp 520ms cubic-bezier(0.22, 1, 0.36, 1) 1220ms forwards; }
+  .hero-line { display: inline-block; opacity: 0; animation: fadeSlideUp 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .hero-line-1 { animation-delay: 300ms; }
+  .hero-line-2 { animation-delay: 750ms; }
+  .hero-line-3 { animation-delay: 1200ms; }
+  .search-row-anim { opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) 1750ms forwards; }
+  .cat-tabs-anim { opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) 2200ms forwards; }
+  .post-cta-anim { opacity: 0; animation: ctaBumpLamp 950ms cubic-bezier(0.22, 1, 0.36, 1) 2750ms forwards; }
   .anim-enter {
     animation: fadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }

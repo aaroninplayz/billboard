@@ -129,7 +129,7 @@
         beam.style.clipPath = 'polygon(' + pL[0] + 'px ' + pL[1] + 'px, ' + pR[0] + 'px ' + pR[1] + 'px, ' + tR + 'px ' + yHit + 'px, ' + tR + 'px ' + docH + 'px, ' + tL + 'px ' + docH + 'px, ' + tL + 'px ' + yHit + 'px)';
       }
 
-      // Lamp stays unlit until Post CTA bumps it (~1450ms)
+      // Lamp stays unlit until Post CTA bumps it (~3250ms)
       var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion) {
         updateLampBeam();
@@ -138,7 +138,7 @@
         setTimeout(function () {
           beam.style.opacity = '';
           updateLampBeam();
-        }, 1450);
+        }, 3250);
       }
       window.addEventListener('resize', updateLampBeam);
       document.addEventListener('htmx:afterSwap', updateLampBeam);
