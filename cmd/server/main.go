@@ -91,6 +91,8 @@ func NewRouter(app *handlers.App, webFS fs.FS) http.Handler {
 
 	// Public student routes (zero login)
 	mux.HandleFunc("GET /{$}", app.HandleBoard)
+	mux.HandleFunc("GET /terms", app.HandleTerms)
+	mux.HandleFunc("GET /privacy", app.HandlePrivacy)
 	mux.HandleFunc("GET /opportunities/{id}", app.HandleDetail)
 	mux.HandleFunc("GET /opportunities/{id}/apply", app.HandleQuickApplyPage)
 	mux.HandleFunc("POST /opportunities/{id}/apply", app.HandleQuickApplySubmit)

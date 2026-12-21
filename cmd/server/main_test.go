@@ -209,6 +209,15 @@ func TestResendManageLinkAndSecurityHeaders(t *testing.T) {
 		t.Fatalf("GET /healthz = %d %q", hRec.Code, hRec.Body.String())
 	}
 
+	// /terms and /privacy return 200
+	for _, path := range []string{"/terms", "/privacy"} {
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d, want 200", path, rec.Code)
+		}
+	}
+
 	// /manage/* sets X-Robots-Tag: noindex, nofollow and X-Frame-Options: DENY
 	mRec := httptest.NewRecorder()
 	srv.ServeHTTP(mRec, httptest.NewRequest("GET", "/manage/demo-manage-token-int-003", nil))
