@@ -8,6 +8,11 @@
     (function(){
       var t = localStorage.getItem('tb_theme') || 'dark';
       document.documentElement.setAttribute('data-theme', t);
+      var isHome = window.location.pathname === '/' && (!window.location.search || window.location.search.length <= 1);
+      var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (isHome && !rm) {
+        document.documentElement.classList.add('intro-active');
+      }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -169,26 +174,31 @@
 
       var hasQuery = window.location.search && window.location.search.length > 1;
       if (listings && !hasQuery && !reduceMotion && btn && logo) {
-        // Measure resting logo & lamp positions BEFORE intro-active translates logo off-screen
+        // Measure resting logo & lamp positions without intro transform
+        logo.style.animation = 'none';
+        logo.style.transform = 'none';
         var lr = logo.getBoundingClientRect();
+        logo.style.animation = '';
+        logo.style.transform = '';
         var br = btn.getBoundingClientRect();
-        var startDeltaX = lr.left - br.left;
+        // Start lamp just to the right of the logo's resting right edge so logo bumps it cleanly
+        var startDeltaX = (lr.right + 4) - br.left;
 
         document.documentElement.classList.add('intro-active');
         beamMix = 0;
 
-        // Start lamp on the top-left (over logo's resting spot), upright, shining straight down on hero
+        // Start lamp on the top-left, upright, shining straight down on hero
         btn.style.transition = 'none';
         btn.style.transform = 'translateX(' + startDeltaX + 'px)';
         btn.getBoundingClientRect();
         updateLampBeam(0);
 
-        // 1. Logo slides in from left and hits lamp (~1200ms)
+        // 1. Logo slides in from left and bumps lamp (~1150ms -> peak contact at ~1450ms)
         setTimeout(function () {
           logo.classList.add('is-entering');
         }, 1150);
 
-        // 2. Lamp launches fast from left and eases out to right (~1380ms -> 2780ms)
+        // 2. Lamp launches fast on contact (~1430ms) and eases out to right
         var sweepActive = true;
         function trackSweep() {
           if (!sweepActive) return;
@@ -199,7 +209,7 @@
           btn.style.transition = 'transform 1400ms cubic-bezier(0.12, 0.9, 0.25, 1)';
           btn.style.transform = 'translateX(0px)';
           requestAnimationFrame(trackSweep);
-        }, 1380);
+        }, 1430);
 
         // 3. Progressive reveal of search bar & category tabs as light sweeps across
         setTimeout(function () {
