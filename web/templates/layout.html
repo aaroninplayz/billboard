@@ -105,10 +105,12 @@
       var listings = document.getElementById('listings-container');
       var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var beamMix = 1; // 0 = straight-down upright triangle, 1 = tilted grazing Open listings..RESULTS
+      var introBeamOn = true;
 
-      function updateLampBeam(mixOverride) {
-        if (!btn || !beam || !shell) return;
+      function updateLampBeam(mixOverride, progOverride) {
+        if (!btn || !beam || !shell) return null;
         var mix = typeof mixOverride === 'number' ? mixOverride : beamMix;
+        var prog = typeof progOverride === 'number' ? progOverride : 1;
         var br = btn.getBoundingClientRect();
         var s = shell.getBoundingClientRect();
         var cx = (br.left - s.left) + br.width / 2;
@@ -162,14 +164,33 @@
         var slopeL = Math.tan(angL);
         var slopeR = Math.tan(angR);
 
-        var bL = pL[0] + slopeL * (docH - pL[1]);
-        var bR = pR[0] + slopeR * (docH - pR[1]);
+        var yBot = pL[1] + (docH - pL[1]) * prog;
+        var bL = pL[0] + slopeL * (yBot - pL[1]);
+        var bR = pR[0] + slopeR * (yBot - pR[1]);
 
         beam.style.clipPath = 'polygon(' +
           pL[0] + 'px ' + pL[1] + 'px, ' +
           pR[0] + 'px ' + pR[1] + 'px, ' +
-          bR + 'px ' + docH + 'px, ' +
-          bL + 'px ' + docH + 'px)';
+          bR + 'px ' + yBot + 'px, ' +
+          bL + 'px ' + yBot + 'px)';
+
+        // Strict cone mask on #listings-container during intro: only show what is inside the light cone
+        if (listings && document.documentElement.classList.contains('intro-active')) {
+          var lBox = listings.getBoundingClientRect();
+          var lx = lBox.left - s.left;
+          var ly = lBox.top - s.top;
+          if (!introBeamOn || yBot <= ly) {
+            listings.style.clipPath = 'polygon(0 0, 0 0, 0 0)';
+          } else {
+            listings.style.clipPath = 'polygon(' +
+              (pL[0] - lx) + 'px ' + (pL[1] - ly) + 'px, ' +
+              (pR[0] - lx) + 'px ' + (pR[1] - ly) + 'px, ' +
+              (bR - lx) + 'px ' + (yBot - ly) + 'px, ' +
+              (bL - lx) + 'px ' + (yBot - ly) + 'px)';
+          }
+        }
+
+        return { pL: pL, pR: pR, slopeL: slopeL, slopeR: slopeR, s: s, yBot: yBot };
       }
 
       var hasQuery = window.location.search && window.location.search.length > 1;
@@ -186,72 +207,123 @@
 
         document.documentElement.classList.add('intro-active');
         beamMix = 0;
+        introBeamOn = false;
+        beam.style.opacity = '0';
 
-        // Start lamp on the top-left, upright, shining straight down on hero
+        // Start lamp on the top-left, unlit & upright
         btn.style.transition = 'none';
         btn.style.transform = 'translateX(' + startDeltaX + 'px)';
         btn.getBoundingClientRect();
-        updateLampBeam(0);
+        updateLampBeam(0, 0);
 
-        // 1. Logo slides in from left and bumps lamp (~1150ms -> peak contact at ~1450ms)
+        function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+        // 1. Pull cord & turn lamp ON (~180ms), then fast progressive downward light propagation (~300-620ms)
+        setTimeout(function () {
+          btn.classList.add('is-pulled');
+          setTimeout(function () { btn.classList.remove('is-pulled'); }, 220);
+          introBeamOn = true;
+          beam.style.opacity = '';
+          var propStart = performance.now();
+          var propDur = 320;
+          function propagateDown(now) {
+            var p = Math.min(1, (now - propStart) / propDur);
+            updateLampBeam(0, easeOutCubic(p));
+            if (p < 1) requestAnimationFrame(propagateDown);
+          }
+          requestAnimationFrame(propagateDown);
+        }, 200);
+
+        // 2. Logo slides in (~1950ms) and has an elastic collision with lamp (hits at ~2180ms, bounces to wall, returns)
         setTimeout(function () {
           logo.classList.add('is-entering');
-        }, 1150);
+        }, 1950);
 
-        // 2. Lamp launches fast on contact (~1430ms) and eases out to right
-        var sweepActive = true;
-        function trackSweep() {
-          if (!sweepActive) return;
-          updateLampBeam(0);
-          requestAnimationFrame(trackSweep);
-        }
-        setTimeout(function () {
-          btn.style.transition = 'transform 1400ms cubic-bezier(0.12, 0.9, 0.25, 1)';
-          btn.style.transform = 'translateX(0px)';
-          requestAnimationFrame(trackSweep);
-        }, 1430);
-
-        // 3. Progressive reveal of search bar & category tabs as light sweeps across
-        setTimeout(function () {
-          var sr = document.querySelector('.search-row-anim');
-          if (sr) sr.classList.add('is-revealed');
-        }, 1680);
-
+        // 3. Curved lamp sweep from left to right (~2180ms -> 3880ms)
+        // Fast launch -> slows down considerably by 3/4 -> gently stops in last 1/4
+        var searchRow = document.querySelector('.search-row-anim');
         var tabs = document.querySelectorAll('.cat-tab-anim');
-        tabs.forEach(function (tab, idx) {
-          setTimeout(function () {
-            tab.classList.add('is-revealed');
-          }, 1900 + idx * 120);
-        });
+        var maxSearchReveal = 0;
+        var sweepActive = false;
 
-        // 4. Post an Opportunity slides in from right and hits lamp (~2850ms)
+        setTimeout(function () {
+          sweepActive = true;
+          var sweepStart = performance.now();
+          var sweepDur = 1700;
+          function runSweep(now) {
+            if (!sweepActive) return;
+            var p = Math.min(1, (now - sweepStart) / sweepDur);
+            // Quartic/cubic ease-out: reaches ~75% distance by ~37% time, slows down gently in final 1/4
+            var hx = 1 - Math.pow(1 - p, 3.0);
+            var curX = startDeltaX * (1 - hx);
+            var arcY = -10 * Math.sin(p * Math.PI);
+            btn.style.transform = 'translate3d(' + curX + 'px, ' + arcY + 'px, 0)';
+
+            var geom = updateLampBeam(0, 1);
+            if (geom) {
+              if (searchRow) {
+                var sr = searchRow.getBoundingClientRect();
+                var srLeft = sr.left - geom.s.left;
+                var srMidY = (sr.top - geom.s.top) + sr.height / 2;
+                var beamRightSearch = geom.pR[0] + geom.slopeR * (srMidY - geom.pR[1]);
+                var revealPx = Math.max(0, Math.min(sr.width, beamRightSearch - srLeft));
+                if (revealPx > maxSearchReveal) maxSearchReveal = revealPx;
+                searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0.14';
+                searchRow.style.clipPath = 'inset(0 ' + Math.max(0, sr.width - maxSearchReveal) + 'px 0 0)';
+              }
+              tabs.forEach(function (tab) {
+                if (tab.classList.contains('is-revealed')) return;
+                var tr = tab.getBoundingClientRect();
+                var tLeft = tr.left - geom.s.left;
+                var tMidY = (tr.top - geom.s.top) + tr.height / 2;
+                var beamRightTab = geom.pR[0] + geom.slopeR * (tMidY - geom.pR[1]);
+                if (beamRightTab >= tLeft) {
+                  tab.classList.add('is-revealed');
+                }
+              });
+            }
+
+            if (p < 1) {
+              requestAnimationFrame(runSweep);
+            } else {
+              btn.style.transform = 'translate3d(0px, 0px, 0)';
+              if (searchRow) searchRow.style.clipPath = '';
+              tabs.forEach(function (tab) { tab.classList.add('is-revealed'); });
+              updateLampBeam(0, 1);
+            }
+          }
+          requestAnimationFrame(runSweep);
+        }, 2180);
+
+        // 4. Post an Opportunity slides in from right (~3920ms) and hits lamp (~4360ms)
         setTimeout(function () {
           if (postCta) postCta.classList.add('is-entering');
-        }, 2850);
+        }, 3920);
 
-        // 5. Impact: stop sweep, tilt lamp head + swing beam to graze Open listings..RESULTS, reveal listings
+        // 5. Impact: tilt lamp head + swing beam to graze Open listings..RESULTS, strictly revealing listings inside cone
         setTimeout(function () {
           sweepActive = false;
           var animStart = performance.now();
-          var animDur = 480;
-          function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+          var animDur = 500;
           function swingBeam(now) {
             var p = Math.min(1, (now - animStart) / animDur);
             beamMix = easeOutCubic(p);
-            updateLampBeam(beamMix);
+            updateLampBeam(beamMix, 1);
             if (p < 1) {
               requestAnimationFrame(swingBeam);
             } else {
               beamMix = 1;
               btn.style.transition = '';
               btn.style.transform = '';
+              if (listings) listings.style.clipPath = '';
+              if (searchRow) { searchRow.style.clipPath = ''; searchRow.style.opacity = ''; }
               document.documentElement.classList.remove('intro-active');
               document.documentElement.classList.add('intro-done');
-              updateLampBeam(1);
+              updateLampBeam(1, 1);
             }
           }
           requestAnimationFrame(swingBeam);
-        }, 3320);
+        }, 4360);
       } else {
         beamMix = 1;
         updateLampBeam(1);
