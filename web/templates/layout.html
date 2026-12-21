@@ -114,7 +114,7 @@
         var s = shell.getBoundingClientRect();
         var cx = (br.left - s.left) + br.width / 2;
         var cy = (br.top - s.top) + br.height / 2;
-        var isLit = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+        var isLit = introBeamOn;
         var headLit = isLit && mix > 0.15;
         btn.classList.toggle('is-lit', headLit);
 
@@ -416,8 +416,8 @@
         last = ts;
         ctx.clearRect(0, 0, w, h);
         var isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
-        ctx.fillStyle = isDark ? 'rgba(165, 208, 185, 0.48)' : 'rgba(255, 255, 255, 0.42)';
-        ctx.strokeStyle = isDark ? 'rgba(165, 208, 185, 0.18)' : 'rgba(255, 255, 255, 0.20)';
+        ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.42)' : 'rgba(27, 67, 50, 0.25)';
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(27, 67, 50, 0.10)';
         ctx.lineWidth = 1;
 
         for (var i = 0; i < pts.length; i++) {

@@ -33,34 +33,34 @@
 
 [data-theme="light"] {
   --forest-green: #1B4332;
-  --primary: #A5D0B9;
-  --on-primary: #0E3727;
+  --primary: #012D1D;
+  --on-primary: #FFFFFF;
   --primary-container: #1B4332;
-  --secondary-container: #25342C;
-  --bg: #121412;
-  --surface: #161816;
-  --surface-lowest: #1A1C1A;
-  --surface-low: #1E201E;
-  --surface-container: #121412;
-  --surface-high: #282A29;
-  --ink: #F4F5F2;
-  --ink-muted: #B8C0BA;
-  --outline: #8B938D;
-  --outline-variant: #323734;
-  --error: #FFB4AB;
-  --error-bg: #5A1418;
-  --error-ink: #FFDAD6;
-  --badge-civic-bg: #1B3B2B;
-  --badge-civic-ink: #A5D0B9;
-  --badge-tech-bg: #172554;
-  --badge-tech-ink: #BFDBFE;
-  --badge-creative-bg: #4C2524;
-  --badge-creative-ink: #F5B7B4;
-  --badge-local-bg: #452B08;
-  --badge-local-ink: #FDE68A;
+  --secondary-container: #D5E7DB;
+  --bg: #F9FAF6;
+  --surface: #F9FAF6;
+  --surface-lowest: #FFFFFF;
+  --surface-low: #F3F4F1;
+  --surface-container: #EEEEEB;
+  --surface-high: #E8E8E5;
+  --ink: #1A1C1A;
+  --ink-muted: #414844;
+  --outline: #717973;
+  --outline-variant: #C1C8C2;
+  --error: #BA1A1A;
+  --error-bg: #FFDAD6;
+  --error-ink: #93000A;
+  --badge-civic-bg: #D5E7DB;
+  --badge-civic-ink: #0E3727;
+  --badge-tech-bg: #DBEAFE;
+  --badge-tech-ink: #1E3A8A;
+  --badge-creative-bg: #FFEDEB;
+  --badge-creative-ink: #673A39;
+  --badge-local-bg: #FEF3C7;
+  --badge-local-ink: #78350F;
   --badge-jobs-bg: #1B4332;
-  --badge-jobs-ink: #ECFDF5;
-  --header-bg: #141614;
+  --badge-jobs-ink: #FFFFFF;
+  --header-bg: #FFFFFF;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -419,8 +419,8 @@ button { cursor: pointer; background: none; border: none; }
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0;
-  transition: opacity 450ms ease;
+  opacity: 1;
+  transition: opacity 450ms ease, background-color 450ms ease;
   background-color: #C2410C;
 }
 .app-shell > header,
@@ -431,6 +431,7 @@ button { cursor: pointer; background: none; border: none; }
 }
 [data-theme="light"] #lamp-beam {
   opacity: 1;
+  background-color: #FDBA74;
 }
 
 /* Tiered Accessible Animations */
