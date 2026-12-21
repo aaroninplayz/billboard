@@ -497,7 +497,7 @@ func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, e
 	}{
 		{models.CatInternships, "Internships", "bg-light-primary"},
 		{models.CatEmployment, "Jobs", "bg-light-primary-container"},
-		{models.CatVocationalTraining, "Trades", "bg-badge-local-ink"},
+		{models.CatVocationalTraining, "Vocational", "bg-badge-local-ink"},
 		{models.CatSkillDevelopment, "Skills", "bg-badge-tech-ink"},
 		{models.CatEvents, "Events", "bg-badge-creative-ink"},
 	}

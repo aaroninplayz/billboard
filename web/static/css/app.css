@@ -160,7 +160,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .min-h-touch-min { min-height: 44px; }
 .min-w-touch-min { min-width: 44px; }
 .w-full { width: 100%; }
-.max-w-5xl { max-width: 66rem; }
+.max-w-5xl { max-width: 70rem; }
 .max-w-2xl { max-width: 42rem; }
 .max-w-md { max-width: 28rem; }
 .mx-auto { margin-left: auto; margin-right: auto; }
@@ -232,6 +232,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (min-width: 768px) {
   .md\:grid { display: grid; }
   .md\:hidden { display: none; }
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
@@ -245,6 +246,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .md\:top-20 { top: 4.5rem; }
 }
 @media (min-width: 1024px) {
+  .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .lg\:col-span-7 { grid-column: span 7 / span 7; }
@@ -308,6 +310,35 @@ button { cursor: pointer; background: none; border: none; }
   transition: background-color 100ms ease-out;
 }
 .card-link:hover { background-color: var(--surface-low); }
+.opp-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--outline-variant);
+  border-bottom: 2px solid var(--outline-variant);
+  background-color: var(--surface-lowest);
+  transition: border-color 120ms ease-out, transform 120ms ease-out, background-color 120ms ease-out;
+}
+.opp-card:hover {
+  border-color: var(--primary);
+  background-color: var(--surface-low);
+  transform: translateY(-2px);
+}
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hero-strip {
+  padding: 18px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--outline-variant);
+  background-color: var(--surface-lowest);
+}
 .pill {
   display: inline-flex; align-items: center; padding: 3px 9px;
   border-radius: 6px; font-size: 12px; font-weight: 700;
