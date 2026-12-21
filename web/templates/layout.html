@@ -18,11 +18,11 @@
 </head>
 <body>
   <canvas id="bg-particles" aria-hidden="true"></canvas>
-  <div id="lamp-beam" aria-hidden="true"></div>
 
   <div class="app-shell min-h-screen flex flex-col">
+    <div id="lamp-beam" aria-hidden="true"></div>
     {{block "header" .}}
-    <header class="sticky top-0 z-30 header-bar border-b">
+    <header class="header-bar border-b">
       <div class="max-w-5xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
         <a href="/" class="flex items-center gap-gutter-sm min-h-touch-min rounded-sm">
           <svg width="32" height="22" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
@@ -38,7 +38,7 @@
         </a>
         <div class="flex items-center gap-gutter-sm">
           <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
-            <svg width="26" height="28" viewBox="0 0 28 30" fill="none" aria-hidden="true">
+            <svg width="28" height="30" viewBox="0 0 28 30" fill="none" aria-hidden="true">
               <defs>
                 <!-- Clip cord below the shade bottom (y=13) so it emerges cleanly from inside -->
                 <clipPath id="cord-clip">
@@ -100,24 +100,27 @@
     (function () {
       var btn = document.getElementById('theme-toggle');
       var beam = document.getElementById('lamp-beam');
+      var shell = document.querySelector('.app-shell');
       function updateLampBeam() {
-        if (!btn || !beam) return;
+        if (!btn || !beam || !shell) return;
         var svg = btn.querySelector('svg');
         if (!svg) return;
         var r = svg.getBoundingClientRect();
-        var xL = r.left + (7 / 28) * r.width;
-        var xR = r.left + (21 / 28) * r.width;
-        var y0 = r.top + (13 / 30) * r.height;
-        var vh = window.innerHeight;
-        var vw = window.innerWidth;
-        var dy = Math.max(1, vh - y0);
-        // Shade slope dx/dy = 3.5 / 8 = 0.4375; expand cleanly to full bottom width
-        var bL = Math.max(0, xL - 0.85 * dy);
-        var bR = Math.min(vw, xR + 0.85 * dy);
-        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + bR + 'px ' + vh + 'px, ' + vw + 'px ' + vh + 'px, 0px ' + vh + 'px, ' + bL + 'px ' + vh + 'px)';
+        var s = shell.getBoundingClientRect();
+        var xL = (r.left - s.left) + 7;
+        var xR = (r.left - s.left) + 21;
+        var y0 = (r.top - s.top) + 13;
+        var docH = shell.scrollHeight;
+        var docW = shell.clientWidth;
+        var dy = Math.max(1, docH - y0);
+        // Follow exact lamp shade slope (dx/dy = 3.5 / 8 = 0.4375)
+        var bL = xL - 0.4375 * dy;
+        var bR = xR + 0.4375 * dy;
+        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + bR + 'px ' + docH + 'px, ' + bL + 'px ' + docH + 'px)';
       }
       updateLampBeam();
       window.addEventListener('resize', updateLampBeam);
+      document.addEventListener('htmx:afterSwap', updateLampBeam);
 
       if (btn) {
         btn.addEventListener('click', function () {
