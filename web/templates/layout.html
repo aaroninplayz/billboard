@@ -22,10 +22,9 @@
   <script src="/static/js/htmx.min.js" defer></script>
 </head>
 <body>
-  <canvas id="bg-particles" aria-hidden="true"></canvas>
-
   <div class="app-shell min-h-screen flex flex-col">
     <div id="lamp-beam" aria-hidden="true"></div>
+    <canvas id="bg-particles" aria-hidden="true"></canvas>
     {{block "header" .}}
     <header class="header-bar border-b">
       <div class="max-w-5xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
@@ -221,7 +220,8 @@
         var heroMotto = document.querySelector('.hero-motto');
         var searchRow = document.querySelector('.search-row-anim');
         var tabs = document.querySelectorAll('.cat-tab-anim');
-        var maxSearchReveal = 0;
+        var maxSearchTop = 0;
+        var maxSearchBot = 0;
         var sweepStarted = false;
 
         function revealUnderBeam(geom) {
@@ -247,12 +247,14 @@
             var srLeft = sr.left - geom.s.left;
             var srTop = sr.top - geom.s.top;
             if (introBeamOn && geom.yBot >= srTop) {
-              var srMidY = srTop + sr.height / 2;
-              var beamRightSearch = geom.pR[0] + geom.slopeR * (srMidY - geom.pR[1]);
-              var revealPx = Math.max(0, Math.min(sr.width, beamRightSearch - srLeft));
-              if (revealPx > maxSearchReveal) maxSearchReveal = revealPx;
-              searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0';
-              searchRow.style.clipPath = 'inset(0 ' + Math.max(0, sr.width - maxSearchReveal) + 'px 0 0)';
+              var xTop = (geom.pR[0] + geom.slopeR * (srTop - geom.pR[1])) - srLeft;
+              var xBot = (geom.pR[0] + geom.slopeR * (srTop + sr.height - geom.pR[1])) - srLeft;
+              var cTop = Math.max(0, Math.min(sr.width, xTop));
+              var cBot = Math.max(0, Math.min(sr.width, xBot));
+              if (cTop > maxSearchTop) maxSearchTop = cTop;
+              if (cBot > maxSearchBot) maxSearchBot = cBot;
+              searchRow.style.opacity = (maxSearchTop > 2 || maxSearchBot > 2) ? '1' : '0';
+              searchRow.style.clipPath = 'polygon(0 0, ' + maxSearchTop + 'px 0, ' + maxSearchBot + 'px ' + sr.height + 'px, 0 ' + sr.height + 'px)';
             }
           }
           tabs.forEach(function (tab) {
@@ -323,7 +325,7 @@
               btn.style.transform = 'translate3d(0px, 0px, 0)';
               if (searchRow) {
                 searchRow.style.opacity = '1';
-                searchRow.style.clipPath = 'inset(0 0px 0 0)';
+                searchRow.style.clipPath = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
               }
               tabs.forEach(function (tab) { tab.classList.add('is-revealed'); });
               updateLampBeam(0, 1);
@@ -414,8 +416,8 @@
         last = ts;
         ctx.clearRect(0, 0, w, h);
         var isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
-        ctx.fillStyle = isDark ? 'rgba(165, 208, 185, 0.48)' : 'rgba(27, 67, 50, 0.28)';
-        ctx.strokeStyle = isDark ? 'rgba(165, 208, 185, 0.18)' : 'rgba(27, 67, 50, 0.10)';
+        ctx.fillStyle = isDark ? 'rgba(165, 208, 185, 0.48)' : 'rgba(255, 255, 255, 0.42)';
+        ctx.strokeStyle = isDark ? 'rgba(165, 208, 185, 0.18)' : 'rgba(255, 255, 255, 0.20)';
         ctx.lineWidth = 1;
 
         for (var i = 0; i < pts.length; i++) {
