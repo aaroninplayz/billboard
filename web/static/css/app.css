@@ -396,10 +396,11 @@ button { cursor: pointer; background: none; border: none; }
   transition: opacity 150ms ease, transform 150ms ease;
 }
 .lamp-btn:hover { opacity: 0.85; }
-.lamp-btn svg {
-  transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.lamp-head {
+  transform-origin: 14px 13px;
+  transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.lamp-btn.is-lit svg {
+.lamp-btn.is-lit .lamp-head {
   transform: rotate(20deg);
 }
 .lamp-cord { transform-origin: top center; transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -442,6 +443,11 @@ button { cursor: pointer; background: none; border: none; }
   from { opacity: 0; }
   to   { opacity: 1; }
 }
+@keyframes logoBumpLamp {
+  0%   { opacity: 0; transform: translateX(-110px); }
+  65%  { opacity: 1; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
 @keyframes ctaBumpLamp {
   0%   { opacity: 0; transform: translateX(130px); }
   55%  { opacity: 1; transform: translateX(-14px); }
@@ -451,13 +457,39 @@ button { cursor: pointer; background: none; border: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .hero-line { display: inline-block; opacity: 0; animation: fadeSlideUp 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .hero-line-1 { animation-delay: 300ms; }
-  .hero-line-2 { animation-delay: 750ms; }
-  .hero-line-3 { animation-delay: 1200ms; }
-  .search-row-anim { opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) 1750ms forwards; }
-  .cat-tabs-anim { opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) 2200ms forwards; }
-  .post-cta-anim { opacity: 0; animation: ctaBumpLamp 950ms cubic-bezier(0.22, 1, 0.36, 1) 2750ms forwards; }
+  .hero-line { display: inline-block; opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .hero-line-1 { animation-delay: 150ms; }
+  .hero-line-2 { animation-delay: 450ms; }
+  .hero-line-3 { animation-delay: 750ms; }
+
+  html.intro-active .brand-logo-anim { opacity: 0; transform: translateX(-110px); }
+  .brand-logo-anim.is-entering { animation: logoBumpLamp 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  html.intro-active .search-row-anim,
+  html.intro-active .cat-tab-anim {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 420ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html.intro-active .search-row-anim.is-revealed,
+  html.intro-active .cat-tab-anim.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  html.intro-active .post-cta-anim { opacity: 0; transform: translateX(130px); }
+  .post-cta-anim.is-entering { animation: ctaBumpLamp 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  #listings-container, #scroll-cue {
+    transition: opacity 550ms ease, transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html.intro-active #listings-container,
+  html.intro-active #scroll-cue {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+  }
+
   .anim-enter {
     animation: fadeSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -481,7 +513,7 @@ button { cursor: pointer; background: none; border: none; }
     scroll-behavior: auto !important;
   }
   /* Tier 2/3 survival: keep gentle opacity fade without movement */
-  .opp-card, .anim-enter, .filter-drawer-anim, .hero-line, .search-row-anim, .cat-tabs-anim, .post-cta-anim {
+  .opp-card, .anim-enter, .filter-drawer-anim, .hero-line {
     animation: fadeOnly 150ms ease both !important;
   }
 }
