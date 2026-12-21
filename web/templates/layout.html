@@ -38,7 +38,7 @@
         </a>
         <div class="flex items-center gap-gutter-sm">
           <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
-            <svg width="28" height="30" viewBox="0 0 28 30" fill="none" aria-hidden="true">
+            <svg width="38" height="40" viewBox="0 0 28 30" fill="none" aria-hidden="true">
               <defs>
                 <!-- Clip cord below the shade bottom (y=13) so it emerges cleanly from inside -->
                 <clipPath id="cord-clip">
@@ -107,16 +107,14 @@
         if (!svg) return;
         var r = svg.getBoundingClientRect();
         var s = shell.getBoundingClientRect();
-        var xL = (r.left - s.left) + 7;
-        var xR = (r.left - s.left) + 21;
-        var y0 = (r.top - s.top) + 13;
+        var xL = (r.left - s.left) + (7 / 28) * r.width;
+        var xR = (r.left - s.left) + (21 / 28) * r.width;
+        var y0 = (r.top - s.top) + (13 / 30) * r.height;
         var docH = shell.scrollHeight;
         var docW = shell.clientWidth;
-        var dy = Math.max(1, docH - y0);
-        // Follow exact lamp shade slope (dx/dy = 3.5 / 8 = 0.4375)
-        var bL = xL - 0.4375 * dy;
-        var bR = xR + 0.4375 * dy;
-        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + bR + 'px ' + docH + 'px, ' + bL + 'px ' + docH + 'px)';
+        var listings = document.getElementById('listings-container');
+        var yHit = listings ? Math.max(y0 + 120, (listings.getBoundingClientRect().top - s.top)) : Math.round(window.innerHeight * 0.62);
+        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + docW + 'px ' + yHit + 'px, ' + docW + 'px ' + docH + 'px, 0px ' + docH + 'px, 0px ' + yHit + 'px)';
       }
       updateLampBeam();
       window.addEventListener('resize', updateLampBeam);
