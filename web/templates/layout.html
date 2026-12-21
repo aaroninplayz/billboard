@@ -24,7 +24,7 @@
     {{block "header" .}}
     <header class="header-bar border-b">
       <div class="max-w-5xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
-        <a href="/" class="flex items-center min-h-touch-min rounded-sm" aria-label="The Billboard Home">
+        <a href="/" id="brand-logo" class="brand-logo-anim flex items-center min-h-touch-min rounded-sm" aria-label="The Billboard Home">
           <svg width="36" height="25" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
             <rect width="40" height="28" rx="3" fill="currentColor"></rect>
             <rect x="4" y="4" width="13" height="20" rx="1" fill="#FFFFFF"></rect>
@@ -40,13 +40,15 @@
                   <rect x="0" y="13" width="28" height="17" />
                 </clipPath>
               </defs>
-              <g clip-path="url(#cord-clip)">
-                <g class="lamp-cord">
-                  <line x1="17.5" y1="7" x2="17.5" y2="17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                  <circle cx="17.5" cy="18.8" r="1.4" fill="currentColor"/>
+              <g class="lamp-head">
+                <g clip-path="url(#cord-clip)">
+                  <g class="lamp-cord">
+                    <line x1="17.5" y1="7" x2="17.5" y2="17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    <circle cx="17.5" cy="18.8" r="1.4" fill="currentColor"/>
+                  </g>
                 </g>
+                <path d="M7 13L10.5 5H17.5L21 13H7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
               </g>
-              <path d="M7 13L10.5 5H17.5L21 13H7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
               <path d="M14 13V24M9.5 24H18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </button>
@@ -91,23 +93,28 @@
   <script>
     (function () {
       var btn = document.getElementById('theme-toggle');
+      var logo = document.getElementById('brand-logo');
+      var postCta = document.getElementById('post-cta');
       var beam = document.getElementById('lamp-beam');
       var shell = document.querySelector('.app-shell');
+      var listings = document.getElementById('listings-container');
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var beamMix = 1; // 0 = straight-down upright triangle, 1 = tilted grazing Open listings..RESULTS
 
-      function updateLampBeam() {
+      function updateLampBeam(mixOverride) {
         if (!btn || !beam || !shell) return;
-        var svg = btn.querySelector('svg');
-        if (!svg) return;
+        var mix = typeof mixOverride === 'number' ? mixOverride : beamMix;
         var br = btn.getBoundingClientRect();
         var s = shell.getBoundingClientRect();
-        // Lamp SVG center inside .app-shell (38x40 centered in 48x48 btn)
         var cx = (br.left - s.left) + br.width / 2;
         var cy = (br.top - s.top) + br.height / 2;
         var isLit = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
-        btn.classList.toggle('is-lit', isLit);
+        var headLit = isLit && mix > 0.15;
+        btn.classList.toggle('is-lit', headLit);
 
-        // Rotate shade bottom edges (-7, -2) and (+7, -2) relative to SVG center (14,15) by 20deg
-        var rad = isLit ? (20 * Math.PI / 180) : 0;
+        // Rotate shade bottom edges (-7, -2) and (+7, -2) around head pivot (14,13)
+        var tiltDeg = isLit ? (20 * mix) : 0;
+        var rad = tiltDeg * Math.PI / 180;
         var scaleX = 38 / 28, scaleY = 40 / 30;
         function rotPt(dx, dy) {
           var rx = dx * Math.cos(rad) - dy * Math.sin(rad);
@@ -116,8 +123,13 @@
         }
         var pL = rotPt(-7, -2);
         var pR = rotPt(7, -2);
+        var docH = Math.max(shell.scrollHeight, window.innerHeight);
 
-        var docH = shell.scrollHeight;
+        // Straight-down triangular cone slopes
+        var straightSlopeL = -0.26;
+        var straightSlopeR = 0.26;
+
+        // Final tilted cone slopes grazing Open listings (tL) & RESULTS (tR) and continuing past docH
         var hdr = document.getElementById('listings-header');
         var tL = 0, tR = shell.clientWidth, yHit = Math.round(window.innerHeight * 0.65);
         if (hdr) {
@@ -126,22 +138,102 @@
           tR = hr.right - s.left;
           yHit = Math.max(pL[1] + 120, hr.top - s.top);
         }
-        beam.style.clipPath = 'polygon(' + pL[0] + 'px ' + pL[1] + 'px, ' + pR[0] + 'px ' + pR[1] + 'px, ' + tR + 'px ' + yHit + 'px, ' + tR + 'px ' + docH + 'px, ' + tL + 'px ' + docH + 'px, ' + tL + 'px ' + yHit + 'px)';
+        var tiltedSlopeL = (tL - pL[0]) / Math.max(1, yHit - pL[1]);
+        var tiltedSlopeR = (tR - pR[0]) / Math.max(1, yHit - pR[1]);
+
+        var slopeL = straightSlopeL + (tiltedSlopeL - straightSlopeL) * mix;
+        var slopeR = straightSlopeR + (tiltedSlopeR - straightSlopeR) * mix;
+
+        var bL = pL[0] + slopeL * (docH - pL[1]);
+        var bR = pR[0] + slopeR * (docH - pR[1]);
+
+        beam.style.clipPath = 'polygon(' +
+          pL[0] + 'px ' + pL[1] + 'px, ' +
+          pR[0] + 'px ' + pR[1] + 'px, ' +
+          bR + 'px ' + docH + 'px, ' +
+          bL + 'px ' + docH + 'px)';
       }
 
-      // Lamp stays unlit until Post CTA bumps it (~3250ms)
-      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduceMotion) {
-        updateLampBeam();
-      } else {
-        beam.style.opacity = '0';
+      var hasQuery = window.location.search && window.location.search.length > 1;
+      if (listings && !hasQuery && !reduceMotion && btn && logo) {
+        document.documentElement.classList.add('intro-active');
+        beamMix = 0;
+
+        // Start lamp on the top-left (over logo's spot), upright, shining straight down on hero
+        var lr = logo.getBoundingClientRect();
+        var br = btn.getBoundingClientRect();
+        var startDeltaX = lr.left - br.left;
+        btn.style.transition = 'none';
+        btn.style.transform = 'translateX(' + startDeltaX + 'px)';
+        btn.getBoundingClientRect();
+        updateLampBeam(0);
+
+        // 1. Logo slides in from left and hits lamp (~1200ms)
         setTimeout(function () {
-          beam.style.opacity = '';
-          updateLampBeam();
-        }, 3250);
+          logo.classList.add('is-entering');
+        }, 1150);
+
+        // 2. Lamp launches fast from left and eases out to right (~1380ms -> 2780ms)
+        var sweepActive = true;
+        function trackSweep() {
+          if (!sweepActive) return;
+          updateLampBeam(0);
+          requestAnimationFrame(trackSweep);
+        }
+        setTimeout(function () {
+          btn.style.transition = 'transform 1400ms cubic-bezier(0.12, 0.9, 0.25, 1)';
+          btn.style.transform = 'translateX(0px)';
+          requestAnimationFrame(trackSweep);
+        }, 1380);
+
+        // 3. Progressive reveal of search bar & category tabs as light sweeps across
+        setTimeout(function () {
+          var sr = document.querySelector('.search-row-anim');
+          if (sr) sr.classList.add('is-revealed');
+        }, 1680);
+
+        var tabs = document.querySelectorAll('.cat-tab-anim');
+        tabs.forEach(function (tab, idx) {
+          setTimeout(function () {
+            tab.classList.add('is-revealed');
+          }, 1900 + idx * 120);
+        });
+
+        // 4. Post an Opportunity slides in from right and hits lamp (~2850ms)
+        setTimeout(function () {
+          if (postCta) postCta.classList.add('is-entering');
+        }, 2850);
+
+        // 5. Impact: stop sweep, tilt lamp head + swing beam to graze Open listings..RESULTS, reveal listings
+        setTimeout(function () {
+          sweepActive = false;
+          var animStart = performance.now();
+          var animDur = 480;
+          function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+          function swingBeam(now) {
+            var p = Math.min(1, (now - animStart) / animDur);
+            beamMix = easeOutCubic(p);
+            updateLampBeam(beamMix);
+            if (p < 1) {
+              requestAnimationFrame(swingBeam);
+            } else {
+              beamMix = 1;
+              btn.style.transition = '';
+              btn.style.transform = '';
+              document.documentElement.classList.remove('intro-active');
+              document.documentElement.classList.add('intro-done');
+              updateLampBeam(1);
+            }
+          }
+          requestAnimationFrame(swingBeam);
+        }, 3320);
+      } else {
+        beamMix = 1;
+        updateLampBeam(1);
       }
-      window.addEventListener('resize', updateLampBeam);
-      document.addEventListener('htmx:afterSwap', updateLampBeam);
+
+      window.addEventListener('resize', function () { updateLampBeam(); });
+      document.addEventListener('htmx:afterSwap', function () { updateLampBeam(); });
 
       if (btn) {
         btn.addEventListener('click', function () {
