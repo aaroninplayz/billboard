@@ -268,7 +268,7 @@
                 var beamRightSearch = geom.pR[0] + geom.slopeR * (srMidY - geom.pR[1]);
                 var revealPx = Math.max(0, Math.min(sr.width, beamRightSearch - srLeft));
                 if (revealPx > maxSearchReveal) maxSearchReveal = revealPx;
-                searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0.14';
+                searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0';
                 searchRow.style.clipPath = 'inset(0 ' + Math.max(0, sr.width - maxSearchReveal) + 'px 0 0)';
               }
               tabs.forEach(function (tab) {
