@@ -161,14 +161,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .min-h-touch-min { min-height: 44px; }
 .min-w-touch-min { min-width: 44px; }
 .w-full { width: 100%; }
-.max-w-5xl { max-width: 70rem; }
-.max-w-2xl { max-width: 42rem; }
+.max-w-5xl { max-width: 90rem; }
+.max-w-2xl { max-width: 44rem; }
 .max-w-md { max-width: 28rem; }
 .mx-auto { margin-left: auto; margin-right: auto; }
-.px-page-margin { padding-left: 16px; padding-right: 16px; }
+.px-page-margin { padding-left: clamp(16px, 3vw, 44px); padding-right: clamp(16px, 3vw, 44px); }
 .py-section-sm { padding-top: 20px; padding-bottom: 28px; }
 @media (min-width: 768px) {
-  .px-page-margin { padding-left: 24px; padding-right: 24px; }
   .py-section-sm { padding-top: 22px; padding-bottom: 32px; }
   .min-h-touch-min { min-height: 38px; }
   input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="search"], input[type="password"], select, textarea {
@@ -333,6 +332,17 @@ button { cursor: pointer; background: none; border: none; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.listings-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .listings-grid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
 }
 .hero-strip {
   padding: 18px 22px;
