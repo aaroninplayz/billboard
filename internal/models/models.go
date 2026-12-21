@@ -80,7 +80,7 @@ func (o Opportunity) CategoryLabel() string {
 	case CatSkillDevelopment:
 		return "Skills"
 	case CatVocationalTraining:
-		return "Trades"
+		return "Vocational"
 	case CatInternships:
 		return "Internships"
 	case CatEmployment:
