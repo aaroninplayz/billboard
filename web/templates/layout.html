@@ -99,6 +99,26 @@
   <script>
     (function () {
       var btn = document.getElementById('theme-toggle');
+      var beam = document.getElementById('lamp-beam');
+      function updateLampBeam() {
+        if (!btn || !beam) return;
+        var svg = btn.querySelector('svg');
+        if (!svg) return;
+        var r = svg.getBoundingClientRect();
+        var xL = r.left + (7 / 28) * r.width;
+        var xR = r.left + (21 / 28) * r.width;
+        var y0 = r.top + (13 / 30) * r.height;
+        var vh = window.innerHeight;
+        var vw = window.innerWidth;
+        var dy = Math.max(1, vh - y0);
+        // Shade slope dx/dy = 3.5 / 8 = 0.4375; expand cleanly to full bottom width
+        var bL = Math.max(0, xL - 0.85 * dy);
+        var bR = Math.min(vw, xR + 0.85 * dy);
+        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + bR + 'px ' + vh + 'px, ' + vw + 'px ' + vh + 'px, 0px ' + vh + 'px, ' + bL + 'px ' + vh + 'px)';
+      }
+      updateLampBeam();
+      window.addEventListener('resize', updateLampBeam);
+
       if (btn) {
         btn.addEventListener('click', function () {
           btn.classList.add('is-pulled');
@@ -107,6 +127,7 @@
           var next = cur === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem('tb_theme', next);
+          updateLampBeam();
         });
       }
 
