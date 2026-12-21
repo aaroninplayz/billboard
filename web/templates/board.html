@@ -1,11 +1,11 @@
 {{define "content"}}
 <main id="top" class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
   <!-- Focused Search-First Hero Stage -->
-  <section id="search-stage" class="search-stage anim-enter {{if or .Filter.Query (and (ne .Filter.Category "") (ne .Filter.Category "all"))}}is-searching{{end}}">
+  <section id="search-stage" class="search-stage {{if or .Filter.Query (and (ne .Filter.Category "") (ne .Filter.Category "all"))}}is-searching{{end}}">
     <h1 class="hero-motto text-light-on-surface">
-      Every skill.<br>
-      Every opportunity.<br>
-      <span class="text-light-primary">One open board.</span>
+      <span class="hero-line hero-line-1">Every skill.</span><br>
+      <span class="hero-line hero-line-2">Every opportunity.</span><br>
+      <span class="hero-line hero-line-3 text-light-primary">One open board.</span>
     </h1>
 
     <form id="board-filter-form" method="GET" action="/"
@@ -15,7 +15,7 @@
           class="flex flex-col gap-gutter-sm">
 
       <!-- Search Row + Filters Button -->
-      <div class="flex items-center gap-gutter-sm">
+      <div class="search-row-anim flex items-center gap-gutter-sm">
         <div class="flex-1">
           <label for="board-search" class="sr-only">Search opportunities</label>
           <input id="board-search" name="q" type="search" value="{{.Filter.Query}}" oninput="handleSearchInput(this)" placeholder="Try 'coding', 'solar', 'govt', 'stipend', or a city...">
@@ -52,9 +52,9 @@
         </div>
       </div>
 
-      <!-- 5 Crisp Category Tabs -->
+      <!-- 5 Crisp Category Tabs (evenly distributed on desktop) -->
       <input type="hidden" id="cat-input" name="category" value="{{.Filter.Category}}">
-      <div id="cat-tabs" class="flex items-center gap-gutter-lg overflow-x-auto border-b" role="tablist" aria-label="Opportunity categories">
+      <div id="cat-tabs" class="cat-tabs-anim cat-tabs-bar flex items-center gap-gutter-lg overflow-x-auto border-b" role="tablist" aria-label="Opportunity categories">
         {{$cur := .Filter.Category}}
         <button type="button" data-cat="all" onclick="selectCat('all')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if or (eq $cur "") (eq $cur "all")}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">All</button>
         <button type="button" data-cat="skill-development" onclick="selectCat('skill-development')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "skill-development"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Skills</button>
@@ -74,7 +74,7 @@
 
   <!-- Results & Below-the-Fold Listings Grid -->
   <div id="listings-container" class="flex flex-col gap-gutter-md">
-    <div class="flex items-baseline justify-between gap-gutter-sm">
+    <div id="listings-header" class="flex items-baseline justify-between gap-gutter-sm">
       <h2 class="font-headline text-title-lg text-light-on-surface" style="margin:0;">Open listings</h2>
       <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.TotalCount}} {{if eq .TotalCount 1}}RESULT{{else}}RESULTS{{end}}</span>
     </div>
