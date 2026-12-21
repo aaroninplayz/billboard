@@ -169,13 +169,15 @@
 
       var hasQuery = window.location.search && window.location.search.length > 1;
       if (listings && !hasQuery && !reduceMotion && btn && logo) {
-        document.documentElement.classList.add('intro-active');
-        beamMix = 0;
-
-        // Start lamp on the top-left (over logo's spot), upright, shining straight down on hero
+        // Measure resting logo & lamp positions BEFORE intro-active translates logo off-screen
         var lr = logo.getBoundingClientRect();
         var br = btn.getBoundingClientRect();
         var startDeltaX = lr.left - br.left;
+
+        document.documentElement.classList.add('intro-active');
+        beamMix = 0;
+
+        // Start lamp on the top-left (over logo's resting spot), upright, shining straight down on hero
         btn.style.transition = 'none';
         btn.style.transform = 'translateX(' + startDeltaX + 'px)';
         btn.getBoundingClientRect();
