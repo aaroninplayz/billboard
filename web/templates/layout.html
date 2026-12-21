@@ -36,25 +36,21 @@
           <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
             <svg width="38" height="40" viewBox="0 0 28 30" fill="none" aria-hidden="true">
               <defs>
-                <!-- Clip cord below the shade bottom (y=13) so it emerges cleanly from inside -->
                 <clipPath id="cord-clip">
                   <rect x="0" y="13" width="28" height="17" />
                 </clipPath>
               </defs>
-              <!-- Short pull cord anchored high inside shade (y=7) and clipped below y=13 -->
               <g clip-path="url(#cord-clip)">
                 <g class="lamp-cord">
                   <line x1="17.5" y1="7" x2="17.5" y2="17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                   <circle cx="17.5" cy="18.8" r="1.4" fill="currentColor"/>
                 </g>
               </g>
-              <!-- Lamp shade -->
               <path d="M7 13L10.5 5H17.5L21 13H7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <!-- Stand & base -->
               <path d="M14 13V24M9.5 24H18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </button>
-          <a href="/post" class="btn-primary">Post an Opportunity</a>
+          <a href="/post" id="post-cta" class="btn-primary post-cta-anim">Post an Opportunity</a>
         </div>
       </div>
     </header>
@@ -97,22 +93,53 @@
       var btn = document.getElementById('theme-toggle');
       var beam = document.getElementById('lamp-beam');
       var shell = document.querySelector('.app-shell');
+
       function updateLampBeam() {
         if (!btn || !beam || !shell) return;
         var svg = btn.querySelector('svg');
         if (!svg) return;
-        var r = svg.getBoundingClientRect();
+        var br = btn.getBoundingClientRect();
         var s = shell.getBoundingClientRect();
-        var xL = (r.left - s.left) + (7 / 28) * r.width;
-        var xR = (r.left - s.left) + (21 / 28) * r.width;
-        var y0 = (r.top - s.top) + (13 / 30) * r.height;
+        // Lamp SVG center inside .app-shell (38x40 centered in 48x48 btn)
+        var cx = (br.left - s.left) + br.width / 2;
+        var cy = (br.top - s.top) + br.height / 2;
+        var isLit = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+        btn.classList.toggle('is-lit', isLit);
+
+        // Rotate shade bottom edges (-7, -2) and (+7, -2) relative to SVG center (14,15) by 20deg
+        var rad = isLit ? (20 * Math.PI / 180) : 0;
+        var scaleX = 38 / 28, scaleY = 40 / 30;
+        function rotPt(dx, dy) {
+          var rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          var ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+          return [cx + rx * scaleX, cy + ry * scaleY];
+        }
+        var pL = rotPt(-7, -2);
+        var pR = rotPt(7, -2);
+
         var docH = shell.scrollHeight;
-        var docW = shell.clientWidth;
-        var listings = document.getElementById('listings-container');
-        var yHit = listings ? Math.max(y0 + 120, (listings.getBoundingClientRect().top - s.top)) : Math.round(window.innerHeight * 0.62);
-        beam.style.clipPath = 'polygon(' + xL + 'px ' + y0 + 'px, ' + xR + 'px ' + y0 + 'px, ' + docW + 'px ' + yHit + 'px, ' + docW + 'px ' + docH + 'px, 0px ' + docH + 'px, 0px ' + yHit + 'px)';
+        var hdr = document.getElementById('listings-header');
+        var tL = 0, tR = shell.clientWidth, yHit = Math.round(window.innerHeight * 0.65);
+        if (hdr) {
+          var hr = hdr.getBoundingClientRect();
+          tL = hr.left - s.left;
+          tR = hr.right - s.left;
+          yHit = Math.max(pL[1] + 120, hr.top - s.top);
+        }
+        beam.style.clipPath = 'polygon(' + pL[0] + 'px ' + pL[1] + 'px, ' + pR[0] + 'px ' + pR[1] + 'px, ' + tR + 'px ' + yHit + 'px, ' + tR + 'px ' + docH + 'px, ' + tL + 'px ' + docH + 'px, ' + tL + 'px ' + yHit + 'px)';
       }
-      updateLampBeam();
+
+      // Lamp stays unlit until Post CTA bumps it (~1450ms)
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        updateLampBeam();
+      } else {
+        beam.style.opacity = '0';
+        setTimeout(function () {
+          beam.style.opacity = '';
+          updateLampBeam();
+        }, 1450);
+      }
       window.addEventListener('resize', updateLampBeam);
       document.addEventListener('htmx:afterSwap', updateLampBeam);
 
@@ -124,6 +151,7 @@
           var next = cur === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem('tb_theme', next);
+          beam.style.opacity = '';
           updateLampBeam();
         });
       }
