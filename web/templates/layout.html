@@ -218,17 +218,73 @@
 
         function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 
-        // 1. Pull cord & turn lamp ON (~180ms), then fast progressive downward light propagation (~300-620ms)
+        var heroMotto = document.querySelector('.hero-motto');
+        var searchRow = document.querySelector('.search-row-anim');
+        var tabs = document.querySelectorAll('.cat-tab-anim');
+        var maxSearchReveal = 0;
+        var sweepStarted = false;
+
+        function revealUnderBeam(geom) {
+          if (!geom) return;
+          if (heroMotto && !sweepStarted) {
+            var hrBox = heroMotto.getBoundingClientRect();
+            var hx = hrBox.left - geom.s.left;
+            var hy = hrBox.top - geom.s.top;
+            if (!introBeamOn || geom.yBot <= hy) {
+              heroMotto.style.clipPath = 'polygon(0 0, 0 0, 0 0)';
+            } else {
+              var hbL = geom.pL[0] + geom.slopeL * (geom.yBot - geom.pL[1]);
+              var hbR = geom.pR[0] + geom.slopeR * (geom.yBot - geom.pR[1]);
+              heroMotto.style.clipPath = 'polygon(' +
+                (geom.pL[0] - hx) + 'px ' + (geom.pL[1] - hy) + 'px, ' +
+                (geom.pR[0] - hx) + 'px ' + (geom.pR[1] - hy) + 'px, ' +
+                (hbR - hx) + 'px ' + (geom.yBot - hy) + 'px, ' +
+                (hbL - hx) + 'px ' + (geom.yBot - hy) + 'px)';
+            }
+          }
+          if (searchRow) {
+            var sr = searchRow.getBoundingClientRect();
+            var srLeft = sr.left - geom.s.left;
+            var srTop = sr.top - geom.s.top;
+            if (introBeamOn && geom.yBot >= srTop) {
+              var srMidY = srTop + sr.height / 2;
+              var beamRightSearch = geom.pR[0] + geom.slopeR * (srMidY - geom.pR[1]);
+              var revealPx = Math.max(0, Math.min(sr.width, beamRightSearch - srLeft));
+              if (revealPx > maxSearchReveal) maxSearchReveal = revealPx;
+              searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0';
+              searchRow.style.clipPath = 'inset(0 ' + Math.max(0, sr.width - maxSearchReveal) + 'px 0 0)';
+            }
+          }
+          tabs.forEach(function (tab) {
+            if (tab.classList.contains('is-revealed')) return;
+            var tr = tab.getBoundingClientRect();
+            var tLeft = tr.left - geom.s.left;
+            var tTop = tr.top - geom.s.top;
+            if (introBeamOn && geom.yBot >= tTop) {
+              var tMidY = tTop + tr.height / 2;
+              var beamRightTab = geom.pR[0] + geom.slopeR * (tMidY - geom.pR[1]);
+              if (beamRightTab >= tLeft) {
+                tab.classList.add('is-revealed');
+              }
+            }
+          });
+        }
+
+        // Mask hero before light turns on
+        if (heroMotto) heroMotto.style.clipPath = 'polygon(0 0, 0 0, 0 0)';
+
+        // 1. Pull cord & turn lamp ON (~200ms), then slow progressive downward light propagation (~200-1400ms)
         setTimeout(function () {
           btn.classList.add('is-pulled');
           setTimeout(function () { btn.classList.remove('is-pulled'); }, 220);
           introBeamOn = true;
           beam.style.opacity = '';
           var propStart = performance.now();
-          var propDur = 520;
+          var propDur = 1200;
           function propagateDown(now) {
             var p = Math.min(1, (now - propStart) / propDur);
-            updateLampBeam(0, easeOutCubic(p));
+            var geom = updateLampBeam(0, easeOutCubic(p));
+            revealUnderBeam(geom);
             if (p < 1) requestAnimationFrame(propagateDown);
           }
           requestAnimationFrame(propagateDown);
@@ -241,12 +297,11 @@
 
         // 3. Curved lamp sweep from left to right (~2180ms -> 3880ms)
         // Fast launch -> slows down considerably by 3/4 -> gently stops in last 1/4
-        var searchRow = document.querySelector('.search-row-anim');
-        var tabs = document.querySelectorAll('.cat-tab-anim');
-        var maxSearchReveal = 0;
         var sweepActive = false;
 
         setTimeout(function () {
+          sweepStarted = true;
+          if (heroMotto) heroMotto.style.clipPath = '';
           sweepActive = true;
           var sweepStart = performance.now();
           var sweepDur = 1700;
@@ -260,28 +315,7 @@
             btn.style.transform = 'translate3d(' + curX + 'px, ' + arcY + 'px, 0)';
 
             var geom = updateLampBeam(0, 1);
-            if (geom) {
-              if (searchRow) {
-                var sr = searchRow.getBoundingClientRect();
-                var srLeft = sr.left - geom.s.left;
-                var srMidY = (sr.top - geom.s.top) + sr.height / 2;
-                var beamRightSearch = geom.pR[0] + geom.slopeR * (srMidY - geom.pR[1]);
-                var revealPx = Math.max(0, Math.min(sr.width, beamRightSearch - srLeft));
-                if (revealPx > maxSearchReveal) maxSearchReveal = revealPx;
-                searchRow.style.opacity = maxSearchReveal > 2 ? '1' : '0';
-                searchRow.style.clipPath = 'inset(0 ' + Math.max(0, sr.width - maxSearchReveal) + 'px 0 0)';
-              }
-              tabs.forEach(function (tab) {
-                if (tab.classList.contains('is-revealed')) return;
-                var tr = tab.getBoundingClientRect();
-                var tLeft = tr.left - geom.s.left;
-                var tMidY = (tr.top - geom.s.top) + tr.height / 2;
-                var beamRightTab = geom.pR[0] + geom.slopeR * (tMidY - geom.pR[1]);
-                if (beamRightTab >= tLeft) {
-                  tab.classList.add('is-revealed');
-                }
-              });
-            }
+            revealUnderBeam(geom);
 
             if (p < 1) {
               requestAnimationFrame(runSweep);
