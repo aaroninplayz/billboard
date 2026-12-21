@@ -44,10 +44,10 @@
               <path class="lamp-glow" d="M8.5 13.5L6 20H22L19.5 13.5H8.5Z" fill="#FDE68A"/>
               <!-- Stand & base -->
               <path d="M14 13V24M9.5 24H18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <!-- Pull cord on the right side -->
+              <!-- Short pull cord halfway between center (14) and edge (21) -->
               <g class="lamp-cord">
-                <line x1="22.5" y1="12" x2="22.5" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                <circle cx="22.5" cy="22.5" r="2" fill="currentColor"/>
+                <line x1="17.5" y1="13" x2="17.5" y2="17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="17.5" cy="18.8" r="1.4" fill="currentColor"/>
               </g>
             </svg>
           </button>
@@ -60,14 +60,30 @@
     {{block "content" .}}{{end}}
 
     <footer class="bg-light-surface-container-lowest border-t mt-auto">
-      <div class="max-w-5xl w-full mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-light-on-surface-variant">
-        <span class="font-headline text-label-md text-light-on-surface">The Billboard</span>
-        <div class="flex flex-wrap items-center gap-gutter-sm">
-          <a href="/post" class="hover:text-light-primary">Post Opportunity</a>
-          <span aria-hidden="true">·</span>
-          <a href="/manage/resend" class="hover:text-light-primary">Lost Manage Link?</a>
-          <span aria-hidden="true">·</span>
-          <a href="/admin" class="hover:text-light-primary">Coordinator</a>
+      <div class="max-w-5xl w-full mx-auto px-page-margin py-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-md" style="align-items: start;">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-headline text-title-md text-light-on-surface">The Billboard</span>
+          <p class="text-body-sm text-light-on-surface-variant" style="margin:0;">Every skill. Every opportunity. One open board.</p>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface">Organizers</span>
+          <div class="flex flex-wrap gap-gutter-sm text-body-sm text-light-on-surface-variant">
+            <a href="/post" class="hover:text-light-primary">Post Opportunity</a>
+            <span aria-hidden="true">·</span>
+            <a href="/manage/resend" class="hover:text-light-primary">Lost Manage Link?</a>
+            <span aria-hidden="true">·</span>
+            <a href="/admin" class="hover:text-light-primary">Coordinator</a>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface">Legal &amp; Trust</span>
+          <div class="flex flex-wrap gap-gutter-sm text-body-sm text-light-on-surface-variant">
+            <a href="/terms" class="hover:text-light-primary">Terms &amp; Conditions</a>
+            <span aria-hidden="true">·</span>
+            <a href="/privacy" class="hover:text-light-primary">Privacy Policy</a>
+          </div>
         </div>
       </div>
     </footer>

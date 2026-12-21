@@ -207,3 +207,17 @@ func (a *App) HandleReport(w http.ResponseWriter, r *http.Request) {
 	}
 	http.Redirect(w, r, "/opportunities/"+strconv.FormatInt(id, 10)+"?flagged=1", http.StatusSeeOther)
 }
+
+// HandleTerms renders the Terms & Conditions page.
+func (a *App) HandleTerms(w http.ResponseWriter, r *http.Request) {
+	a.render(w, "terms.html", http.StatusOK, map[string]any{
+		"Title": "Terms & Conditions",
+	})
+}
+
+// HandlePrivacy renders the Privacy Policy page.
+func (a *App) HandlePrivacy(w http.ResponseWriter, r *http.Request) {
+	a.render(w, "privacy.html", http.StatusOK, map[string]any{
+		"Title": "Privacy Policy",
+	})
+}

@@ -33,6 +33,8 @@ func NewApp(s *store.Store, m *notify.Mailer, cfg config.Config, webFS fs.FS) (*
 		"post.html",
 		"manage.html",
 		"resend_manage.html",
+		"terms.html",
+		"privacy.html",
 		"admin_login.html",
 		"admin.html",
 	}
