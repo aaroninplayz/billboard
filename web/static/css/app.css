@@ -448,7 +448,8 @@ button { cursor: pointer; background: none; border: none; }
 }
 @keyframes logoBumpLamp {
   0%   { opacity: 0; transform: translateX(-110px); }
-  60%  { opacity: 1; transform: translateX(4px); }
+  28%  { opacity: 1; transform: translateX(4px); }
+  62%  { opacity: 1; transform: translateX(-28px); }
   100% { opacity: 1; transform: translateX(0); }
 }
 @keyframes ctaBumpLamp {
@@ -460,21 +461,23 @@ button { cursor: pointer; background: none; border: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .hero-line { display: inline-block; opacity: 0; animation: fadeSlideUp 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .hero-line-1 { animation-delay: 150ms; }
-  .hero-line-2 { animation-delay: 450ms; }
-  .hero-line-3 { animation-delay: 750ms; }
+  .hero-line { display: inline-block; opacity: 0.14; animation: fadeSlideUp 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .hero-line-1 { animation-delay: 550ms; }
+  .hero-line-2 { animation-delay: 950ms; }
+  .hero-line-3 { animation-delay: 1350ms; }
 
   html.intro-active .brand-logo-anim { opacity: 0; transform: translateX(-110px); }
-  .brand-logo-anim.is-entering { animation: logoBumpLamp 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .brand-logo-anim.is-entering { animation: logoBumpLamp 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-  html.intro-active .search-row-anim,
-  html.intro-active .cat-tab-anim {
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 420ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  html.intro-active .search-row-anim {
+    opacity: 0.14;
+    clip-path: inset(0 100% 0 0);
   }
-  html.intro-active .search-row-anim.is-revealed,
+  html.intro-active .cat-tab-anim {
+    opacity: 0.14;
+    transform: translateY(8px);
+    transition: opacity 520ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   html.intro-active .cat-tab-anim.is-revealed {
     opacity: 1;
     transform: translateY(0);
@@ -483,10 +486,9 @@ button { cursor: pointer; background: none; border: none; }
   html.intro-active .post-cta-anim { opacity: 0; transform: translateX(130px); }
   .post-cta-anim.is-entering { animation: ctaBumpLamp 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-  #listings-container, #scroll-cue {
+  #scroll-cue {
     transition: opacity 550ms ease, transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  html.intro-active #listings-container,
   html.intro-active #scroll-cue {
     opacity: 0;
     transform: translateY(14px);
