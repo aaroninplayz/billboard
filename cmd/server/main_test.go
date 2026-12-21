@@ -75,6 +75,14 @@ func TestPublicBoardAndFilters(t *testing.T) {
 	if strings.Contains(rec2.Body.String(), "Spreadsheet &amp; Budgeting Basics") {
 		t.Errorf("skill-development item should be filtered out for category=events")
 	}
+
+	// 3. Synonym-expanded relevance search ("coding" matches Python & Web Foundations)
+	req3 := httptest.NewRequest("GET", "/?q=coding", nil)
+	rec3 := httptest.NewRecorder()
+	srv.ServeHTTP(rec3, req3)
+	if !strings.Contains(rec3.Body.String(), "Infosys Springboard") {
+		t.Errorf("expected synonym search q=coding to match Infosys Springboard Python/Web course")
+	}
 }
 
 func TestQuickApplyCSRFHoneypotAndPrivacy(t *testing.T) {

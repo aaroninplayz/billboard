@@ -1,83 +1,85 @@
 {{define "content"}}
-<main id="top" class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-md">
-  <!-- Compact Editorial Intro Strip -->
-  <section aria-label="Portal overview" class="hero-strip flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
-    <div class="flex flex-col gap-gutter-xs">
-      <span class="font-mono text-mono-sm text-light-primary">OPEN COMMUNITY BOARD · ZERO STUDENT LOGIN</span>
-      <h1 class="font-headline text-headline-md text-light-on-surface" style="margin:0;">
-        Verified local skills, vocational programs, internships &amp; jobs.
-      </h1>
-    </div>
-    <div class="flex items-center gap-gutter-sm shrink-0">
-      <span class="pill bg-light-secondary-container text-badge-civic-ink font-mono">{{.TotalCount}} Live Opportunities</span>
+<main id="top" class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <!-- Focused Search-First Hero Stage -->
+  <section id="search-stage" class="search-stage anim-enter {{if or .Filter.Query (and (ne .Filter.Category "") (ne .Filter.Category "all"))}}is-searching{{end}}">
+    <h1 class="hero-motto text-light-on-surface">
+      Learn a real skill.<br>
+      Earn your first break.<br>
+      <span class="text-light-primary">Build your future.</span>
+    </h1>
+
+    <form id="board-filter-form" method="GET" action="/"
+          hx-get="/" hx-target="#listings-container" hx-select="#listings-container" hx-swap="outerHTML"
+          hx-trigger="submit, change delay:100ms, keyup changed delay:120ms from:#board-search"
+          hx-push-url="true"
+          class="flex flex-col gap-gutter-sm">
+
+      <!-- Search Row + Filters Button -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="flex-1">
+          <label for="board-search" class="sr-only">Search opportunities</label>
+          <input id="board-search" name="q" type="search" value="{{.Filter.Query}}" oninput="handleSearchInput(this)" placeholder="Try 'coding', 'solar', 'govt', 'stipend', or a city...">
+        </div>
+        <button type="button" id="toggle-filters-btn" onclick="toggleFilters()" aria-expanded="false" aria-controls="filter-drawer" class="btn-secondary shrink-0">
+          Filters
+        </button>
+        <button type="submit" class="btn-primary shrink-0">Search</button>
+      </div>
+
+      <!-- Collapsible Filter Drawer -->
+      <div id="filter-drawer" {{if and (or (eq .Filter.Mode "") (eq .Filter.Mode "all")) (or (eq .Filter.PayType "") (eq .Filter.PayType "all")) (eq .Filter.Location "")}}hidden{{end}} class="filter-drawer-anim bg-light-surface-container-lowest border rounded-sm p-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="filter-mode" class="font-label text-label-sm text-light-on-surface-variant">Attendance Mode</label>
+          <select id="filter-mode" name="mode">
+            <option value="all" {{if eq .Filter.Mode "all"}}selected{{end}}>All modes</option>
+            <option value="online" {{if eq .Filter.Mode "online"}}selected{{end}}>Online</option>
+            <option value="in-person" {{if eq .Filter.Mode "in-person"}}selected{{end}}>In-Person</option>
+            <option value="hybrid" {{if eq .Filter.Mode "hybrid"}}selected{{end}}>Hybrid</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="filter-pay" class="font-label text-label-sm text-light-on-surface-variant">Cost / Pay</label>
+          <select id="filter-pay" name="pay">
+            <option value="all" {{if eq .Filter.PayType "all"}}selected{{end}}>All options</option>
+            <option value="free" {{if eq .Filter.PayType "free"}}selected{{end}}>Free</option>
+            <option value="paid" {{if eq .Filter.PayType "paid"}}selected{{end}}>Paid</option>
+            <option value="stipend" {{if eq .Filter.PayType "stipend"}}selected{{end}}>Stipend</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="filter-location" class="font-label text-label-sm text-light-on-surface-variant">Location</label>
+          <input id="filter-location" name="location" type="text" value="{{.Filter.Location}}" placeholder="e.g. Bengaluru, Remote...">
+        </div>
+      </div>
+
+      <!-- 5 Crisp Category Tabs -->
+      <input type="hidden" id="cat-input" name="category" value="{{.Filter.Category}}">
+      <div id="cat-tabs" class="flex items-center gap-gutter-lg overflow-x-auto border-b" role="tablist" aria-label="Opportunity categories">
+        {{$cur := .Filter.Category}}
+        <button type="button" data-cat="all" onclick="selectCat('all')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if or (eq $cur "") (eq $cur "all")}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">All</button>
+        <button type="button" data-cat="skill-development" onclick="selectCat('skill-development')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "skill-development"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Skills</button>
+        <button type="button" data-cat="vocational-training" onclick="selectCat('vocational-training')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "vocational-training"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Vocational</button>
+        <button type="button" data-cat="internships" onclick="selectCat('internships')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "internships"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Internships</button>
+        <button type="button" data-cat="employment" onclick="selectCat('employment')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "employment"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Jobs</button>
+        <button type="button" data-cat="events" onclick="selectCat('events')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "events"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Events</button>
+      </div>
+    </form>
+
+    <div id="scroll-cue" class="pt-gutter-xs" {{if or .Filter.Query (and (ne .Filter.Category "") (ne .Filter.Category "all"))}}hidden{{end}}>
+      <a href="#listings-container" class="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary">
+        Scroll to browse open listings ↓
+      </a>
     </div>
   </section>
 
-  <form id="board-filter-form" method="GET" action="/"
-        hx-get="/" hx-target="#listings-container" hx-select="#listings-container" hx-swap="outerHTML"
-        hx-trigger="submit, change delay:100ms, keyup changed delay:250ms from:#board-search"
-        hx-push-url="true"
-        class="flex flex-col gap-gutter-sm">
-
-    <!-- Search Row + Filters Button -->
-    <div class="flex items-center gap-gutter-sm">
-      <div class="flex-1">
-        <label for="board-search" class="sr-only">Search opportunities</label>
-        <input id="board-search" name="q" type="search" value="{{.Filter.Query}}" placeholder="Search skills, jobs, vocational courses, or organizers...">
-      </div>
-      <button type="button" id="toggle-filters-btn" onclick="toggleFilters()" aria-expanded="false" aria-controls="filter-drawer" class="btn-secondary shrink-0">
-        Filters
-      </button>
-      <button type="submit" class="btn-primary shrink-0">Search</button>
-    </div>
-
-    <!-- Collapsible Filter Drawer -->
-    <div id="filter-drawer" {{if and (or (eq .Filter.Mode "") (eq .Filter.Mode "all")) (or (eq .Filter.PayType "") (eq .Filter.PayType "all")) (eq .Filter.Location "")}}hidden{{end}} class="bg-light-surface-container-lowest border rounded-sm p-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="filter-mode" class="font-label text-label-sm text-light-on-surface-variant">Attendance Mode</label>
-        <select id="filter-mode" name="mode">
-          <option value="all" {{if eq .Filter.Mode "all"}}selected{{end}}>All modes</option>
-          <option value="online" {{if eq .Filter.Mode "online"}}selected{{end}}>Online</option>
-          <option value="in-person" {{if eq .Filter.Mode "in-person"}}selected{{end}}>In-Person</option>
-          <option value="hybrid" {{if eq .Filter.Mode "hybrid"}}selected{{end}}>Hybrid</option>
-        </select>
-      </div>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="filter-pay" class="font-label text-label-sm text-light-on-surface-variant">Cost / Pay</label>
-        <select id="filter-pay" name="pay">
-          <option value="all" {{if eq .Filter.PayType "all"}}selected{{end}}>All options</option>
-          <option value="free" {{if eq .Filter.PayType "free"}}selected{{end}}>Free</option>
-          <option value="paid" {{if eq .Filter.PayType "paid"}}selected{{end}}>Paid</option>
-          <option value="stipend" {{if eq .Filter.PayType "stipend"}}selected{{end}}>Stipend</option>
-        </select>
-      </div>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="filter-location" class="font-label text-label-sm text-light-on-surface-variant">Location</label>
-        <input id="filter-location" name="location" type="text" value="{{.Filter.Location}}" placeholder="e.g. Bengaluru, Remote...">
-      </div>
-    </div>
-
-    <!-- 5 Crisp Category Tabs -->
-    <input type="hidden" id="cat-input" name="category" value="{{.Filter.Category}}">
-    <div id="cat-tabs" class="flex items-center gap-gutter-lg overflow-x-auto border-b" role="tablist" aria-label="Opportunity categories">
-      {{$cur := .Filter.Category}}
-      <button type="button" data-cat="all" onclick="selectCat('all')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if or (eq $cur "") (eq $cur "all")}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">All</button>
-      <button type="button" data-cat="skill-development" onclick="selectCat('skill-development')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "skill-development"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Skills</button>
-      <button type="button" data-cat="vocational-training" onclick="selectCat('vocational-training')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "vocational-training"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Vocational</button>
-      <button type="button" data-cat="internships" onclick="selectCat('internships')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "internships"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Internships</button>
-      <button type="button" data-cat="employment" onclick="selectCat('employment')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "employment"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Jobs</button>
-      <button type="button" data-cat="events" onclick="selectCat('events')" class="cat-tab min-h-touch-min py-gutter-sm border-b-2 font-label text-label-md shrink-0 {{if eq $cur "events"}}border-light-primary text-light-primary{{else}}border-transparent text-light-on-surface-variant{{end}}">Events</button>
-    </div>
-  </form>
-
+  <!-- Results & Below-the-Fold Listings Grid -->
   <div id="listings-container" class="flex flex-col gap-gutter-md">
     <div class="flex items-baseline justify-between gap-gutter-sm">
       <h2 class="font-headline text-title-lg text-light-on-surface" style="margin:0;">Open listings</h2>
-      <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.TotalCount}} {{if eq .TotalCount 1}}LISTING{{else}}LISTINGS{{end}}</span>
+      <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.TotalCount}} {{if eq .TotalCount 1}}RESULT{{else}}RESULTS{{end}}</span>
     </div>
 
     {{if .Opportunities}}
-    <!-- Responsive 3-Column Card Grid -->
     <section aria-label="Opportunity listings" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
       {{range .Opportunities}}
       <a href="/opportunities/{{.ID}}" class="opp-card">
@@ -105,9 +107,9 @@
       {{end}}
     </section>
     {{else}}
-    <div class="bg-light-surface-container-lowest border rounded-sm p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
-      <p class="font-headline text-title-md text-light-on-surface">No opportunities match your filters.</p>
-      <p class="text-body-sm text-light-on-surface-variant">Clear your search or reset the category, mode, or location filters.</p>
+    <div class="bg-light-surface-container-lowest border rounded-sm p-gutter-xl text-center flex flex-col items-center gap-gutter-sm anim-enter">
+      <p class="font-headline text-title-md text-light-on-surface">No opportunities match your search.</p>
+      <p class="text-body-sm text-light-on-surface-variant">Try broader keywords like "coding", "electric", "govt", or clear filters.</p>
       <a href="/" class="btn-primary">Clear filters</a>
     </div>
     {{end}}
@@ -130,6 +132,13 @@
   </div>
 </main>
 <script>
+function handleSearchInput(el) {
+  var stage = document.getElementById('search-stage');
+  var cue = document.getElementById('scroll-cue');
+  var active = (el.value || '').trim().length > 0;
+  if (stage) stage.classList.toggle('is-searching', active);
+  if (cue) cue.hidden = active;
+}
 function toggleFilters() {
   var drawer = document.getElementById('filter-drawer');
   var btn = document.getElementById('toggle-filters-btn');
@@ -140,6 +149,11 @@ function toggleFilters() {
 function selectCat(cat) {
   var inp = document.getElementById('cat-input');
   inp.value = cat;
+  var stage = document.getElementById('search-stage');
+  var cue = document.getElementById('scroll-cue');
+  var isFiltered = cat !== 'all' || (document.getElementById('board-search').value || '').trim().length > 0;
+  if (stage) stage.classList.toggle('is-searching', isFiltered);
+  if (cue) cue.hidden = isFiltered;
   document.querySelectorAll('#cat-tabs .cat-tab').forEach(function (btn) {
     var active = btn.getAttribute('data-cat') === cat;
     btn.classList.toggle('border-light-primary', active);

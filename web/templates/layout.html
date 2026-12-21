@@ -36,7 +36,21 @@
           </div>
         </a>
         <div class="flex items-center gap-gutter-sm">
-          <button type="button" id="theme-toggle" class="btn-secondary" aria-label="Toggle light or dark theme" title="Toggle theme">Theme</button>
+          <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
+            <svg width="26" height="28" viewBox="0 0 28 30" fill="none" aria-hidden="true">
+              <!-- Lamp shade -->
+              <path d="M7 13L10.5 5H17.5L21 13H7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              <!-- Warm light glow when on -->
+              <path class="lamp-glow" d="M8.5 13.5L6 20H22L19.5 13.5H8.5Z" fill="#FDE68A"/>
+              <!-- Stand & base -->
+              <path d="M14 13V24M9.5 24H18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Pull cord on the right side -->
+              <g class="lamp-cord">
+                <line x1="22.5" y1="12" x2="22.5" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="22.5" cy="22.5" r="2" fill="currentColor"/>
+              </g>
+            </svg>
+          </button>
           <a href="/post" class="btn-primary">Post an Opportunity</a>
         </div>
       </div>
@@ -62,18 +76,14 @@
   <script>
     (function () {
       var btn = document.getElementById('theme-toggle');
-      function syncLabel() {
-        var cur = document.documentElement.getAttribute('data-theme') || 'dark';
-        if (btn) btn.textContent = cur === 'dark' ? 'Light' : 'Dark';
-      }
-      syncLabel();
       if (btn) {
         btn.addEventListener('click', function () {
+          btn.classList.add('is-pulled');
+          setTimeout(function () { btn.classList.remove('is-pulled'); }, 220);
           var cur = document.documentElement.getAttribute('data-theme') || 'dark';
           var next = cur === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem('tb_theme', next);
-          syncLabel();
         });
       }
 

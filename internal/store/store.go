@@ -67,7 +67,35 @@ func scanOpp(row interface {
 	return o, nil
 }
 
-// ListPublicOpportunities returns paginated live, unexpired opportunities and total match count.
+var searchSynonyms = map[string][]string{
+	"coding":     {"python", "java", "web", "frontend", "software", "html", "css", "dsa", "foss"},
+	"code":       {"python", "java", "web", "frontend", "software", "html", "css", "dsa"},
+	"programming": {"python", "java", "web", "software", "dsa", "spoken tutorial"},
+	"ai":         {"artificial intelligence", "machine learning", "ml", "llm", "data"},
+	"ml":         {"machine learning", "ai", "data"},
+	"govt":       {"nsdc", "pmkvy", "nsti", "nats", "naps", "aicte", "ksdc", "isro", "hal", "iti", "swayam"},
+	"government": {"nsdc", "pmkvy", "nsti", "nats", "naps", "aicte", "ksdc", "isro", "hal", "iti"},
+	"electric":   {"electrical", "wiring", "solar", "hvac", "ev", "electronics"},
+	"repair":     {"technician", "service", "mechanic", "hvac", "maintenance"},
+	"money":      {"stipend", "paid", "salary", "₹"},
+	"design":     {"graphic", "print", "canva", "media", "flyers"},
+	"accounting": {"tally", "gst", "accounts", "budgeting", "spreadsheet"},
+}
+
+func expandSearchTerms(q string) [][]string {
+	words := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
+	groups := make([][]string, 0, len(words))
+	for _, w := range words {
+		group := []string{w}
+		if syns, ok := searchSynonyms[w]; ok {
+			group = append(group, syns...)
+		}
+		groups = append(groups, group)
+	}
+	return groups
+}
+
+// ListPublicOpportunities returns paginated live, unexpired opportunities with synonym-expanded relevance ranking.
 func (s *Store) ListPublicOpportunities(ctx context.Context, f models.OpportunityFilter) ([]models.Opportunity, int, error) {
 	var where []string
 	var args []any
@@ -91,11 +119,48 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 		where = append(where, "LOWER(location) LIKE ?")
 		args = append(args, "%"+strings.ToLower(strings.TrimSpace(f.Location))+"%")
 	}
+
 	q := strings.TrimSpace(f.Query)
+	orderSQL := "ORDER BY COALESCE(approved_at, created_at) DESC, id DESC"
 	if q != "" {
-		where = append(where, "(LOWER(title) LIKE ? OR LOWER(organizer_name) LIKE ? OR LOWER(description) LIKE ? OR LOWER(location) LIKE ?)")
-		pat := "%" + strings.ToLower(q) + "%"
-		args = append(args, pat, pat, pat, pat)
+		groups := expandSearchTerms(q)
+		var groupClauses []string
+		var scoreParts []string
+		for _, grp := range groups {
+			var termClauses []string
+			for _, term := range grp {
+				pat := "%" + term + "%"
+				termClauses = append(termClauses, "(LOWER(title) LIKE ? OR LOWER(organizer_name) LIKE ? OR LOWER(category) LIKE ? OR LOWER(eligibility) LIKE ? OR LOWER(description) LIKE ? OR LOWER(location) LIKE ?)")
+				args = append(args, pat, pat, pat, pat, pat, pat)
+			}
+			groupClauses = append(groupClauses, "("+strings.Join(termClauses, " OR ")+")")
+		}
+		where = append(where, strings.Join(groupClauses, " AND "))
+
+		// Weighted relevance score: exact title/org matches rank highest
+		patFull := "%" + strings.ToLower(q) + "%"
+		scoreParts = append(scoreParts, "(CASE WHEN LOWER(title) LIKE ? THEN 10 ELSE 0 END)")
+		scoreParts = append(scoreParts, "(CASE WHEN LOWER(organizer_name) LIKE ? THEN 6 ELSE 0 END)")
+		scoreParts = append(scoreParts, "(CASE WHEN LOWER(eligibility) LIKE ? THEN 3 ELSE 0 END)")
+		scoreParts = append(scoreParts, "(CASE WHEN LOWER(description) LIKE ? THEN 2 ELSE 0 END)")
+		orderSQL = "ORDER BY (" + strings.Join(scoreParts, " + ") + ") DESC, COALESCE(approved_at, created_at) DESC, id DESC"
+
+		whereSQL := strings.Join(where, " AND ")
+		var total int
+		countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM opportunities WHERE %s`, whereSQL)
+		if err := s.db.QueryRowContext(ctx, countSQL, args...).Scan(&total); err != nil {
+			return nil, 0, err
+		}
+
+		const pageSize = 15
+		page := f.Page
+		if page < 1 {
+			page = 1
+		}
+		offset := (page - 1) * pageSize
+		query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s %s LIMIT ? OFFSET ?`, oppSelectCols, whereSQL, orderSQL)
+		queryArgs := append(append([]any{}, args...), patFull, patFull, patFull, patFull, pageSize, offset)
+		return s.execOppPageQuery(ctx, query, queryArgs, q, page, total)
 	}
 
 	whereSQL := strings.Join(where, " AND ")
@@ -112,10 +177,13 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	}
 	offset := (page - 1) * pageSize
 
-	query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s ORDER BY COALESCE(approved_at, created_at) DESC, id DESC LIMIT ? OFFSET ?`,
-		oppSelectCols, whereSQL)
+	query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s %s LIMIT ? OFFSET ?`,
+		oppSelectCols, whereSQL, orderSQL)
 	queryArgs := append(append([]any{}, args...), pageSize, offset)
+	return s.execOppPageQuery(ctx, query, queryArgs, "", page, total)
+}
 
+func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []any, q string, page, total int) ([]models.Opportunity, int, error) {
 	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
 	if err != nil {
 		return nil, 0, err
