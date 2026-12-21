@@ -125,24 +125,37 @@
         var pR = rotPt(7, -2);
         var docH = Math.max(shell.scrollHeight, window.innerHeight);
 
-        // Straight-down triangular cone slopes
-        var straightSlopeL = -0.26;
-        var straightSlopeR = 0.26;
+        // Compute constant Beam Angle from the lamp's final resting tilted position
+        var tx = 0;
+        try {
+          var tr = getComputedStyle(btn).transform;
+          if (tr && tr !== 'none') tx = new DOMMatrix(tr).m41 || 0;
+        } catch (e) {}
+        var finalCx = cx - tx;
+        var finalRad = (isLit ? 20 : 0) * Math.PI / 180;
+        var fSin = Math.sin(finalRad), fCos = Math.cos(finalRad);
+        var finalPL = [finalCx + (-7 * fCos - -2 * fSin) * scaleX, cy + (-7 * fSin + -2 * fCos) * scaleY];
+        var finalPR = [finalCx + (7 * fCos - -2 * fSin) * scaleX, cy + (7 * fSin + -2 * fCos) * scaleY];
 
-        // Final tilted cone slopes grazing Open listings (tL) & RESULTS (tR) and continuing past docH
         var hdr = document.getElementById('listings-header');
         var tL = 0, tR = shell.clientWidth, yHit = Math.round(window.innerHeight * 0.65);
         if (hdr) {
           var hr = hdr.getBoundingClientRect();
           tL = hr.left - s.left;
           tR = hr.right - s.left;
-          yHit = Math.max(pL[1] + 120, hr.top - s.top);
+          yHit = Math.max(finalPL[1] + 120, hr.top - s.top);
         }
-        var tiltedSlopeL = (tL - pL[0]) / Math.max(1, yHit - pL[1]);
-        var tiltedSlopeR = (tR - pR[0]) / Math.max(1, yHit - pR[1]);
+        var angLFinal = Math.atan2(tL - finalPL[0], Math.max(1, yHit - finalPL[1]));
+        var angRFinal = Math.atan2(tR - finalPR[0], Math.max(1, yHit - finalPR[1]));
+        var beamAngle = angRFinal - angLFinal;
+        var aimFinal = (angLFinal + angRFinal) / 2;
 
-        var slopeL = straightSlopeL + (tiltedSlopeL - straightSlopeL) * mix;
-        var slopeR = straightSlopeR + (tiltedSlopeR - straightSlopeR) * mix;
+        // Keep Beam Angle constant throughout the animation; only aim/orientation rotates
+        var aim = aimFinal * mix;
+        var angL = Math.max(-1.48, Math.min(1.48, aim - beamAngle / 2));
+        var angR = Math.max(-1.48, Math.min(1.48, aim + beamAngle / 2));
+        var slopeL = Math.tan(angL);
+        var slopeR = Math.tan(angR);
 
         var bL = pL[0] + slopeL * (docH - pL[1]);
         var bR = pR[0] + slopeR * (docH - pR[1]);
