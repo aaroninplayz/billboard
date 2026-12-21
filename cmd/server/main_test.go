@@ -58,10 +58,10 @@ func TestPublicBoardAndFilters(t *testing.T) {
 		t.Fatalf("GET / = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "Community Media &amp; Outreach Intern") {
+	if !strings.Contains(body, "AICTE National Internship Portal") {
 		t.Errorf("expected seeded live internship on board")
 	}
-	if strings.Contains(body, "Evening Python &amp; Data Basics") {
+	if strings.Contains(body, "SWAYAM / NPTEL — Programming in Java") {
 		t.Errorf("pending listing must not appear on public board")
 	}
 
@@ -69,10 +69,10 @@ func TestPublicBoardAndFilters(t *testing.T) {
 	req2 := httptest.NewRequest("GET", "/?category=events", nil)
 	rec2 := httptest.NewRecorder()
 	srv.ServeHTTP(rec2, req2)
-	if !strings.Contains(rec2.Body.String(), "Local Career &amp; Apprenticeship Fair") {
+	if !strings.Contains(rec2.Body.String(), "FOSS United Bengaluru") {
 		t.Errorf("expected seeded event when filtering category=events")
 	}
-	if strings.Contains(rec2.Body.String(), "Spreadsheet &amp; Budgeting Basics") {
+	if strings.Contains(rec2.Body.String(), "NASSCOM FutureSkills Prime") {
 		t.Errorf("skill-development item should be filtered out for category=events")
 	}
 
@@ -289,15 +289,15 @@ func TestDirectContactCSVExportRecreateAndAutoFlag(t *testing.T) {
 	// #5: /post?from={token} pre-fills title & organizer
 	pRec := httptest.NewRecorder()
 	srv.ServeHTTP(pRec, httptest.NewRequest("GET", "/post?from=demo-manage-token-int-003", nil))
-	if pRec.Code != http.StatusOK || !strings.Contains(pRec.Body.String(), "Community Media &amp; Outreach Intern") {
+	if pRec.Code != http.StatusOK || !strings.Contains(pRec.Body.String(), "AICTE National Internship Portal") {
 		t.Errorf("expected /post?from= to pre-fill listing title")
 	}
 
 	// #7: Duplicate & bit.ly auto-flagging
 	dup := &models.Opportunity{
 		Category:       "internships",
-		Title:          "Community Media & Outreach Intern",
-		OrganizerName:  "Metro Youth Health NGO",
+		Title:          "AICTE National Internship Portal — Bengaluru Roles",
+		OrganizerName:  "AICTE / Ministry of Education",
 		OrganizerEmail: "dup@example.org",
 		Mode:           "hybrid",
 		Location:       "Bengaluru",

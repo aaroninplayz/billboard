@@ -386,9 +386,22 @@ button { cursor: pointer; background: none; border: none; }
 }
 .lamp-btn:hover { opacity: 0.85; }
 .lamp-cord { transform-origin: top center; transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.lamp-btn.is-pulled .lamp-cord { transform: translateY(5px); }
-.lamp-glow { transition: opacity 200ms ease; opacity: 0.15; }
-[data-theme="light"] .lamp-glow { opacity: 0.85; }
+.lamp-btn.is-pulled .lamp-cord { transform: translateY(4px); }
+
+/* Full-page angled warm light cone in Light Mode, expanding down to cover the page */
+#lamp-beam {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  background: radial-gradient(ellipse 85% 95% at 78% 4%, rgba(253, 230, 138, 0.34) 0%, rgba(254, 243, 199, 0.16) 48%, rgba(249, 250, 246, 0) 82%);
+  clip-path: polygon(76% 48px, 84% 48px, 100% 68vh, 100% 100%, 0% 100%, 0% 68vh);
+}
+[data-theme="light"] #lamp-beam {
+  opacity: 1;
+}
 
 /* Tiered Accessible Animations */
 @keyframes fadeSlideUp {
