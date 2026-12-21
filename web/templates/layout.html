@@ -287,7 +287,10 @@
               requestAnimationFrame(runSweep);
             } else {
               btn.style.transform = 'translate3d(0px, 0px, 0)';
-              if (searchRow) searchRow.style.clipPath = '';
+              if (searchRow) {
+                searchRow.style.opacity = '1';
+                searchRow.style.clipPath = 'inset(0 0px 0 0)';
+              }
               tabs.forEach(function (tab) { tab.classList.add('is-revealed'); });
               updateLampBeam(0, 1);
             }
