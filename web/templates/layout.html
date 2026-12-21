@@ -225,7 +225,7 @@
           introBeamOn = true;
           beam.style.opacity = '';
           var propStart = performance.now();
-          var propDur = 320;
+          var propDur = 520;
           function propagateDown(now) {
             var p = Math.min(1, (now - propStart) / propDur);
             updateLampBeam(0, easeOutCubic(p));
