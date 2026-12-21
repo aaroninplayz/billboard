@@ -449,8 +449,8 @@ button { cursor: pointer; background: none; border: none; }
 }
 @keyframes logoBumpLamp {
   0%   { opacity: 0; transform: translateX(-110px); }
-  28%  { opacity: 1; transform: translateX(4px); }
-  62%  { opacity: 1; transform: translateX(-28px); }
+  22%  { opacity: 1; transform: translateX(4px); }
+  62%  { opacity: 1; transform: translateX(var(--wall-x, -38px)); }
   100% { opacity: 1; transform: translateX(0); }
 }
 @keyframes ctaBumpLamp {
@@ -468,7 +468,18 @@ button { cursor: pointer; background: none; border: none; }
   .hero-line-3 { animation-delay: 1020ms; }
 
   html.intro-active .brand-logo-anim { opacity: 0; transform: translateX(-110px); }
-  .brand-logo-anim.is-entering { animation: logoBumpLamp 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .brand-logo-anim.is-entering { animation: logoBumpLamp 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  .brand-char { display: inline-block; white-space: pre; }
+  html.intro-active .brand-char {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html.intro-active .brand-char.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
 
   html.intro-active .search-row-anim {
     opacity: 0;

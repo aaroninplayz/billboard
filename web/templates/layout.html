@@ -28,13 +28,14 @@
     {{block "header" .}}
     <header class="header-bar border-b">
       <div class="max-w-5xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
-        <a href="/" id="brand-logo" class="brand-logo-anim flex items-center min-h-touch-min rounded-sm" aria-label="The Billboard Home">
+        <a href="/" id="brand-logo" class="brand-logo-anim flex items-center gap-gutter-sm min-h-touch-min rounded-sm" aria-label="The Billboard Home">
           <svg width="36" height="25" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
             <rect width="40" height="28" rx="3" fill="currentColor"></rect>
             <rect x="4" y="4" width="13" height="20" rx="1" fill="#FFFFFF"></rect>
             <rect x="20" y="4" width="16" height="4.5" rx="1" fill="#FFFFFF"></rect>
             <circle cx="22.5" cy="21.5" r="2.5" fill="#FFFFFF"></circle>
           </svg>
+          <span id="brand-title" class="font-headline font-bold text-title-lg text-light-on-surface whitespace-nowrap" aria-hidden="true"><span class="brand-char">T</span><span class="brand-char">h</span><span class="brand-char">e</span><span class="brand-char"> </span><span class="brand-char">B</span><span class="brand-char">i</span><span class="brand-char">l</span><span class="brand-char">l</span><span class="brand-char">b</span><span class="brand-char">o</span><span class="brand-char">a</span><span class="brand-char">r</span><span class="brand-char">d</span></span>
         </a>
         <div class="flex items-center gap-gutter-sm">
           <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
@@ -194,15 +195,21 @@
 
       var hasQuery = window.location.search && window.location.search.length > 1;
       if (listings && !hasQuery && !reduceMotion && btn && logo) {
-        // Measure resting logo & lamp positions without intro transform
+        // Measure resting logo SVG & lamp positions without intro transform
         logo.style.animation = 'none';
         logo.style.transform = 'none';
+        var logoSvg = logo.querySelector('svg');
         var lr = logo.getBoundingClientRect();
+        var svgRight = logoSvg ? logoSvg.getBoundingClientRect().right : lr.right;
         logo.style.animation = '';
         logo.style.transform = '';
+        logo.style.setProperty('--wall-x', (-lr.left) + 'px');
         var br = btn.getBoundingClientRect();
-        // Start lamp just to the right of the logo's resting right edge so logo bumps it cleanly
-        var startDeltaX = (lr.right + 4) - br.left;
+        // Start lamp just to the right of the SVG mark (before "The Billboard" text)
+        var startDeltaX = (svgRight + 4) - br.left;
+        // Sweep target: above the Search button on the right, before Post CTA bumps it back to 0
+        var searchSubmit = document.querySelector('#board-filter-form button[type="submit"]');
+        var sweepTargetDeltaX = searchSubmit ? Math.max(24, searchSubmit.getBoundingClientRect().left - br.left) : 130;
 
         document.documentElement.classList.add('intro-active');
         beamMix = 0;
@@ -220,12 +227,23 @@
         var heroMotto = document.querySelector('.hero-motto');
         var searchRow = document.querySelector('.search-row-anim');
         var tabs = document.querySelectorAll('.cat-tab-anim');
+        var brandChars = document.querySelectorAll('.brand-char');
         var maxSearchTop = 0;
         var maxSearchBot = 0;
         var sweepStarted = false;
 
         function revealUnderBeam(geom) {
           if (!geom) return;
+          if (sweepStarted && brandChars.length) {
+            var lampCenterX = (geom.pL[0] + geom.pR[0]) / 2;
+            brandChars.forEach(function (ch) {
+              if (ch.classList.contains('is-revealed')) return;
+              var cr = ch.getBoundingClientRect();
+              if (lampCenterX >= (cr.left - geom.s.left)) {
+                ch.classList.add('is-revealed');
+              }
+            });
+          }
           if (heroMotto && !sweepStarted) {
             var hrBox = heroMotto.getBoundingClientRect();
             var hx = hrBox.left - geom.s.left;
@@ -312,7 +330,7 @@
             var p = Math.min(1, (now - sweepStart) / sweepDur);
             // Quartic/cubic ease-out: reaches ~75% distance by ~37% time, slows down gently in final 1/4
             var hx = 1 - Math.pow(1 - p, 3.0);
-            var curX = startDeltaX * (1 - hx);
+            var curX = startDeltaX + (sweepTargetDeltaX - startDeltaX) * hx;
             btn.style.transform = 'translate3d(' + curX + 'px, 0px, 0)';
 
             var geom = updateLampBeam(0, 1);
@@ -321,11 +339,12 @@
             if (p < 1) {
               requestAnimationFrame(runSweep);
             } else {
-              btn.style.transform = 'translate3d(0px, 0px, 0)';
+              btn.style.transform = 'translate3d(' + sweepTargetDeltaX + 'px, 0px, 0)';
               if (searchRow) {
                 searchRow.style.opacity = '1';
                 searchRow.style.clipPath = 'polygon(0 0, 100% 0, 100% 100%, 0 100%)';
               }
+              brandChars.forEach(function (ch) { ch.classList.add('is-revealed'); });
               tabs.forEach(function (tab) { tab.classList.add('is-revealed'); });
               updateLampBeam(0, 1);
             }
@@ -338,14 +357,17 @@
           if (postCta) postCta.classList.add('is-entering');
         }, 3920);
 
-        // 5. Impact: tilt lamp head + swing beam to graze Open listings..RESULTS, strictly revealing listings inside cone
+        // 5. Impact: Post CTA knocks lamp left from Search position back to anchored spot (0px), tilts head & reveals listings
         setTimeout(function () {
           sweepActive = false;
           var animStart = performance.now();
           var animDur = 500;
           function swingBeam(now) {
             var p = Math.min(1, (now - animStart) / animDur);
-            beamMix = easeOutCubic(p);
+            var ep = easeOutCubic(p);
+            beamMix = ep;
+            var curX = sweepTargetDeltaX * (1 - ep);
+            btn.style.transform = 'translate3d(' + curX + 'px, 0px, 0)';
             updateLampBeam(beamMix, 1);
             if (p < 1) {
               requestAnimationFrame(swingBeam);
