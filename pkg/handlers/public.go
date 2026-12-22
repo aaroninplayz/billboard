@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ func (a *App) HandleBoard(w http.ResponseWriter, r *http.Request) {
 
 	opps, total, err := a.Store.ListPublicOpportunities(r.Context(), f)
 	if err != nil {
+		log.Printf("HandleBoard ListPublicOpportunities error: %v", err)
 		http.Error(w, "failed to load opportunities", http.StatusInternalServerError)
 		return
 	}
