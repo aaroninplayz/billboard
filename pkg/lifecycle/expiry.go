@@ -7,9 +7,9 @@ import (
 	"log"
 	"time"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/db"
-	"thebillboard/internal/notify"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/db"
+	"thebillboard/pkg/notify"
 )
 
 type reminderTarget struct {

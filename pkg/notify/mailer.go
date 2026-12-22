@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/smtp"
 
-	"thebillboard/internal/config"
+	"thebillboard/pkg/config"
 )
 
 // Mailer sends transactional notifications (poster manage links, expiry reminders).

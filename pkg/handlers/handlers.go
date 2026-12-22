@@ -8,10 +8,10 @@ import (
 	"net/http"
 	"time"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/notify"
-	"thebillboard/internal/security"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/notify"
+	"thebillboard/pkg/security"
+	"thebillboard/pkg/store"
 )
 
 // App holds shared dependencies and parsed templates for HTTP handlers.

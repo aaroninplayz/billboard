@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"thebillboard/internal/security"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/security"
+	"thebillboard/pkg/store"
 )
 
 func (a *App) requireAdmin(w http.ResponseWriter, r *http.Request) bool {

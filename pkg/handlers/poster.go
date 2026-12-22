@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"thebillboard/internal/models"
-	"thebillboard/internal/security"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/models"
+	"thebillboard/pkg/security"
+	"thebillboard/pkg/store"
 )
 
 // HandlePostPage renders the Post an Opportunity form, optionally pre-filled from an expired/max-renewed listing.
