@@ -19,12 +19,13 @@ var migrationsSQL string
 //go:embed migrations_pg.sql
 var migrationsPGSQL string
 
-// IsPostgres reports whether conn is backed by PostgreSQL (pgx).
+// IsPostgres reports whether conn is backed by PostgreSQL (pgx stdlib driver).
 func IsPostgres(conn *sql.DB) bool {
 	if conn == nil {
 		return false
 	}
-	return strings.Contains(fmt.Sprintf("%T", conn.Driver()), "pgx")
+	_, ok := conn.Driver().(*stdlib.Driver)
+	return ok
 }
 
 // Rebind converts `?` placeholders to `$1, $2, ...` when targeting PostgreSQL.
