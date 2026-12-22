@@ -7,16 +7,17 @@
 - **Target Constraints:** Must load fast on low-end phones and slow mobile connections, and run smoothly on modest personal/college hosting.
 
 ## 2. Tech Stack (Locked)
-- **Backend:** Go 1.27+ (`net/http` stdlib ServeMux) — single compiled binary with embedded `web/` assets and `migrations.sql`.
-- **Frontend:** Server-Side Rendered (SSR) Go `html/template` + local **HTMX** (`web/static/js/htmx.min.js`) + lightweight custom CSS (`web/static/css/app.css`, ~6 KB).
-- **Database:** Pure-Go **SQLite** (`modernc.org/sqlite`, zero CGO) with WAL mode, 30-day auto-expiry, and strict PII separation.
+- **Backend:** Go 1.27+ (`net/http` stdlib ServeMux) — compiled binary (`cmd/server`) + Vercel serverless entrypoint (`api/index.go`) sharing `internal/router` and embedded `web/` assets.
+- **Frontend:** Server-Side Rendered (SSR) Go `html/template` + local **HTMX** (`web/static/js/htmx.min.js`) + lightweight custom CSS (`web/static/css/app.css`).
+- **Database:** **PostgreSQL** (`github.com/jackc/pgx/v5/stdlib` for **Supabase** via `DATABASE_URL` / `POSTGRES_URL` with `simple_protocol` for PgBouncer) and pure-Go **SQLite** (`modernc.org/sqlite`) fallback for zero-setup local dev & tests.
 - **PDF / Docs:** `PROPOSAL.md`, `DESIGN.md`, `DESIGN_PROMPTS.md`, `SLIDES_BLUEPRINT.md`.
 
 ## 3. Setup, Build & Test Commands
-- `go run ./cmd/server` — Run local dev server on `http://localhost:8080` (seeds `billboard.db` on first run).
+- `go run ./cmd/server` — Run local dev server on `http://localhost:8080` (uses `DATABASE_URL` if set, otherwise seeds `billboard.db`).
 - `go test -v ./...` — Run unit and integration tests.
 - `go build -o bin/portal.exe ./cmd/server` — Build single self-contained binary.
-- **Env Vars:** `PORT` (`:8080`), `DB_PATH` (`billboard.db`), `BASE_URL` (`http://localhost:8080`), `ADMIN_PASSWORD` (`admin123`), `SESSION_SECRET`, `SMTP_HOST` (optional; logs emails in dev if unset).
+- `go build ./api/...` — Verify Vercel serverless entrypoint compiles.
+- **Env Vars:** `DATABASE_URL` (Supabase Postgres Transaction Pooler URI), `CRON_SECRET` (Vercel Cron auth for `/api/cron/sweep`), `PORT` (`:8080`), `DB_PATH` (`billboard.db`), `BASE_URL` (`http://localhost:8080`), `ADMIN_PASSWORD` (`admin123`), `SESSION_SECRET`, `SMTP_HOST` (optional; logs emails in dev if unset).
 
 ## 4. Architecture & Privacy Guardrails
 - **Zero-Login Student Browsing & Applying:** Students never need an account to browse, filter, or apply.

@@ -4,34 +4,104 @@ import (
 	"database/sql"
 	_ "embed"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 
 //go:embed migrations.sql
 var migrationsSQL string
 
-// Open initializes the SQLite connection, runs migrations, and seeds initial data if empty.
-func Open(path string) (*sql.DB, error) {
-	conn, err := sql.Open("sqlite", path)
-	if err != nil {
-		return nil, fmt.Errorf("open sqlite: %w", err)
-	}
-	conn.SetMaxOpenConns(1) // SQLite single-writer best practice
+//go:embed migrations_pg.sql
+var migrationsPGSQL string
 
-	if _, err := conn.Exec(migrationsSQL); err != nil {
-		_ = conn.Close()
-		return nil, fmt.Errorf("run migrations: %w", err)
+// IsPostgres reports whether conn is backed by PostgreSQL (pgx).
+func IsPostgres(conn *sql.DB) bool {
+	if conn == nil {
+		return false
 	}
-	if err := seedIfEmpty(conn); err != nil {
+	return strings.Contains(fmt.Sprintf("%T", conn.Driver()), "pgx")
+}
+
+// Rebind converts `?` placeholders to `$1, $2, ...` when targeting PostgreSQL.
+func Rebind(query string, isPG bool) string {
+	if !isPG || !strings.Contains(query, "?") {
+		return query
+	}
+	var b strings.Builder
+	b.Grow(len(query) + 16)
+	argIdx := 1
+	inQuote := false
+	for i := 0; i < len(query); i++ {
+		ch := query[i]
+		if ch == '\'' {
+			inQuote = !inQuote
+			b.WriteByte(ch)
+			continue
+		}
+		if ch == '?' && !inQuote {
+			b.WriteByte('$')
+			b.WriteString(strconv.Itoa(argIdx))
+			argIdx++
+			continue
+		}
+		b.WriteByte(ch)
+	}
+	return b.String()
+}
+
+// Open initializes either PostgreSQL (Supabase when dsnOrPath is a postgres:// URL)
+// or local SQLite, runs migrations, and seeds initial data if empty.
+func Open(dsnOrPath string) (*sql.DB, error) {
+	isPG := strings.HasPrefix(dsnOrPath, "postgres://") || strings.HasPrefix(dsnOrPath, "postgresql://")
+	var (
+		conn *sql.DB
+		err  error
+	)
+	if isPG {
+		dsn := dsnOrPath
+		if !strings.Contains(dsn, "default_query_exec_mode=") {
+			sep := "?"
+			if strings.Contains(dsn, "?") {
+				sep = "&"
+			}
+			// Simple protocol avoids prepared-statement collisions on Supabase PgBouncer transaction poolers.
+			dsn += sep + "default_query_exec_mode=simple_protocol"
+		}
+		conn, err = sql.Open("pgx", dsn)
+		if err != nil {
+			return nil, fmt.Errorf("open postgres: %w", err)
+		}
+		conn.SetMaxOpenConns(5)
+		conn.SetMaxIdleConns(2)
+		conn.SetConnMaxLifetime(5 * time.Minute)
+		if _, err := conn.Exec(migrationsPGSQL); err != nil {
+			_ = conn.Close()
+			return nil, fmt.Errorf("run postgres migrations: %w", err)
+		}
+	} else {
+		conn, err = sql.Open("sqlite", dsnOrPath)
+		if err != nil {
+			return nil, fmt.Errorf("open sqlite: %w", err)
+		}
+		conn.SetMaxOpenConns(1) // SQLite single-writer best practice
+		if _, err := conn.Exec(migrationsSQL); err != nil {
+			_ = conn.Close()
+			return nil, fmt.Errorf("run migrations: %w", err)
+		}
+	}
+
+	if err := seedIfEmpty(conn, isPG); err != nil {
 		_ = conn.Close()
 		return nil, fmt.Errorf("seed database: %w", err)
 	}
 	return conn, nil
 }
 
-func seedIfEmpty(conn *sql.DB) error {
+func seedIfEmpty(conn *sql.DB, isPG bool) error {
 	var count int
 	if err := conn.QueryRow(`SELECT COUNT(*) FROM opportunities`).Scan(&count); err != nil {
 		return err
@@ -43,14 +113,16 @@ func seedIfEmpty(conn *sql.DB) error {
 	now := time.Now().UTC()
 	seeds := buildSeedItems(now)
 
-	stmt, err := conn.Prepare(`
+	insertSQL := Rebind(`
 		INSERT INTO opportunities (
 			category, title, organizer_name, organizer_email, mode, location, eligibility, description,
 			pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
 			apply_mode, external_url, direct_contact, status, flag_reason, manage_token,
 			views_count, clicks_count, approved_at, expires_at, grace_until
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`)
+	`, isPG)
+
+	stmt, err := conn.Prepare(insertSQL)
 	if err != nil {
 		return err
 	}
@@ -75,15 +147,18 @@ func seedIfEmpty(conn *sql.DB) error {
 		}
 	}
 
-	// Seed 2 realistic Quick Apply rows on listing #3 (Community Media Intern) for demo Manage View
-	_, err = conn.Exec(`
-		INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
-		VALUES
-			(3, 'Priya Nair', '+91 98451 22334', 'College / University Student', 'Weekends', 'I handle posters and social media for our youth club.'),
-			(3, 'Karthik Rao', 'karthik.rao@example.edu', 'College / University Student', 'Flexible', 'Strong bilingual writing in English and Kannada.')
-	`)
-	if err != nil {
-		return err
+	// Seed 2 realistic Quick Apply rows on the AICTE/internship listing for demo Manage View
+	var demoOppID int64
+	if err := conn.QueryRow(`SELECT id FROM opportunities WHERE manage_token = 'demo-manage-token-int-003'`).Scan(&demoOppID); err == nil {
+		appSQL := Rebind(`
+			INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
+			VALUES
+				(?, 'Priya Nair', '+91 98451 22334', 'College / University Student', 'Weekends', 'I handle posters and social media for our youth club.'),
+				(?, 'Karthik Rao', 'karthik.rao@example.edu', 'College / University Student', 'Flexible', 'Strong bilingual writing in English and Kannada.')
+		`, isPG)
+		if _, err := conn.Exec(appSQL, demoOppID, demoOppID); err != nil {
+			return err
+		}
 	}
 
 	// Seed sample search demand logs for Admin Analytics
