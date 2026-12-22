@@ -184,28 +184,15 @@
 
         lastBeamState = { angL: angL, angR: angR, tiltDeg: tiltDeg };
 
-        var yBot, bLx, bLy, bRx, bRy;
-        if (aimOverride && typeof aimOverride.reach === 'number') {
-          var reach = aimOverride.reach;
-          bLx = pL[0] + Math.sin(angL) * reach;
-          bLy = pL[1] + Math.cos(angL) * reach;
-          bRx = pR[0] + Math.sin(angR) * reach;
-          bRy = pR[1] + Math.cos(angR) * reach;
-          yBot = Math.max(bLy, bRy);
-        } else {
-          yBot = pL[1] + (docH - pL[1]) * prog;
-          bLx = pL[0] + slopeL * (yBot - pL[1]);
-          bLy = yBot;
-          bRx = pR[0] + slopeR * (yBot - pR[1]);
-          bRy = yBot;
-        }
-        var bL = bLx, bR = bRx;
+        var yBot = pL[1] + (docH - pL[1]) * prog;
+        var bL = pL[0] + slopeL * (yBot - pL[1]);
+        var bR = pR[0] + slopeR * (yBot - pR[1]);
 
         beam.style.clipPath = 'polygon(' +
           pL[0] + 'px ' + pL[1] + 'px, ' +
           pR[0] + 'px ' + pR[1] + 'px, ' +
-          bRx + 'px ' + bRy + 'px, ' +
-          bLx + 'px ' + bLy + 'px)';
+          bR + 'px ' + yBot + 'px, ' +
+          bL + 'px ' + yBot + 'px)';
 
         // Strict cone mask on #listings-container during intro: only show what is inside the light cone
         if (listings && document.documentElement.classList.contains('intro-active')) {
@@ -610,7 +597,9 @@
         navigateWithTransition(window.location.pathname + window.location.search, false);
       });
 
-      // Interactive cursor-following spotlight on /post (distance from lamp controls beam length/focus)
+      // Interactive cursor-following spotlight on /post:
+      // Lamp head turns first, light trails with a slight delay, beam always reaches docH,
+      // and distance from lamp controls focus (closer = narrower angle, further = wider angle).
       var cursorTarget = null;
       var cursorCur = null;
       var cursorRAF = 0;
@@ -624,21 +613,21 @@
           cursorCur = {
             angL: lastBeamState.angL,
             angR: lastBeamState.angR,
-            tiltDeg: lastBeamState.tiltDeg,
-            reach: Math.max(shell.scrollHeight, window.innerHeight)
+            tiltDeg: lastBeamState.tiltDeg
           };
         }
-        var k = 0.18;
-        cursorCur.angL += (cursorTarget.angL - cursorCur.angL) * k;
-        cursorCur.angR += (cursorTarget.angR - cursorCur.angR) * k;
-        cursorCur.tiltDeg += (cursorTarget.tiltDeg - cursorCur.tiltDeg) * k;
-        cursorCur.reach += (cursorTarget.reach - cursorCur.reach) * k;
+        // Head turns first (faster lerp), light cone follows with slight delay (slower lerp)
+        var kHead = 0.28;
+        var kBeam = 0.10;
+        cursorCur.tiltDeg += (cursorTarget.tiltDeg - cursorCur.tiltDeg) * kHead;
+        cursorCur.angL += (cursorTarget.angL - cursorCur.angL) * kBeam;
+        cursorCur.angR += (cursorTarget.angR - cursorCur.angR) * kBeam;
         updateLampBeam(1, 1, cursorCur);
 
         var settled =
           Math.abs(cursorTarget.angL - cursorCur.angL) < 0.002 &&
           Math.abs(cursorTarget.angR - cursorCur.angR) < 0.002 &&
-          Math.abs(cursorTarget.reach - cursorCur.reach) < 1;
+          Math.abs(cursorTarget.tiltDeg - cursorCur.tiltDeg) < 0.05;
         if (settled) {
           cursorRAF = 0;
         } else {
@@ -658,16 +647,14 @@
 
           var aim = Math.max(-1.25, Math.min(1.25, Math.atan2(mx - cx, Math.max(40, my - cy))));
           var dist = Math.hypot(mx - cx, my - cy);
-          var docH = Math.max(shell.scrollHeight, window.innerHeight);
-          var norm = Math.max(0, Math.min(1, (dist - 80) / 560));
-          var reach = 180 + norm * (Math.max(docH, 900) - 180);
-          var halfSpread = 0.24;
+          var norm = Math.max(0, Math.min(1, (dist - 100) / 560));
+          // Closer to lamp -> narrower focused angle (0.08 rad); further away -> wider angle (0.38 rad)
+          var halfSpread = 0.08 + norm * 0.30;
 
           cursorTarget = {
             angL: Math.max(-1.48, Math.min(1.48, aim - halfSpread)),
             angR: Math.max(-1.48, Math.min(1.48, aim + halfSpread)),
-            tiltDeg: Math.max(-35, Math.min(42, -aim * 180 / Math.PI)),
-            reach: reach
+            tiltDeg: Math.max(-35, Math.min(42, -aim * 180 / Math.PI))
           };
           if (!cursorRAF) {
             cursorRAF = requestAnimationFrame(runCursorSpotlight);
