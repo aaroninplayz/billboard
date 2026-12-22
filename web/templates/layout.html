@@ -184,15 +184,28 @@
 
         lastBeamState = { angL: angL, angR: angR, tiltDeg: tiltDeg };
 
-        var yBot = pL[1] + (docH - pL[1]) * prog;
-        var bL = pL[0] + slopeL * (yBot - pL[1]);
-        var bR = pR[0] + slopeR * (yBot - pR[1]);
+        var yBot, bLx, bLy, bRx, bRy;
+        if (aimOverride && typeof aimOverride.reach === 'number') {
+          var reach = aimOverride.reach;
+          bLx = pL[0] + Math.sin(angL) * reach;
+          bLy = pL[1] + Math.cos(angL) * reach;
+          bRx = pR[0] + Math.sin(angR) * reach;
+          bRy = pR[1] + Math.cos(angR) * reach;
+          yBot = Math.max(bLy, bRy);
+        } else {
+          yBot = pL[1] + (docH - pL[1]) * prog;
+          bLx = pL[0] + slopeL * (yBot - pL[1]);
+          bLy = yBot;
+          bRx = pR[0] + slopeR * (yBot - pR[1]);
+          bRy = yBot;
+        }
+        var bL = bLx, bR = bRx;
 
         beam.style.clipPath = 'polygon(' +
           pL[0] + 'px ' + pL[1] + 'px, ' +
           pR[0] + 'px ' + pR[1] + 'px, ' +
-          bR + 'px ' + yBot + 'px, ' +
-          bL + 'px ' + yBot + 'px)';
+          bRx + 'px ' + bRy + 'px, ' +
+          bLx + 'px ' + bLy + 'px)';
 
         // Strict cone mask on #listings-container during intro: only show what is inside the light cone
         if (listings && document.documentElement.classList.contains('intro-active')) {
@@ -596,6 +609,79 @@
       window.addEventListener('popstate', function () {
         navigateWithTransition(window.location.pathname + window.location.search, false);
       });
+
+      // Interactive cursor-following spotlight on /post (distance from lamp controls beam length/focus)
+      var cursorTarget = null;
+      var cursorCur = null;
+      var cursorRAF = 0;
+
+      function runCursorSpotlight() {
+        if (!cursorTarget || window.location.pathname !== '/post' || isNavigating) {
+          cursorRAF = 0;
+          return;
+        }
+        if (!cursorCur) {
+          cursorCur = {
+            angL: lastBeamState.angL,
+            angR: lastBeamState.angR,
+            tiltDeg: lastBeamState.tiltDeg,
+            reach: Math.max(shell.scrollHeight, window.innerHeight)
+          };
+        }
+        var k = 0.18;
+        cursorCur.angL += (cursorTarget.angL - cursorCur.angL) * k;
+        cursorCur.angR += (cursorTarget.angR - cursorCur.angR) * k;
+        cursorCur.tiltDeg += (cursorTarget.tiltDeg - cursorCur.tiltDeg) * k;
+        cursorCur.reach += (cursorTarget.reach - cursorCur.reach) * k;
+        updateLampBeam(1, 1, cursorCur);
+
+        var settled =
+          Math.abs(cursorTarget.angL - cursorCur.angL) < 0.002 &&
+          Math.abs(cursorTarget.angR - cursorCur.angR) < 0.002 &&
+          Math.abs(cursorTarget.reach - cursorCur.reach) < 1;
+        if (settled) {
+          cursorRAF = 0;
+        } else {
+          cursorRAF = requestAnimationFrame(runCursorSpotlight);
+        }
+      }
+
+      if (!reduceMotion) {
+        document.addEventListener('mousemove', function (e) {
+          if (window.location.pathname !== '/post' || isNavigating || !btn || !shell) return;
+          var br = btn.getBoundingClientRect();
+          var s = shell.getBoundingClientRect();
+          var cx = (br.left - s.left) + br.width / 2;
+          var cy = (br.top - s.top) + br.height / 2;
+          var mx = e.clientX - s.left;
+          var my = e.clientY - s.top;
+
+          var aim = Math.max(-1.25, Math.min(1.25, Math.atan2(mx - cx, Math.max(40, my - cy))));
+          var dist = Math.hypot(mx - cx, my - cy);
+          var docH = Math.max(shell.scrollHeight, window.innerHeight);
+          var norm = Math.max(0, Math.min(1, (dist - 80) / 560));
+          var reach = 180 + norm * (Math.max(docH, 900) - 180);
+          var halfSpread = 0.24;
+
+          cursorTarget = {
+            angL: Math.max(-1.48, Math.min(1.48, aim - halfSpread)),
+            angR: Math.max(-1.48, Math.min(1.48, aim + halfSpread)),
+            tiltDeg: Math.max(-35, Math.min(42, -aim * 180 / Math.PI)),
+            reach: reach
+          };
+          if (!cursorRAF) {
+            cursorRAF = requestAnimationFrame(runCursorSpotlight);
+          }
+        });
+
+        document.addEventListener('mouseleave', function () {
+          if (window.location.pathname === '/post') {
+            cursorTarget = null;
+            cursorCur = null;
+            updateLampBeam(1, 1);
+          }
+        });
+      }
 
       if (btn) {
         btn.addEventListener('click', function () {
