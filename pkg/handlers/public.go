@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"thebillboard/internal/models"
-	"thebillboard/internal/security"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/models"
+	"thebillboard/pkg/security"
+	"thebillboard/pkg/store"
 )
 
 // HandleBoard renders the public opportunity board with search, filters, and pagination.

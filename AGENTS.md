@@ -7,7 +7,7 @@
 - **Target Constraints:** Must load fast on low-end phones and slow mobile connections, and run smoothly on modest personal/college hosting.
 
 ## 2. Tech Stack (Locked)
-- **Backend:** Go 1.27+ (`net/http` stdlib ServeMux) — compiled binary (`cmd/server`) + Vercel serverless entrypoint (`api/index.go`) sharing `internal/router` and embedded `web/` assets.
+- **Backend:** Go 1.27+ (`net/http` stdlib ServeMux) — compiled binary (`cmd/server`) + Vercel serverless entrypoint (`api/index.go`) sharing `pkg/router` and embedded `web/` assets.
 - **Frontend:** Server-Side Rendered (SSR) Go `html/template` + local **HTMX** (`web/static/js/htmx.min.js`) + lightweight custom CSS (`web/static/css/app.css`).
 - **Database:** **PostgreSQL** (`github.com/jackc/pgx/v5/stdlib` for **Supabase** via `DATABASE_URL` / `POSTGRES_URL` with `simple_protocol` for PgBouncer) and pure-Go **SQLite** (`modernc.org/sqlite`) fallback for zero-setup local dev & tests.
 - **PDF / Docs:** `PROPOSAL.md`, `DESIGN.md`, `DESIGN_PROMPTS.md`, `SLIDES_BLUEPRINT.md`.

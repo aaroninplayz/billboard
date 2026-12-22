@@ -9,13 +9,13 @@ import (
 	"syscall"
 	"time"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/db"
-	"thebillboard/internal/handlers"
-	"thebillboard/internal/lifecycle"
-	"thebillboard/internal/notify"
-	"thebillboard/internal/router"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/db"
+	"thebillboard/pkg/handlers"
+	"thebillboard/pkg/lifecycle"
+	"thebillboard/pkg/notify"
+	"thebillboard/pkg/router"
+	"thebillboard/pkg/store"
 	"thebillboard/web"
 )
 

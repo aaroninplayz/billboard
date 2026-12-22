@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/db"
-	"thebillboard/internal/handlers"
-	"thebillboard/internal/models"
-	"thebillboard/internal/notify"
-	"thebillboard/internal/store"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/db"
+	"thebillboard/pkg/handlers"
+	"thebillboard/pkg/models"
+	"thebillboard/pkg/notify"
+	"thebillboard/pkg/store"
 	"thebillboard/web"
 )
 

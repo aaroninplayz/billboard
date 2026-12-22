@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/handlers"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/handlers"
 )
 
 // New wires all HTTP routes, embedded static assets, cron sweep endpoint, and security headers.

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"thebillboard/internal/config"
-	"thebillboard/internal/db"
-	"thebillboard/internal/notify"
+	"thebillboard/pkg/config"
+	"thebillboard/pkg/db"
+	"thebillboard/pkg/notify"
 )
 
 func TestLifecycleSweepRemindersGraceAndPurge(t *testing.T) {

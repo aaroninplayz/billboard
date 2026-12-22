@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"thebillboard/internal/db"
-	"thebillboard/internal/models"
+	"thebillboard/pkg/db"
+	"thebillboard/pkg/models"
 )
 
 var ErrNotFound = errors.New("not found")
