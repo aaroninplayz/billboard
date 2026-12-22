@@ -357,28 +357,30 @@
           requestAnimationFrame(runSweep);
         }, 2180);
 
-        // 4. Post an Opportunity slides in from right (~3920ms) to kiss lamp's right edge (~4360ms) without overlapping
+        // 4. Post an Opportunity slides in slower (~3920ms -> 4620ms) to hit lamp's right edge
         setTimeout(function () {
           if (!postCta) return;
           var ctaStart = performance.now();
-          var ctaDur = 440;
+          var ctaDur = 700;
           var ctaFrom = sweepTargetDeltaX + 160;
           var ctaTo = sweepTargetDeltaX - 8;
           function slideCtaIn(now) {
             var p = Math.min(1, (now - ctaStart) / ctaDur);
             var ep = easeOutCubic(p);
-            postCta.style.opacity = String(Math.min(1, p * 2.5));
+            postCta.style.opacity = String(Math.min(1, p * 2.2));
             postCta.style.transform = 'translate3d(' + (ctaFrom + (ctaTo - ctaFrom) * ep) + 'px, 0px, 0)';
             if (p < 1) requestAnimationFrame(slideCtaIn);
           }
           requestAnimationFrame(slideCtaIn);
         }, 3920);
 
-        // 5. Impact: Post CTA pushes lamp left from Search position back to anchored spot (0px), tilts head & reveals listings
+        // 5. Impact (~4620ms): lamp is knocked left to 0px while Post CTA recoils right then settles back to 0px
         setTimeout(function () {
           sweepActive = false;
           var animStart = performance.now();
-          var animDur = 500;
+          var animDur = 620;
+          var ctaImpactX = sweepTargetDeltaX - 8;
+          var ctaRecoilX = sweepTargetDeltaX + 26;
           function swingBeam(now) {
             var p = Math.min(1, (now - animStart) / animDur);
             var ep = easeOutCubic(p);
@@ -386,7 +388,14 @@
             var curX = sweepTargetDeltaX * (1 - ep);
             btn.style.transform = 'translate3d(' + curX + 'px, 0px, 0)';
             if (postCta) {
-              var ctaX = (sweepTargetDeltaX - 8) * (1 - ep);
+              var ctaX;
+              if (p < 0.35) {
+                var rp = easeOutCubic(p / 0.35);
+                ctaX = ctaImpactX + (ctaRecoilX - ctaImpactX) * rp;
+              } else {
+                var sp = easeOutCubic((p - 0.35) / 0.65);
+                ctaX = ctaRecoilX * (1 - sp);
+              }
               postCta.style.opacity = '1';
               postCta.style.transform = 'translate3d(' + ctaX + 'px, 0px, 0)';
             }
@@ -406,7 +415,7 @@
             }
           }
           requestAnimationFrame(swingBeam);
-        }, 4360);
+        }, 4620);
       } else {
         beamMix = 1;
         updateLampBeam(1);
