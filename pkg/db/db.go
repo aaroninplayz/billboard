@@ -102,12 +102,11 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 	if err := conn.QueryRow(`SELECT COUNT(*) FROM opportunities`).Scan(&count); err != nil {
 		return err
 	}
-	if count >= 10 {
-		return nil
-	}
-
 	now := time.Now().UTC()
 	seeds := buildSeedItems(now)
+	if count >= len(seeds) {
+		return nil
+	}
 
 	insertSQL := Rebind(`
 		INSERT INTO opportunities (
