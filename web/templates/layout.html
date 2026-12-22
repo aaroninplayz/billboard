@@ -63,9 +63,11 @@
     </header>
     {{end}}
 
-    {{block "content" .}}{{end}}
+    <div id="page-slot" class="flex-1 flex flex-col">
+      {{block "content" .}}{{end}}
+    </div>
 
-    <footer class="bg-light-surface-container-lowest border-t mt-auto">
+    <footer class="footer-bar border-t mt-auto">
       <div class="max-w-5xl w-full mx-auto px-page-margin py-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-md" style="align-items: start;">
         <div class="flex flex-col gap-gutter-xs">
           <span class="font-headline text-title-md text-light-on-surface">The Billboard</span>
@@ -107,32 +109,10 @@
       var beamMix = 1; // 0 = straight-down upright triangle, 1 = tilted grazing Open listings..RESULTS
       var introBeamOn = true;
 
-      function updateLampBeam(mixOverride, progOverride) {
-        if (!btn || !beam || !shell) return null;
-        var mix = typeof mixOverride === 'number' ? mixOverride : beamMix;
-        var prog = typeof progOverride === 'number' ? progOverride : 1;
-        var br = btn.getBoundingClientRect();
-        var s = shell.getBoundingClientRect();
-        var cx = (br.left - s.left) + br.width / 2;
-        var cy = (br.top - s.top) + br.height / 2;
-        var isLit = introBeamOn;
-        var headLit = isLit && mix > 0.15;
-        btn.classList.toggle('is-lit', headLit);
+      var lastBeamState = { angL: -0.6, angR: 0.3, tiltDeg: 20 };
 
-        // Rotate shade bottom edges (-7, -2) and (+7, -2) around head pivot (14,13)
-        var tiltDeg = isLit ? (20 * mix) : 0;
-        var rad = tiltDeg * Math.PI / 180;
+      function computeTargetAngles(cx, cy, s, isLit, mix) {
         var scaleX = 38 / 28, scaleY = 40 / 30;
-        function rotPt(dx, dy) {
-          var rx = dx * Math.cos(rad) - dy * Math.sin(rad);
-          var ry = dx * Math.sin(rad) + dy * Math.cos(rad);
-          return [cx + rx * scaleX, cy + ry * scaleY];
-        }
-        var pL = rotPt(-7, -2);
-        var pR = rotPt(7, -2);
-        var docH = Math.max(shell.scrollHeight, window.innerHeight);
-
-        // Compute constant Beam Angle from the lamp's final resting tilted position
         var tx = 0;
         try {
           var tr = getComputedStyle(btn).transform;
@@ -145,9 +125,10 @@
         var finalPR = [finalCx + (7 * fCos - -2 * fSin) * scaleX, cy + (7 * fSin + -2 * fCos) * scaleY];
 
         var hdr = document.getElementById('listings-header');
+        var targetEl = hdr || document.querySelector('#page-slot form, #page-slot main section, #page-slot main');
         var tL = 0, tR = shell.clientWidth, yHit = Math.round(window.innerHeight * 0.65);
-        if (hdr) {
-          var hr = hdr.getBoundingClientRect();
+        if (targetEl) {
+          var hr = targetEl.getBoundingClientRect();
           tL = hr.left - s.left;
           tR = hr.right - s.left;
           yHit = Math.max(finalPL[1] + 120, hr.top - s.top);
@@ -156,13 +137,52 @@
         var angRFinal = Math.atan2(tR - finalPR[0], Math.max(1, yHit - finalPR[1]));
         var beamAngle = angRFinal - angLFinal;
         var aimFinal = (angLFinal + angRFinal) / 2;
-
-        // Keep Beam Angle constant throughout the animation; only aim/orientation rotates
         var aim = aimFinal * mix;
-        var angL = Math.max(-1.48, Math.min(1.48, aim - beamAngle / 2));
-        var angR = Math.max(-1.48, Math.min(1.48, aim + beamAngle / 2));
+        var targetTilt = isLit ? Math.max(8, Math.min(34, -aimFinal * 180 / Math.PI)) * mix : 0;
+        return {
+          angL: Math.max(-1.48, Math.min(1.48, aim - beamAngle / 2)),
+          angR: Math.max(-1.48, Math.min(1.48, aim + beamAngle / 2)),
+          tiltDeg: targetTilt
+        };
+      }
+
+      function updateLampBeam(mixOverride, progOverride, aimOverride) {
+        if (!btn || !beam || !shell) return null;
+        var mix = typeof mixOverride === 'number' ? mixOverride : beamMix;
+        var prog = typeof progOverride === 'number' ? progOverride : 1;
+        var br = btn.getBoundingClientRect();
+        var s = shell.getBoundingClientRect();
+        var cx = (br.left - s.left) + br.width / 2;
+        var cy = (br.top - s.top) + br.height / 2;
+        var isLit = introBeamOn;
+        var headLit = isLit && mix > 0.15;
+        btn.classList.toggle('is-lit', headLit);
+
+        var target = aimOverride || computeTargetAngles(cx, cy, s, isLit, mix);
+        var tiltDeg = target.tiltDeg;
+        var lampHead = btn.querySelector('.lamp-head');
+        if (lampHead) {
+          lampHead.style.transform = headLit ? ('rotate(' + tiltDeg + 'deg)') : '';
+        }
+
+        // Rotate shade bottom edges (-7, -2) and (+7, -2) around head pivot (14,13)
+        var rad = tiltDeg * Math.PI / 180;
+        var scaleX = 38 / 28, scaleY = 40 / 30;
+        function rotPt(dx, dy) {
+          var rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          var ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+          return [cx + rx * scaleX, cy + ry * scaleY];
+        }
+        var pL = rotPt(-7, -2);
+        var pR = rotPt(7, -2);
+        var docH = Math.max(shell.scrollHeight, window.innerHeight);
+
+        var angL = target.angL;
+        var angR = target.angR;
         var slopeL = Math.tan(angL);
         var slopeR = Math.tan(angR);
+
+        lastBeamState = { angL: angL, angR: angR, tiltDeg: tiltDeg };
 
         var yBot = pL[1] + (docH - pL[1]) * prog;
         var bL = pL[0] + slopeL * (yBot - pL[1]);
@@ -423,6 +443,159 @@
 
       window.addEventListener('resize', function () { updateLampBeam(); });
       document.addEventListener('htmx:afterSwap', function () { updateLampBeam(); });
+
+      // Preload internal pages and perform smooth ease-out / ease-in transitions with live lamp re-aiming
+      var pageSlot = document.getElementById('page-slot');
+      var pageCache = {};
+      var isNavigating = false;
+
+      function fetchPage(url) {
+        if (pageCache[url]) return Promise.resolve(pageCache[url]);
+        return fetch(url, { credentials: 'same-origin', headers: { 'X-Prefetch': '1' } })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.text();
+          })
+          .then(function (html) {
+            pageCache[url] = html;
+            return html;
+          });
+      }
+
+      function prefetchRoutes() {
+        var routes = ['/', '/post', '/manage/resend', '/terms', '/privacy'];
+        routes.forEach(function (r) {
+          if (r !== window.location.pathname && !pageCache[r]) {
+            fetchPage(r).catch(function () {});
+          }
+        });
+      }
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(prefetchRoutes, { timeout: 2500 });
+      } else {
+        setTimeout(prefetchRoutes, 1800);
+      }
+
+      function isTransitionableLink(a) {
+        if (!a || !a.href) return false;
+        if (a.target && a.target !== '_self') return false;
+        if (a.hasAttribute('download')) return false;
+        var u;
+        try { u = new URL(a.href, window.location.origin); } catch (e) { return false; }
+        if (u.origin !== window.location.origin) return false;
+        if (u.pathname === window.location.pathname && u.search === window.location.search && u.hash) return false;
+        if (u.pathname.indexOf('/admin') === 0 || u.pathname.indexOf('/go') !== -1 || u.pathname.indexOf('export.csv') !== -1) return false;
+        return true;
+      }
+
+      document.addEventListener('pointerenter', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a') : null;
+        if (isTransitionableLink(a)) {
+          var u = new URL(a.href, window.location.origin);
+          fetchPage(u.pathname + u.search).catch(function () {});
+        }
+      }, true);
+
+      function animateLampToNewPage(fromState) {
+        if (reduceMotion) {
+          updateLampBeam(1, 1);
+          return;
+        }
+        var br = btn.getBoundingClientRect();
+        var s = shell.getBoundingClientRect();
+        var cx = (br.left - s.left) + br.width / 2;
+        var cy = (br.top - s.top) + br.height / 2;
+        var toState = computeTargetAngles(cx, cy, s, introBeamOn, 1);
+        var start = performance.now();
+        var dur = 460;
+        function step(now) {
+          var p = Math.min(1, (now - start) / dur);
+          var ep = 1 - Math.pow(1 - p, 3);
+          updateLampBeam(1, 1, {
+            angL: fromState.angL + (toState.angL - fromState.angL) * ep,
+            angR: fromState.angR + (toState.angR - fromState.angR) * ep,
+            tiltDeg: fromState.tiltDeg + (toState.tiltDeg - fromState.tiltDeg) * ep
+          });
+          if (p < 1) requestAnimationFrame(step);
+          else updateLampBeam(1, 1);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function swapPageHTML(html, url, pushState) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextSlot = doc.getElementById('page-slot');
+        if (!nextSlot || !pageSlot) {
+          window.location.href = url;
+          return;
+        }
+        document.documentElement.classList.remove('intro-active');
+        document.documentElement.classList.add('intro-done');
+        introBeamOn = true;
+        beamMix = 1;
+        beam.style.opacity = '';
+
+        pageSlot.innerHTML = nextSlot.innerHTML;
+        if (doc.title) document.title = doc.title;
+        if (pushState) history.pushState({}, '', url);
+        window.scrollTo(0, 0);
+
+        // Re-run inline scripts inside #page-slot (e.g. board.html filters / post.html toggles)
+        pageSlot.querySelectorAll('script').forEach(function (oldSc) {
+          var newSc = document.createElement('script');
+          newSc.textContent = oldSc.textContent;
+          oldSc.parentNode.replaceChild(newSc, oldSc);
+        });
+        if (window.htmx && window.htmx.process) {
+          window.htmx.process(pageSlot);
+        }
+      }
+
+      function navigateWithTransition(url, pushState) {
+        if (isNavigating || !pageSlot) return;
+        isNavigating = true;
+        var prevAngles = { angL: lastBeamState.angL, angR: lastBeamState.angR, tiltDeg: lastBeamState.tiltDeg };
+        var htmlPromise = fetchPage(url);
+
+        if (reduceMotion) {
+          htmlPromise.then(function (html) {
+            swapPageHTML(html, url, pushState);
+            updateLampBeam(1, 1);
+            isNavigating = false;
+          }).catch(function () { window.location.href = url; });
+          return;
+        }
+
+        pageSlot.classList.add('is-leaving');
+        setTimeout(function () {
+          htmlPromise.then(function (html) {
+            pageSlot.classList.remove('is-leaving');
+            pageSlot.classList.add('is-entering');
+            swapPageHTML(html, url, pushState);
+            pageSlot.getBoundingClientRect();
+            requestAnimationFrame(function () {
+              pageSlot.classList.remove('is-entering');
+              animateLampToNewPage(prevAngles);
+            });
+            setTimeout(function () { isNavigating = false; }, 280);
+          }).catch(function () {
+            window.location.href = url;
+          });
+        }, 230);
+      }
+
+      document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        var a = e.target && e.target.closest ? e.target.closest('a') : null;
+        if (!isTransitionableLink(a)) return;
+        var u = new URL(a.href, window.location.origin);
+        e.preventDefault();
+        navigateWithTransition(u.pathname + u.search + u.hash, true);
+      });
+
+      window.addEventListener('popstate', function () {
+        navigateWithTransition(window.location.pathname + window.location.search, false);
+      });
 
       if (btn) {
         btn.addEventListener('click', function () {
