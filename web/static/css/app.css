@@ -426,6 +426,7 @@ button { cursor: pointer; background: none; border: none; }
   background-color: #C2410C;
 }
 .app-shell > header,
+.app-shell > #page-slot,
 .app-shell > main,
 .app-shell > footer {
   position: relative;
