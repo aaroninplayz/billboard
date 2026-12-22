@@ -495,8 +495,7 @@ button { cursor: pointer; background: none; border: none; }
     transform: translateY(0);
   }
 
-  html.intro-active .post-cta-anim { opacity: 0; transform: translateX(130px); }
-  .post-cta-anim.is-entering { animation: ctaBumpLamp 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  html.intro-active .post-cta-anim { opacity: 0; }
 
   #scroll-cue {
     transition: opacity 550ms ease, transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
