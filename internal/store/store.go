@@ -8,20 +8,34 @@ import (
 	"strings"
 	"time"
 
+	"thebillboard/internal/db"
 	"thebillboard/internal/models"
 )
 
 var ErrNotFound = errors.New("not found")
 var ErrMaxRenewals = errors.New("maximum renewals reached (3)")
 
-// Store wraps SQLite queries for The Billboard.
+// Store wraps database queries for The Billboard (PostgreSQL or SQLite).
 type Store struct {
-	db *sql.DB
+	db   *sql.DB
+	isPG bool
 }
 
 // New creates a Store backed by conn.
 func New(conn *sql.DB) *Store {
-	return &Store{db: conn}
+	return &Store{db: conn, isPG: db.IsPostgres(conn)}
+}
+
+func (s *Store) query(ctx context.Context, q string, args ...any) (*sql.Rows, error) {
+	return s.db.QueryContext(ctx, db.Rebind(q, s.isPG), args...)
+}
+
+func (s *Store) queryRow(ctx context.Context, q string, args ...any) *sql.Row {
+	return s.db.QueryRowContext(ctx, db.Rebind(q, s.isPG), args...)
+}
+
+func (s *Store) exec(ctx context.Context, q string, args ...any) (sql.Result, error) {
+	return s.db.ExecContext(ctx, db.Rebind(q, s.isPG), args...)
 }
 
 const oppSelectCols = `
@@ -148,7 +162,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 		whereSQL := strings.Join(where, " AND ")
 		var total int
 		countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM opportunities WHERE %s`, whereSQL)
-		if err := s.db.QueryRowContext(ctx, countSQL, args...).Scan(&total); err != nil {
+		if err := s.queryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 			return nil, 0, err
 		}
 
@@ -166,7 +180,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	whereSQL := strings.Join(where, " AND ")
 	var total int
 	countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM opportunities WHERE %s`, whereSQL)
-	if err := s.db.QueryRowContext(ctx, countSQL, args...).Scan(&total); err != nil {
+	if err := s.queryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
@@ -184,7 +198,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 }
 
 func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []any, q string, page, total int) ([]models.Opportunity, int, error) {
-	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
+	rows, err := s.query(ctx, query, queryArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -203,14 +217,14 @@ func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []
 	}
 
 	if q != "" && page == 1 {
-		_, _ = s.db.ExecContext(ctx, `INSERT INTO search_logs (query, results_count) VALUES (?, ?)`, strings.ToLower(q), total)
+		_, _ = s.exec(ctx, `INSERT INTO search_logs (query, results_count) VALUES (?, ?)`, strings.ToLower(q), total)
 	}
 	return list, total, nil
 }
 
 // GetPublicOpportunity returns a live opportunity and increments its view count.
 func (s *Store) GetPublicOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
-	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ? AND status = 'live'`, oppSelectCols), id)
+	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ? AND status = 'live'`, oppSelectCols), id)
 	o, err := scanOpp(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, ErrNotFound
@@ -218,14 +232,14 @@ func (s *Store) GetPublicOpportunity(ctx context.Context, id int64) (models.Oppo
 	if err != nil {
 		return o, err
 	}
-	_, _ = s.db.ExecContext(ctx, `UPDATE opportunities SET views_count = views_count + 1 WHERE id = ?`, id)
+	_, _ = s.exec(ctx, `UPDATE opportunities SET views_count = views_count + 1 WHERE id = ?`, id)
 	o.ViewsCount++
 	return o, nil
 }
 
 // IncrementClick records an apply click for external or direct-contact listings.
 func (s *Store) IncrementClick(ctx context.Context, id int64) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ? AND status = 'live'`, id)
+	_, err := s.exec(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ? AND status = 'live'`, id)
 	return err
 }
 
@@ -238,7 +252,7 @@ func (s *Store) CreateOpportunity(ctx context.Context, o *models.Opportunity) er
 	flagReason := ""
 
 	var dupCount int
-	_ = s.db.QueryRowContext(ctx, `
+	_ = s.queryRow(ctx, `
 		SELECT COUNT(*) FROM opportunities
 		WHERE LOWER(title) = LOWER(?) AND LOWER(organizer_name) = LOWER(?) AND status IN ('live','pending','flagged')
 	`, o.Title, o.OrganizerName).Scan(&dupCount)
@@ -253,24 +267,23 @@ func (s *Store) CreateOpportunity(ctx context.Context, o *models.Opportunity) er
 		}
 	}
 
-	res, err := s.db.ExecContext(ctx, `
+	var id int64
+	err := s.queryRow(ctx, `
 		INSERT INTO opportunities (
 			category, title, organizer_name, organizer_email, mode, location, eligibility, description,
 			pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
 			apply_mode, external_url, direct_contact, status, flag_reason, manage_token
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		RETURNING id
 	`,
 		o.Category, o.Title, o.OrganizerName, o.OrganizerEmail, o.Mode, o.Location, o.Eligibility, o.Description,
 		o.PayType, o.PayDisplay, o.DurationOrShift, o.CertificateSupport, o.EventDate, o.EventTime,
 		o.ApplyMode, o.ExternalURL, o.DirectContact, status, flagReason, o.ManageToken,
-	)
+	).Scan(&id)
 	if err != nil {
 		return err
 	}
-	id, err := res.LastInsertId()
-	if err == nil {
-		o.ID = id
-	}
+	o.ID = id
 	o.Status = status
 	o.FlagReason = flagReason
 	return nil
@@ -281,7 +294,7 @@ func (s *Store) FlagOpportunity(ctx context.Context, id int64, reason string) er
 	if reason == "" {
 		reason = "Flagged by visitor for review"
 	}
-	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'flagged', flag_reason = ? WHERE id = ? AND status = 'live'`, reason, id)
+	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'flagged', flag_reason = ? WHERE id = ? AND status = 'live'`, reason, id)
 	if err != nil {
 		return err
 	}
@@ -295,7 +308,7 @@ func (s *Store) FlagOpportunity(ctx context.Context, id int64, reason string) er
 // CreateApplication stores a built-in Quick Apply submission and increments clicks_count.
 func (s *Store) CreateApplication(ctx context.Context, app *models.Application) error {
 	var status string
-	err := s.db.QueryRowContext(ctx, `SELECT status FROM opportunities WHERE id = ?`, app.OpportunityID).Scan(&status)
+	err := s.queryRow(ctx, `SELECT status FROM opportunities WHERE id = ?`, app.OpportunityID).Scan(&status)
 	if errors.Is(err, sql.ErrNoRows) || status != models.StatusLive {
 		return ErrNotFound
 	}
@@ -303,22 +316,23 @@ func (s *Store) CreateApplication(ctx context.Context, app *models.Application) 
 		return err
 	}
 
-	res, err := s.db.ExecContext(ctx, `
+	var id int64
+	err = s.queryRow(ctx, `
 		INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
 		VALUES (?, ?, ?, ?, ?, ?)
-	`, app.OpportunityID, app.FullName, app.Contact, app.EducationLevel, app.Availability, app.Note)
+		RETURNING id
+	`, app.OpportunityID, app.FullName, app.Contact, app.EducationLevel, app.Availability, app.Note).Scan(&id)
 	if err != nil {
 		return err
 	}
-	id, _ := res.LastInsertId()
 	app.ID = id
-	_, _ = s.db.ExecContext(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ?`, app.OpportunityID)
+	_, _ = s.exec(ctx, `UPDATE opportunities SET clicks_count = clicks_count + 1 WHERE id = ?`, app.OpportunityID)
 	return nil
 }
 
 // GetOpportunityByToken fetches an organizer's listing via their private manage_token.
 func (s *Store) GetOpportunityByToken(ctx context.Context, token string) (models.Opportunity, error) {
-	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE manage_token = ? AND status != 'deleted'`, oppSelectCols), token)
+	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE manage_token = ? AND status != 'deleted'`, oppSelectCols), token)
 	o, err := scanOpp(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, ErrNotFound
@@ -326,13 +340,13 @@ func (s *Store) GetOpportunityByToken(ctx context.Context, token string) (models
 	if err != nil {
 		return o, err
 	}
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM applications WHERE opportunity_id = ?`, o.ID).Scan(&o.ApplicationsCount)
+	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM applications WHERE opportunity_id = ?`, o.ID).Scan(&o.ApplicationsCount)
 	return o, nil
 }
 
 // ListManageLinksByEmail returns non-deleted listings for a given organizer email.
 func (s *Store) ListManageLinksByEmail(ctx context.Context, email string) ([]models.Opportunity, error) {
-	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+	rows, err := s.query(ctx, fmt.Sprintf(`
 		SELECT %s FROM opportunities
 		WHERE LOWER(organizer_email) = LOWER(?) AND status NOT IN ('deleted', 'rejected')
 		ORDER BY created_at DESC
@@ -355,7 +369,7 @@ func (s *Store) ListManageLinksByEmail(ctx context.Context, email string) ([]mod
 
 // ListApplicationsByToken returns applications strictly belonging to the token's listing.
 func (s *Store) ListApplicationsByToken(ctx context.Context, token string) ([]models.Application, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := s.query(ctx, `
 		SELECT a.id, a.opportunity_id, a.full_name, a.contact, a.education_level, a.availability, a.note, a.created_at
 		FROM applications a
 		JOIN opportunities o ON o.id = a.opportunity_id
@@ -380,7 +394,7 @@ func (s *Store) ListApplicationsByToken(ctx context.Context, token string) ([]mo
 
 // DeleteApplicationByToken deletes a single applicant only if owned by manage_token.
 func (s *Store) DeleteApplicationByToken(ctx context.Context, token string, appID int64) error {
-	res, err := s.db.ExecContext(ctx, `
+	res, err := s.exec(ctx, `
 		DELETE FROM applications
 		WHERE id = ? AND opportunity_id = (SELECT id FROM opportunities WHERE manage_token = ? AND status != 'deleted')
 	`, appID, token)
@@ -406,7 +420,7 @@ func (s *Store) RenewOpportunity(ctx context.Context, token string) error {
 	now := time.Now().UTC()
 	exp := now.Add(30 * 24 * time.Hour)
 	grace := exp.Add(48 * time.Hour)
-	_, err = s.db.ExecContext(ctx, `
+	_, err = s.exec(ctx, `
 		UPDATE opportunities
 		SET status = 'live', renewals_count = renewals_count + 1, expires_at = ?, grace_until = ?, reminded_7d = 0, reminded_1d = 0
 		WHERE manage_token = ?
@@ -416,7 +430,7 @@ func (s *Store) RenewOpportunity(ctx context.Context, token string) error {
 
 // CloseOpportunityByToken removes a listing from the public board immediately.
 func (s *Store) CloseOpportunityByToken(ctx context.Context, token string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'closed' WHERE manage_token = ? AND status != 'deleted'`, token)
+	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'closed' WHERE manage_token = ? AND status != 'deleted'`, token)
 	if err != nil {
 		return err
 	}
@@ -429,7 +443,7 @@ func (s *Store) CloseOpportunityByToken(ctx context.Context, token string) error
 
 // UpdateOpportunityByToken allows a poster to edit basic details of their listing.
 func (s *Store) UpdateOpportunityByToken(ctx context.Context, token string, title, location, eligibility, description, payDisplay string) error {
-	res, err := s.db.ExecContext(ctx, `
+	res, err := s.exec(ctx, `
 		UPDATE opportunities
 		SET title = ?, location = ?, eligibility = ?, description = ?, pay_display = ?
 		WHERE manage_token = ? AND status != 'deleted'
@@ -446,7 +460,7 @@ func (s *Store) UpdateOpportunityByToken(ctx context.Context, token string, titl
 
 // GetAdminModerationQueue returns pending and flagged listings (zero student PII).
 func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportunity, error) {
-	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+	rows, err := s.query(ctx, fmt.Sprintf(`
 		SELECT %s FROM opportunities
 		WHERE status IN ('pending', 'flagged')
 		ORDER BY created_at ASC, id ASC
@@ -469,7 +483,7 @@ func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportuni
 
 // ApproveOpportunity approves a listing and sets its expiry window.
 func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
-	row := s.db.QueryRowContext(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ?`, oppSelectCols), id)
+	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ?`, oppSelectCols), id)
 	o, err := scanOpp(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, ErrNotFound
@@ -487,7 +501,7 @@ func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opport
 	}
 	grace := exp.Add(48 * time.Hour)
 
-	_, err = s.db.ExecContext(ctx, `
+	_, err = s.exec(ctx, `
 		UPDATE opportunities
 		SET status = 'live', flag_reason = '', approved_at = ?, expires_at = ?, grace_until = ?, reminded_7d = 0, reminded_1d = 0
 		WHERE id = ?
@@ -502,7 +516,7 @@ func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opport
 
 // RejectOpportunity marks a listing rejected with a reason.
 func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'rejected', rejection_reason = ? WHERE id = ?`, reason, id)
+	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'rejected', rejection_reason = ? WHERE id = ?`, reason, id)
 	if err != nil {
 		return err
 	}
@@ -515,7 +529,7 @@ func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) 
 
 // GetAdminLiveListings returns currently live listings for coordinator oversight (zero student PII).
 func (s *Store) GetAdminLiveListings(ctx context.Context) ([]models.Opportunity, error) {
-	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
+	rows, err := s.query(ctx, fmt.Sprintf(`
 		SELECT %s FROM opportunities
 		WHERE status = 'live'
 		ORDER BY COALESCE(approved_at, created_at) DESC, id DESC
@@ -539,7 +553,7 @@ func (s *Store) GetAdminLiveListings(ctx context.Context) ([]models.Opportunity,
 
 // AdminCloseListing unpublishes a live listing from the public board.
 func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE opportunities SET status = 'closed' WHERE id = ? AND status != 'deleted'`, id)
+	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'closed' WHERE id = ? AND status != 'deleted'`, id)
 	if err != nil {
 		return err
 	}
@@ -554,11 +568,11 @@ func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
 func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, error) {
 	var a models.AdminAnalytics
 
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live'`).Scan(&a.ActiveListings)
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status IN ('pending', 'flagged')`).Scan(&a.PendingApprovals)
-	_ = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(views_count), 0), COALESCE(SUM(clicks_count), 0) FROM opportunities WHERE status != 'deleted'`).Scan(&a.TotalViews, &a.TotalAppsClicks)
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live' AND expires_at IS NOT NULL AND expires_at <= datetime('now', '+7 days')`).Scan(&a.ExpiringSoonCount)
-	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'grace'`).Scan(&a.GraceCount)
+	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live'`).Scan(&a.ActiveListings)
+	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status IN ('pending', 'flagged')`).Scan(&a.PendingApprovals)
+	_ = s.queryRow(ctx, `SELECT COALESCE(SUM(views_count), 0), COALESCE(SUM(clicks_count), 0) FROM opportunities WHERE status != 'deleted'`).Scan(&a.TotalViews, &a.TotalAppsClicks)
+	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live' AND expires_at IS NOT NULL AND expires_at <= ?`, time.Now().UTC().Add(7*24*time.Hour)).Scan(&a.ExpiringSoonCount)
+	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'grace'`).Scan(&a.GraceCount)
 
 	catMeta := []struct {
 		slug, label, barClass string
@@ -574,7 +588,7 @@ func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, e
 	temp := make([]models.CategoryMetric, 0, len(catMeta))
 	for _, cm := range catMeta {
 		var v, c int
-		_ = s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(views_count),0), COALESCE(SUM(clicks_count),0) FROM opportunities WHERE category = ? AND status != 'deleted'`, cm.slug).Scan(&v, &c)
+		_ = s.queryRow(ctx, `SELECT COALESCE(SUM(views_count),0), COALESCE(SUM(clicks_count),0) FROM opportunities WHERE category = ? AND status != 'deleted'`, cm.slug).Scan(&v, &c)
 		if v > maxViews {
 			maxViews = v
 		}
@@ -595,7 +609,7 @@ func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, e
 	}
 	a.ByCategory = temp
 
-	topRows, err := s.db.QueryContext(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count > 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
+	topRows, err := s.query(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count > 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
 	if err == nil {
 		defer topRows.Close()
 		for topRows.Next() {
@@ -606,7 +620,7 @@ func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, e
 		}
 	}
 
-	zeroRows, err := s.db.QueryContext(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count = 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
+	zeroRows, err := s.query(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count = 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
 	if err == nil {
 		defer zeroRows.Close()
 		for zeroRows.Next() {

@@ -10,6 +10,8 @@ import (
 type Config struct {
 	Addr          string
 	DBPath        string
+	DatabaseURL   string
+	CronSecret    string
 	BaseURL       string
 	AdminPassword string
 	SessionSecret string
@@ -22,9 +24,12 @@ type Config struct {
 
 // Load reads configuration from environment variables with safe local defaults.
 func Load() Config {
+	dbURL := getEnv("DATABASE_URL", os.Getenv("POSTGRES_URL"))
 	return Config{
 		Addr:          getEnv("PORT", ":8080"),
 		DBPath:        getEnv("DB_PATH", "billboard.db"),
+		DatabaseURL:   dbURL,
+		CronSecret:    os.Getenv("CRON_SECRET"),
 		BaseURL:       getEnv("BASE_URL", "http://localhost:8080"),
 		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
 		SessionSecret: getEnv("SESSION_SECRET", randomHex(32)),
@@ -34,6 +39,14 @@ func Load() Config {
 		SMTPPass:      os.Getenv("SMTP_PASS"),
 		SMTPFrom:      getEnv("SMTP_FROM", "noreply@thebillboard.local"),
 	}
+}
+
+// DSNOrPath returns DatabaseURL when configured (Supabase/Postgres), otherwise DBPath (SQLite).
+func (c Config) DSNOrPath() string {
+	if c.DatabaseURL != "" {
+		return c.DatabaseURL
+	}
+	return c.DBPath
 }
 
 func getEnv(key, fallback string) string {
