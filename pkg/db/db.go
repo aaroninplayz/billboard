@@ -102,7 +102,7 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 	if err := conn.QueryRow(`SELECT COUNT(*) FROM opportunities`).Scan(&count); err != nil {
 		return err
 	}
-	if count > 0 {
+	if count >= 10 {
 		return nil
 	}
 
@@ -116,6 +116,7 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 			apply_mode, external_url, direct_contact, status, flag_reason, manage_token,
 			views_count, clicks_count, approved_at, expires_at, grace_until
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (manage_token) DO NOTHING
 	`, isPG)
 
 	tx, err := conn.Begin()
@@ -147,23 +148,32 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 	}
 
 	// Seed 2 realistic Quick Apply rows on the AICTE/internship listing for demo Manage View
-	var demoOppID int64
-	if err := conn.QueryRow(`SELECT id FROM opportunities WHERE manage_token = 'demo-manage-token-int-003'`).Scan(&demoOppID); err == nil {
-		appSQL := Rebind(`
-			INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
-			VALUES
-				(?, 'Priya Nair', '+91 98451 22334', 'College / University Student', 'Weekends', 'I handle posters and social media for our youth club.'),
-				(?, 'Karthik Rao', 'karthik.rao@example.edu', 'College / University Student', 'Flexible', 'Strong bilingual writing in English and Kannada.')
-		`, isPG)
-		if _, err := conn.Exec(appSQL, demoOppID, demoOppID); err != nil {
-			return err
+	var appCount int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM applications`).Scan(&appCount)
+	if appCount == 0 {
+		var demoOppID int64
+		if err := conn.QueryRow(`SELECT id FROM opportunities WHERE manage_token = 'demo-manage-token-int-003'`).Scan(&demoOppID); err == nil {
+			appSQL := Rebind(`
+				INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
+				VALUES
+					(?, 'Priya Nair', '+91 98451 22334', 'College / University Student', 'Weekends', 'I handle posters and social media for our youth club.'),
+					(?, 'Karthik Rao', 'karthik.rao@example.edu', 'College / University Student', 'Flexible', 'Strong bilingual writing in English and Kannada.')
+			`, isPG)
+			if _, err := conn.Exec(appSQL, demoOppID, demoOppID); err != nil {
+				return err
+			}
 		}
 	}
 
 	// Seed sample search demand logs for Admin Analytics
-	_, err = conn.Exec(`
-		INSERT INTO search_logs (query, results_count)
-		VALUES ('internship', 1), ('internship', 1), ('solar', 1), ('graphic design', 0), ('graphic design', 0), ('tally', 0)
-	`)
-	return err
+	var logCount int
+	_ = conn.QueryRow(`SELECT COUNT(*) FROM search_logs`).Scan(&logCount)
+	if logCount == 0 {
+		_, err = conn.Exec(`
+			INSERT INTO search_logs (query, results_count)
+			VALUES ('internship', 1), ('internship', 1), ('solar', 1), ('graphic design', 0), ('graphic design', 0), ('tally', 0)
+		`)
+		return err
+	}
+	return nil
 }
