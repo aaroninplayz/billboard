@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 
@@ -62,19 +63,13 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		err  error
 	)
 	if isPG {
-		dsn := dsnOrPath
-		if !strings.Contains(dsn, "default_query_exec_mode=") {
-			sep := "?"
-			if strings.Contains(dsn, "?") {
-				sep = "&"
-			}
-			// Simple protocol avoids prepared-statement collisions on Supabase PgBouncer transaction poolers.
-			dsn += sep + "default_query_exec_mode=simple_protocol"
-		}
-		conn, err = sql.Open("pgx", dsn)
+		pgCfg, err := pgx.ParseConfig(dsnOrPath)
 		if err != nil {
-			return nil, fmt.Errorf("open postgres: %w", err)
+			return nil, fmt.Errorf("parse postgres config: %w", err)
 		}
+		// Simple protocol avoids prepared-statement collisions on Supabase PgBouncer transaction poolers.
+		pgCfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+		conn = stdlib.OpenDB(*pgCfg)
 		conn.SetMaxOpenConns(5)
 		conn.SetMaxIdleConns(2)
 		conn.SetConnMaxLifetime(5 * time.Minute)
@@ -122,11 +117,11 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, isPG)
 
-	stmt, err := conn.Prepare(insertSQL)
+	tx, err := conn.Begin()
 	if err != nil {
 		return err
 	}
-	defer stmt.Close()
+	defer func() { _ = tx.Rollback() }()
 
 	for _, s := range seeds {
 		var approvedAt any
@@ -137,7 +132,7 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 			expiresAt = s.exp
 			graceUntil = s.exp.Add(48 * time.Hour)
 		}
-		if _, err := stmt.Exec(
+		if _, err := tx.Exec(insertSQL,
 			s.cat, s.title, s.org, s.email, s.mode, s.loc, s.elig, s.desc,
 			s.payType, s.payDisp, s.dur, s.cert, s.evDate, s.evTime,
 			s.applyMode, s.extURL, s.direct, s.status, s.flag, s.token,
@@ -145,6 +140,9 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 		); err != nil {
 			return err
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return err
 	}
 
 	// Seed 2 realistic Quick Apply rows on the AICTE/internship listing for demo Manage View
