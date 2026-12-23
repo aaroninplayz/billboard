@@ -592,15 +592,20 @@
         navigateWithTransition(window.location.pathname + window.location.search, false);
       });
 
-      // Interactive cursor-following spotlight on /post:
+      // Interactive cursor-following spotlight on /post, /manage/resend, /terms, /privacy, and /admin*:
       // Lamp head turns first, light trails with a slight delay, beam always reaches docH,
       // and distance from lamp controls focus (closer = narrower angle, further = wider angle).
       var cursorTarget = null;
       var cursorCur = null;
       var cursorRAF = 0;
 
+      function isCursorSpotlightPage() {
+        var p = window.location.pathname;
+        return p === '/post' || p === '/manage/resend' || p === '/terms' || p === '/privacy' || p.indexOf('/admin') === 0;
+      }
+
       function runCursorSpotlight() {
-        if (!cursorTarget || window.location.pathname !== '/post' || isNavigating) {
+        if (!cursorTarget || !isCursorSpotlightPage() || isNavigating) {
           cursorRAF = 0;
           return;
         }
@@ -632,7 +637,7 @@
 
       if (!reduceMotion) {
         document.addEventListener('mousemove', function (e) {
-          if (window.location.pathname !== '/post' || isNavigating || !btn || !shell) return;
+          if (!isCursorSpotlightPage() || isNavigating || !btn || !shell) return;
           var br = btn.getBoundingClientRect();
           var s = shell.getBoundingClientRect();
           var cx = (br.left - s.left) + br.width / 2;
@@ -657,7 +662,7 @@
         });
 
         document.addEventListener('mouseleave', function () {
-          if (window.location.pathname === '/post') {
+          if (isCursorSpotlightPage()) {
             cursorTarget = null;
             cursorCur = null;
             updateLampBeam(1, 1);
