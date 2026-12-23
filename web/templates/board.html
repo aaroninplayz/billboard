@@ -10,6 +10,7 @@
 
     <form id="board-filter-form" method="GET" action="/"
           hx-get="/" hx-target="#listings-container" hx-select="#listings-container" hx-swap="outerHTML"
+          hx-sync="this:replace"
           hx-trigger="submit, change delay:100ms, keyup changed delay:120ms from:#board-search"
           hx-push-url="true"
           class="flex flex-col gap-gutter-sm">
