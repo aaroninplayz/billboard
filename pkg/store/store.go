@@ -222,9 +222,9 @@ func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []
 	return list, total, nil
 }
 
-// GetPublicOpportunity returns a live opportunity and increments its view count.
+// GetPublicOpportunity returns a live opportunity and atomically increments its view count in one round-trip.
 func (s *Store) GetPublicOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
-	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ? AND status = 'live'`, oppSelectCols), id)
+	row := s.queryRow(ctx, fmt.Sprintf(`UPDATE opportunities SET views_count = views_count + 1 WHERE id = ? AND status = 'live' RETURNING %s`, oppSelectCols), id)
 	o, err := scanOpp(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, ErrNotFound
@@ -232,8 +232,6 @@ func (s *Store) GetPublicOpportunity(ctx context.Context, id int64) (models.Oppo
 	if err != nil {
 		return o, err
 	}
-	_, _ = s.exec(ctx, `UPDATE opportunities SET views_count = views_count + 1 WHERE id = ?`, id)
-	o.ViewsCount++
 	return o, nil
 }
 

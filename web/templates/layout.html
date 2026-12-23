@@ -450,16 +450,18 @@
       var isNavigating = false;
 
       function fetchPage(url) {
-        if (pageCache[url]) return Promise.resolve(pageCache[url]);
-        return fetch(url, { credentials: 'same-origin', headers: { 'X-Prefetch': '1' } })
+        if (pageCache[url]) return pageCache[url];
+        var p = fetch(url, { credentials: 'same-origin', headers: { 'X-Prefetch': '1' } })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.text();
           })
-          .then(function (html) {
-            pageCache[url] = html;
-            return html;
+          .catch(function (err) {
+            delete pageCache[url];
+            throw err;
           });
+        pageCache[url] = p;
+        return p;
       }
 
       function prefetchRoutes() {
