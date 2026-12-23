@@ -151,9 +151,26 @@ function handleSearchInput() {
 function toggleFilters() {
   var drawer = document.getElementById('filter-drawer');
   var btn = document.getElementById('toggle-filters-btn');
-  var isHidden = drawer.hidden;
-  drawer.hidden = !isHidden;
-  if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+  if (!drawer) return;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (drawer.hidden) {
+    drawer.classList.remove('is-closing');
+    drawer.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+  } else {
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (reduceMotion) {
+      drawer.hidden = true;
+    } else {
+      drawer.classList.add('is-closing');
+      setTimeout(function () {
+        if (drawer.classList.contains('is-closing')) {
+          drawer.hidden = true;
+          drawer.classList.remove('is-closing');
+        }
+      }, 220);
+    }
+  }
 }
 function selectCat(cat) {
   var inp = document.getElementById('cat-input');
