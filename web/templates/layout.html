@@ -402,7 +402,7 @@
           var animStart = performance.now();
           var animDur = 760;
           var ctaImpactX = sweepTargetDeltaX - 8;
-          var ctaRecoilX = sweepTargetDeltaX + 26;
+          var ctaRecoilX = ctaImpactX + 9;
           function swingBeam(now) {
             var p = Math.min(1, (now - animStart) / animDur);
             var ep = easeOutQuart(p);
