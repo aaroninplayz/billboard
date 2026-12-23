@@ -396,13 +396,11 @@
           requestAnimationFrame(slideCtaIn);
         }, 3920);
 
-        // 5. Impact (~4700ms): lamp is knocked left to 0px while Post CTA recoils right then eases smoothly back to 0px
+        // 5. Contact (~4700ms): Post CTA smoothly pushes lamp left from Search position back to 0px together
         setTimeout(function () {
           sweepActive = false;
           var animStart = performance.now();
           var animDur = 760;
-          var ctaImpactX = sweepTargetDeltaX - 8;
-          var ctaRecoilX = ctaImpactX + 9;
           function swingBeam(now) {
             var p = Math.min(1, (now - animStart) / animDur);
             var ep = easeOutQuart(p);
@@ -410,14 +408,7 @@
             var curX = sweepTargetDeltaX * (1 - ep);
             btn.style.transform = 'translate3d(' + curX + 'px, 0px, 0)';
             if (postCta) {
-              var ctaX;
-              if (p < 0.35) {
-                var rp = easeOutCubic(p / 0.35);
-                ctaX = ctaImpactX + (ctaRecoilX - ctaImpactX) * rp;
-              } else {
-                var sp = easeInOutCubic((p - 0.35) / 0.65);
-                ctaX = ctaRecoilX * (1 - sp);
-              }
+              var ctaX = (sweepTargetDeltaX - 8) * (1 - ep);
               postCta.style.opacity = '1';
               postCta.style.transform = 'translate3d(' + ctaX + 'px, 0px, 0)';
             }
