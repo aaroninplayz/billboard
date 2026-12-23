@@ -11,7 +11,7 @@
     <form id="board-filter-form" method="GET" action="/"
           hx-get="/" hx-target="#listings-container" hx-select="#listings-container" hx-swap="outerHTML"
           hx-sync="this:replace"
-          hx-trigger="submit, change delay:100ms, keyup changed delay:120ms from:#board-search"
+          hx-trigger="submit, change delay:100ms, input delay:180ms from:#board-search, input delay:200ms from:#filter-location"
           hx-push-url="true"
           class="flex flex-col gap-gutter-sm">
 
@@ -19,7 +19,7 @@
       <div class="search-row-anim flex items-center gap-gutter-sm">
         <div class="flex-1">
           <label for="board-search" class="sr-only">Search opportunities</label>
-          <input id="board-search" name="q" type="search" value="{{.Filter.Query}}" oninput="handleSearchInput(this)" placeholder="Try 'coding', 'solar', 'govt', 'stipend', or a city...">
+          <input id="board-search" name="q" type="search" value="{{.Filter.Query}}" oninput="handleSearchInput(this)" placeholder="Try 'coding', 'python', 'govt', 'stipend', or 'Bengaluru'...">
         </div>
         <button type="button" id="toggle-filters-btn" onclick="toggleFilters()" aria-expanded="false" aria-controls="filter-drawer" class="btn-secondary shrink-0">
           Filters
@@ -31,7 +31,7 @@
       <div id="filter-drawer" {{if and (or (eq .Filter.Mode "") (eq .Filter.Mode "all")) (or (eq .Filter.PayType "") (eq .Filter.PayType "all")) (eq .Filter.Location "")}}hidden{{end}} class="filter-drawer-anim bg-light-surface-container-lowest border rounded-sm p-gutter-md grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
         <div class="flex flex-col gap-gutter-xs">
           <label for="filter-mode" class="font-label text-label-sm text-light-on-surface-variant">Attendance Mode</label>
-          <select id="filter-mode" name="mode">
+          <select id="filter-mode" name="mode" onchange="handleSearchInput()">
             <option value="all" {{if eq .Filter.Mode "all"}}selected{{end}}>All modes</option>
             <option value="online" {{if eq .Filter.Mode "online"}}selected{{end}}>Online</option>
             <option value="in-person" {{if eq .Filter.Mode "in-person"}}selected{{end}}>In-Person</option>
@@ -40,7 +40,7 @@
         </div>
         <div class="flex flex-col gap-gutter-xs">
           <label for="filter-pay" class="font-label text-label-sm text-light-on-surface-variant">Cost / Pay</label>
-          <select id="filter-pay" name="pay">
+          <select id="filter-pay" name="pay" onchange="handleSearchInput()">
             <option value="all" {{if eq .Filter.PayType "all"}}selected{{end}}>All options</option>
             <option value="free" {{if eq .Filter.PayType "free"}}selected{{end}}>Free</option>
             <option value="paid" {{if eq .Filter.PayType "paid"}}selected{{end}}>Paid</option>
@@ -49,7 +49,7 @@
         </div>
         <div class="flex flex-col gap-gutter-xs">
           <label for="filter-location" class="font-label text-label-sm text-light-on-surface-variant">Location</label>
-          <input id="filter-location" name="location" type="text" value="{{.Filter.Location}}" placeholder="e.g. Bengaluru, Remote...">
+          <input id="filter-location" name="location" type="text" value="{{.Filter.Location}}" oninput="handleSearchInput()" placeholder="e.g. Bengaluru, Remote...">
         </div>
       </div>
 
@@ -133,10 +133,18 @@
   </div>
 </main>
 <script>
-function handleSearchInput(el) {
+function handleSearchInput() {
   var stage = document.getElementById('search-stage');
   var cue = document.getElementById('scroll-cue');
-  var active = (el.value || '').trim().length > 0;
+  var q = (document.getElementById('board-search').value || '').trim();
+  var cat = (document.getElementById('cat-input').value || 'all');
+  var modeEl = document.getElementById('filter-mode');
+  var payEl = document.getElementById('filter-pay');
+  var locEl = document.getElementById('filter-location');
+  var active = q.length > 0 || cat !== 'all' ||
+    (modeEl && modeEl.value !== 'all') ||
+    (payEl && payEl.value !== 'all') ||
+    (locEl && locEl.value.trim().length > 0);
   if (stage) stage.classList.toggle('is-searching', active);
   if (cue) cue.hidden = active;
 }
