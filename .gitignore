@@ -10,8 +10,7 @@ bin/
 # Environment secrets
 .env
 
-# Agent context & rules (tracked on development branch only)
-.agents/
+# Root pointers (canonical copies live in .agents/ on development)
 AGENTS.md
 CONTEXT.md
 
