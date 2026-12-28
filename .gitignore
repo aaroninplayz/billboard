@@ -9,3 +9,19 @@ bin/
 
 # Environment secrets
 .env
+
+# Agent context & rules (tracked on development branch only)
+.agents/
+AGENTS.md
+CONTEXT.md
+
+# Academic documents, papers & slides (archived on documents orphan branch)
+*.pptx
+*.docx
+*.pdf
+PROPOSAL.md
+DESIGN.md
+DESIGN_PROMPTS.md
+SLIDES_BLUEPRINT.md
+design_refs/
+start_billboard.bat
