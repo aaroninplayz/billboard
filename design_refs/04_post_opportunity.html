@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post an Opportunity — The Billboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#1B4332',
+        'badge-civic-bg': '#D5E7DB',
+        'badge-civic-ink': '#0E3727',
+        'badge-tech-bg': '#DBEAFE',
+        'badge-tech-ink': '#1E3A8A',
+        'badge-creative-bg': '#FFEDEB',
+        'badge-creative-ink': '#673A39',
+        'badge-local-bg': '#FEF3C7',
+        'badge-local-ink': '#78350F',
+        'light-primary': '#012D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4332',
+        'light-secondary-container': '#D5E7DB',
+        'light-surface': '#F9FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F1',
+        'light-surface-container': '#EEEEEB',
+        'light-on-surface': '#1A1C1A',
+        'light-on-surface-variant': '#414844',
+        'light-outline-variant': '#C1C8C2'
+      },
+      borderRadius: { 'sm': '4px', 'DEFAULT': '8px', 'md': '12px', 'lg': '16px', 'full': '9999px' },
+      spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'page-margin': '16px', 'section-sm': '24px', 'touch-min': '44px' },
+      fontFamily: { 'headline': ['"Archivo"', 'sans-serif'], 'body': ['"Lato"', 'sans-serif'], 'label': ['"Lato"', 'sans-serif'], 'mono': ['"Spline Sans Mono"', 'monospace'] }
+    }
+  }
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>[hidden]{display:none!important;}</style>
+</head>
+<body class="bg-light-surface-container text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface-container">
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-2xl mx-auto px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <a href="/" class="inline-flex items-center gap-gutter-xs min-h-touch-min pr-gutter-sm rounded-sm text-light-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span class="font-label text-label-md">Back to board</span>
+        </a>
+        <a href="/" class="flex items-center gap-gutter-xs min-h-touch-min rounded-sm" aria-label="The Billboard Home">
+          <svg width="32" height="22" viewBox="0 0 40 28" fill="none" aria-hidden="true" class="text-forest-green shrink-0">
+            <rect width="40" height="28" rx="3" fill="currentColor"></rect>
+            <rect x="4" y="4" width="13" height="20" rx="1" fill="#FFFFFF"></rect>
+            <rect x="20" y="4" width="16" height="4.5" rx="1" fill="#FFFFFF"></rect>
+            <circle cx="22.5" cy="21.5" r="2.5" fill="#FFFFFF"></circle>
+          </svg>
+          <span class="font-headline text-label-md text-light-on-surface tracking-tight">The Billboard</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">Post an opportunity</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Publish a verified class, training program, job, or local event for students and youth.</p>
+      </section>
+
+      <form id="post-opportunity-form" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-sm divide-y divide-light-outline-variant">
+        <section class="p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-title-md text-light-on-surface">Category</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" role="radiogroup">
+            <button type="button" data-cat="skill-development" data-group="skills" class="cat-btn flex items-center justify-between min-h-touch-min px-gutter-md py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-md">Skill Development</button>
+            <button type="button" data-cat="vocational-training" data-group="skills" class="cat-btn flex items-center justify-between min-h-touch-min px-gutter-md py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-md">Vocational Training</button>
+            <button type="button" data-cat="internships" data-group="work" class="cat-btn flex items-center justify-between min-h-touch-min px-gutter-md py-gutter-sm rounded-sm bg-light-secondary-container text-badge-civic-ink border-2 border-light-primary font-label text-label-md">Internships</button>
+            <button type="button" data-cat="employment" data-group="work" class="cat-btn flex items-center justify-between min-h-touch-min px-gutter-md py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-md">Employment</button>
+            <button type="button" data-cat="events" data-group="events" class="cat-btn sm:col-span-2 flex items-center justify-between min-h-touch-min px-gutter-md py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-md">Events &amp; Workshops</button>
+          </div>
+        </section>
+
+        <section class="p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-title-md text-light-on-surface">Listing Details</h2>
+          <input id="post-title" type="text" required placeholder="Opportunity Title" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          <input id="post-org" type="text" required placeholder="Organizer / Business Name" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          <input id="post-location" type="text" required placeholder="Location / Address" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          <input id="post-eligibility" type="text" required placeholder="Eligibility" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          <textarea id="post-desc" rows="4" required placeholder="Description..." class="w-full px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant"></textarea>
+        </section>
+
+        <section class="p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 id="adaptive-heading" class="font-headline text-title-md text-light-on-surface">Compensation &amp; Schedule</h2>
+          <div id="fields-work" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <input id="work-pay" type="text" placeholder="Stipend / Salary" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+            <input id="work-shift" type="text" placeholder="Duration / Shift Type" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          </div>
+        </section>
+
+        <section class="p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-title-md text-light-on-surface">Organizer Email</h2>
+          <input id="post-email" type="email" required placeholder="coordinator@org.org" class="w-full min-h-touch-min px-gutter-sm py-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+          <button type="submit" class="w-full min-h-touch-min px-gutter-lg py-gutter-sm rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Submit Listing for Review</button>
+        </section>
+      </form>
+    </main>
+  </div>
+</body></html>
