@@ -93,18 +93,10 @@
         <form method="POST" action="/opportunities/{{.ID}}/apply" class="flex flex-col gap-gutter-sm">
           <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
           <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
-          <div class="flex flex-col gap-gutter-xs">
-            <label for="app-name" class="font-label text-label-sm">Full Name</label>
-            <input id="app-name" name="full_name" type="text" required placeholder="e.g. Priya Nair">
-          </div>
-          <div class="flex flex-col gap-gutter-xs">
-            <label for="app-contact" class="font-label text-label-sm">Phone or Email</label>
-            <input id="app-contact" name="contact" type="text" required placeholder="e.g. +91 98450 11223 or name@college.edu">
-          </div>
           {{if .CustomQuestions}}
+          <input type="hidden" name="has_custom" value="1">
           <input type="hidden" id="quick-custom-answers" name="custom_answers" value="">
-          <div class="border-t pt-gutter-sm flex flex-col gap-gutter-sm" id="quick-custom-box">
-            <span class="font-label text-label-sm text-light-primary">Application Questions</span>
+          <div class="flex flex-col gap-gutter-sm" id="quick-custom-box">
             {{range $idx, $q := .CustomQuestions}}
             <div class="flex flex-col gap-gutter-xs">
               <label class="font-label text-label-sm" for="qc-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
@@ -158,6 +150,14 @@
           })();
           </script>
           {{else}}
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-name" class="font-label text-label-sm">Full Name</label>
+            <input id="app-name" name="full_name" type="text" required placeholder="e.g. Priya Nair">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-contact" class="font-label text-label-sm">Phone or Email</label>
+            <input id="app-contact" name="contact" type="text" required placeholder="e.g. +91 98450 11223 or name@college.edu">
+          </div>
           <div class="flex flex-col gap-gutter-xs">
             <label for="app-edu" class="font-label text-label-sm">College / Education Level</label>
             <select id="app-edu" name="education_level">

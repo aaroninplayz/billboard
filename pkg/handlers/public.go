@@ -144,7 +144,9 @@ func (a *App) HandleQuickApplySubmit(w http.ResponseWriter, r *http.Request) {
 	edu := strings.TrimSpace(r.FormValue("education_level"))
 	avail := strings.TrimSpace(r.FormValue("availability"))
 	note := strings.TrimSpace(r.FormValue("note"))
-	if customAns := strings.TrimSpace(r.FormValue("custom_answers")); customAns != "" {
+	customAns := strings.TrimSpace(r.FormValue("custom_answers"))
+	hasCustom := r.FormValue("has_custom") == "1"
+	if customAns != "" {
 		if note != "" {
 			note = note + "\n\n" + customAns
 		} else {
@@ -152,7 +154,14 @@ func (a *App) HandleQuickApplySubmit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if fullName == "" || contact == "" {
+	if hasCustom {
+		if fullName == "" {
+			fullName = "Custom Form Applicant"
+		}
+		if contact == "" {
+			contact = "See responses"
+		}
+	} else if fullName == "" || contact == "" {
 		http.Error(w, "Full name and phone/email are required.", http.StatusBadRequest)
 		return
 	}
