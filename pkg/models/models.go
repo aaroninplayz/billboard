@@ -119,9 +119,18 @@ var detailLabels = map[string]string{
 	"days_of_week":      "Days",
 	"start_date":        "Start Date",
 	"end_date":          "End Date",
-	"timings":           "Timings",
-	"office_days":       "In-Office Days",
-	"hands_on_split":    "Practical vs Theory",
+	"timings":             "Timings",
+	"office_days":         "In-Office Days",
+	"role_type":           "Role Type",
+	"employment_type":     "Employment Type",
+	"exam_flexible":       "Exam Flexibility",
+	"part_time_friendly":  "Part-Time Friendly",
+	"laptop_provided":     "Laptop / Equipment",
+	"immediate_joining":   "Joining",
+	"pf_esi":              "PF / ESI Benefits",
+	"paid_training":       "Paid Training",
+	"allowance":           "Allowances",
+	"hands_on_split":      "Practical vs Theory",
 	"equipment":         "Equipment Provided",
 	"placement_tieups":  "Placement Tie-Ups",
 	"openings":          "Open Positions",
@@ -393,6 +402,15 @@ type KeywordMetric struct {
 	Count int
 }
 
+// AdminCoordinatorSummary holds a coordinator profile with zero-PII listing counts and their listings.
+type AdminCoordinatorSummary struct {
+	Organizer
+	TotalListings   int
+	ActiveListings  int
+	PendingListings int
+	Listings        []Opportunity
+}
+
 // AdminAnalytics holds zero-PII aggregate metrics for admins.
 type AdminAnalytics struct {
 	ActiveListings       int
@@ -408,4 +426,5 @@ type AdminAnalytics struct {
 	TopListings          []TopListingMetric
 	TopKeywords          []KeywordMetric
 	ZeroResults          []KeywordMetric
+	Kind                 string
 }

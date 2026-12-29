@@ -972,23 +972,52 @@
           </div>
         </div>
 
-        <!-- Section 4: Openings, Mentorship & Selection -->
+        <!-- Section 4: Role Type, Flexibility & Mentorship -->
         <div class="deep-section">
-          <span class="deep-section-title">4 · Openings, Mentorship &amp; Selection</span>
+          <span class="deep-section-title">4 · Role Type, Flexibility &amp; Mentorship</span>
           <div>
-            <label for="int-openings" class="prompt-label">Number of intern openings</label>
-            <input id="int-openings" name="detail_openings" type="number" min="1" max="500" class="editorial-input-line" placeholder="e.g. 2">
+            <label for="int-role-inp" class="prompt-label">Internship type / track (select or type &amp; press Enter)</label>
+            <input type="hidden" id="int-role-val" name="detail_role_type" value="">
+            <input id="int-role-inp" type="text" class="editorial-input-line" placeholder="Type role track &amp; press Enter (e.g. Product Design)">
+            <div class="chip-row" id="int-role-bank"></div>
+          </div>
+
+          <input type="hidden" id="int-exam-val" name="detail_exam_flexible" value="Yes — Flexible during exams">
+          <div id="int-exam-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Flexible with college exams &amp; classes?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="int-exam-desc">Yes — Hours adjust during exam weeks</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="int-pt-val" name="detail_part_time_friendly" value="No (Fixed schedule)">
+          <div id="int-pt-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Weekend / part-time friendly?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="int-pt-desc">Off — Standard weekday schedule</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="int-laptop-val" name="detail_laptop_provided" value="Bring own laptop">
+          <div id="int-laptop-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Work laptop / system provided?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="int-laptop-desc">Off — Intern brings own laptop</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
           </div>
 
           <div>
-            <label for="int-mentor-inp" class="prompt-label">Mentorship &amp; guidance (select or type &amp; press Enter)</label>
+            <label for="int-mentor-inp" class="prompt-label">Mentorship &amp; guidance (optional — select or type &amp; press Enter)</label>
             <input type="hidden" id="int-mentor-val" name="detail_mentorship" value="">
             <input id="int-mentor-inp" type="text" class="editorial-input-line" placeholder="Type mentorship style &amp; press Enter (e.g. Bi-weekly code reviews)">
             <div class="chip-row" id="int-mentor-bank"></div>
           </div>
 
           <div>
-            <label for="int-sel-inp" class="prompt-label">Selection process (select or type &amp; press Enter)</label>
+            <label for="int-sel-inp" class="prompt-label">Selection process (optional — select or type &amp; press Enter)</label>
             <input type="hidden" id="int-sel-val" name="detail_selection_process" value="">
             <input id="int-sel-inp" type="text" class="editorial-input-line" placeholder="Type selection step &amp; press Enter (e.g. Portfolio Review)">
             <div class="chip-row" id="int-sel-bank"></div>
@@ -1033,7 +1062,135 @@
         </div>
       </div>
 
-      <!-- Generic Non-Event Block (for Jobs) -->
+      <!-- JOBS DEEP DIVE (dedicated sections, matching Internships rules for Jobs) -->
+      <div id="jobs-deep-block" hidden class="flex flex-col gap-gutter-md">
+        <!-- Section 3: Work Schedule & Shift -->
+        <div class="deep-section">
+          <span class="deep-section-title">3 · Work Schedule &amp; Shift</span>
+          <div>
+            <span class="prompt-label">Employment type</span>
+            <input type="hidden" id="job-emptype-val" name="detail_employment_type" value="Full-Time">
+            <div class="chip-row" id="job-emptype-chips">
+              <button type="button" class="suggest-chip is-picked" data-et="Full-Time">Full-Time</button>
+              <button type="button" class="suggest-chip" data-et="Part-Time">Part-Time</button>
+              <button type="button" class="suggest-chip" data-et="Contract / Project">Contract / Project</button>
+              <button type="button" class="suggest-chip" data-et="Shift-Based">Shift-Based</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="job-imm-val" name="detail_immediate_joining" value="Immediate joining">
+          <div id="job-imm-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Immediate joining available?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="job-imm-desc">Yes — Immediate joining</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <div>
+            <span class="prompt-label">Working days each week</span>
+            <input type="hidden" id="job-days-val" name="detail_days_of_week" value="">
+            <div class="day-dots-row" id="job-day-dots">
+              <button type="button" class="day-dot" data-day="Mon">Mon</button>
+              <button type="button" class="day-dot" data-day="Tue">Tue</button>
+              <button type="button" class="day-dot" data-day="Wed">Wed</button>
+              <button type="button" class="day-dot" data-day="Thu">Thu</button>
+              <button type="button" class="day-dot" data-day="Fri">Fri</button>
+              <button type="button" class="day-dot" data-day="Sat">Sat</button>
+              <button type="button" class="day-dot" data-day="Sun">Sun</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="prompt-label" style="margin:0;">Shift timings</span>
+              <span class="font-mono text-mono-sm" id="job-timings-preview" style="color: var(--primary); font-weight: 700;"></span>
+            </div>
+            <input type="hidden" id="job-timings" name="detail_timings" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md mt-gutter-xs">
+              <div>
+                <label for="job-time-start" class="prompt-label">Start time</label>
+                <input id="job-time-start" type="time" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="job-time-end" class="prompt-label">End time</label>
+                <input id="job-time-end" type="time" class="editorial-input-line">
+              </div>
+            </div>
+            <div class="chip-row" id="job-timing-chips">
+              <button type="button" class="suggest-chip" data-start="09:30" data-end="18:00">9:30 AM – 6:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="10:00" data-end="19:00">10:00 AM – 7:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="14:00" data-end="22:00">2:00 PM – 10:00 PM</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Job Role, Qualification & Togglable Perks -->
+        <div class="deep-section">
+          <span class="deep-section-title">4 · Role Details, Skills &amp; Benefits</span>
+          <div>
+            <label for="job-role-inp" class="prompt-label">Job role / department (select or type &amp; press Enter)</label>
+            <input type="hidden" id="job-role-val" name="detail_role_type" value="">
+            <input id="job-role-inp" type="text" class="editorial-input-line" placeholder="Type role category &amp; press Enter (e.g. IT Support)">
+            <div class="chip-row" id="job-role-bank"></div>
+          </div>
+
+          <div>
+            <label for="job-qual-inp" class="prompt-label">Minimum qualification (select or type &amp; press Enter)</label>
+            <input type="hidden" id="job-qual-val" name="detail_min_qualification" value="">
+            <input id="job-qual-inp" type="text" class="editorial-input-line" placeholder="Type qualification &amp; press Enter (e.g. B.Com / Diploma)">
+            <div class="chip-row" id="job-qual-bank"></div>
+          </div>
+
+          <div>
+            <label for="job-tools-inp" class="prompt-label">Tools / skills used on the job (optional — type &amp; press Enter)</label>
+            <input type="hidden" id="job-tools-val" name="detail_tools_needed" value="">
+            <input id="job-tools-inp" type="text" class="editorial-input-line" placeholder="Type tool or skill &amp; press Enter (e.g. Tally, Excel, POS)">
+            <div class="chip-row" id="job-tools-bank"></div>
+          </div>
+
+          <input type="hidden" id="job-pf-val" name="detail_pf_esi" value="No">
+          <div id="job-pf-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">PF / ESI / Health benefits included?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="job-pf-desc">Off — Standard compensation only</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="job-train-val" name="detail_paid_training" value="Yes — Paid on-the-job training">
+          <div id="job-train-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Paid on-the-job training provided?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="job-train-desc">Yes — Paid onboarding &amp; training</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="job-allow-val" name="detail_allowance" value="No">
+          <div id="job-allow-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Travel / meal / phone allowance?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="job-allow-desc">Off — No extra allowances</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Section 5: Interview Mode -->
+        <div class="deep-section">
+          <span class="deep-section-title">5 · Interview Mode</span>
+          <input type="hidden" id="job-intmode-val" name="detail_interview_mode" value="Walk-in / Direct Call">
+          <div class="chip-row" id="job-intmode-chips" style="margin-top:0;">
+            <button type="button" class="suggest-chip is-picked" data-im="Walk-in / Direct Call">Walk-in / Direct Call</button>
+            <button type="button" class="suggest-chip" data-im="Phone + In-Person">Phone + In-Person</button>
+            <button type="button" class="suggest-chip" data-im="1-Round Video Call">1-Round Video Call</button>
+            <button type="button" class="suggest-chip" data-im="Resume + Short Interview">Resume + Short Interview</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generic Non-Event Block (unused now that all 4 non-events have dedicated blocks) -->
       <div id="generic-nonevent-block" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div>
@@ -1891,8 +2048,123 @@
   }
 
   // Internships Deep-Dive Wiring (Skills & Vocational untouched)
+  var intRoleBuilder = createTagBuilder('int-role-bank', 'int-role-inp', document.getElementById('int-role-val'),
+    ['Technical / Software', 'Design / Media', 'Operations / Field', 'Marketing / Outreach', 'Research / Content', 'Admin / Support']);
   var intMentorBuilder = createTagBuilder('int-mentor-bank', 'int-mentor-inp', document.getElementById('int-mentor-val'),
     ['Weekly 1-on-1 Mentor', 'Direct Founder Access', 'Senior Team Lead', 'Peer Cohort']);
+
+  function bindSimpleToggle(toggleId, hiddenId, descId, onVal, offVal, onTxt, offTxt) {
+    var tg = document.getElementById(toggleId);
+    var hd = document.getElementById(hiddenId);
+    var ds = document.getElementById(descId);
+    if (!tg) return;
+    tg.addEventListener('click', function () {
+      var on = !tg.classList.contains('is-on');
+      tg.classList.toggle('is-on', on);
+      tg.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (hd) hd.value = on ? onVal : offVal;
+      if (ds) ds.textContent = on ? onTxt : offTxt;
+    });
+  }
+  bindSimpleToggle('int-exam-toggle', 'int-exam-val', 'int-exam-desc',
+    'Yes — Flexible during exams', 'No (Fixed hours)',
+    'Yes — Hours adjust during exam weeks', 'Off — Fixed schedule even during exams');
+  bindSimpleToggle('int-pt-toggle', 'int-pt-val', 'int-pt-desc',
+    'Yes — Weekend / part-time friendly', 'No (Fixed schedule)',
+    'Yes — Weekend or part-time hours supported', 'Off — Standard weekday schedule');
+  bindSimpleToggle('int-laptop-toggle', 'int-laptop-val', 'int-laptop-desc',
+    'Yes — Laptop provided', 'Bring own laptop',
+    'Yes — Work laptop/system provided', 'Off — Intern brings own laptop');
+
+  // Jobs Deep-Dive Wiring
+  var jobRoleBuilder = createTagBuilder('job-role-bank', 'job-role-inp', document.getElementById('job-role-val'),
+    ['Tech / IT Support', 'Sales / Field', 'Operations / Store', 'Design / Media', 'Admin / Accounts', 'Teaching / Training']);
+  var jobQualBuilder = createTagBuilder('job-qual-bank', 'job-qual-inp', document.getElementById('job-qual-val'),
+    ['10th / 12th Pass', 'ITI / Diploma', 'Any Graduate', 'Skills > Degree']);
+  var jobToolsBuilder = createTagBuilder('job-tools-bank', 'job-tools-inp', document.getElementById('job-tools-val'),
+    ['MS Excel / Sheets', 'Tally / Billing', 'Canva / Design', 'No Prior Tool Exp Needed']);
+
+  bindSimpleToggle('job-imm-toggle', 'job-imm-val', 'job-imm-desc',
+    'Immediate joining', 'Notice period / scheduled start',
+    'Yes — Immediate joining', 'Off — Scheduled / notice period');
+  bindSimpleToggle('job-pf-toggle', 'job-pf-val', 'job-pf-desc',
+    'Yes — PF / ESI / Health Benefits', 'No',
+    'Yes — PF / ESI / Health benefits included', 'Off — Standard compensation only');
+  bindSimpleToggle('job-train-toggle', 'job-train-val', 'job-train-desc',
+    'Yes — Paid on-the-job training', 'No',
+    'Yes — Paid onboarding & training', 'Off — Prior experience expected');
+  bindSimpleToggle('job-allow-toggle', 'job-allow-val', 'job-allow-desc',
+    'Yes — Travel / meal allowance', 'No',
+    'Yes — Travel / meal / phone allowance', 'Off — No extra allowances');
+
+  document.querySelectorAll('#job-emptype-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      document.getElementById('job-emptype-val').value = ch.getAttribute('data-et');
+      document.querySelectorAll('#job-emptype-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncJobSchedule();
+    });
+  });
+  document.querySelectorAll('#job-intmode-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      document.getElementById('job-intmode-val').value = ch.getAttribute('data-im');
+      document.querySelectorAll('#job-intmode-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+    });
+  });
+
+  var jobSelectedDays = {};
+  function syncJobSchedule() {
+    if (catInput.value !== 'employment') return;
+    var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var picked = order.filter(function (d) { return !!jobSelectedDays[d]; });
+    var dv = document.getElementById('job-days-val');
+    if (dv) dv.value = picked.join(', ');
+    var et = document.getElementById('job-emptype-val') ? document.getElementById('job-emptype-val').value : 'Full-Time';
+    var tv = document.getElementById('job-timings') ? document.getElementById('job-timings').value.trim() : '';
+    var parts = [et];
+    if (picked.length) parts.push(picked.join('/'));
+    if (tv) parts.push(tv);
+    document.getElementById('post-dur').value = parts.join(' · ');
+  }
+  document.querySelectorAll('#job-day-dots .day-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var d = dot.getAttribute('data-day');
+      jobSelectedDays[d] = !jobSelectedDays[d];
+      dot.classList.toggle('is-picked', !!jobSelectedDays[d]);
+      syncJobSchedule();
+    });
+  });
+  function syncJobTimingsFromPickers() {
+    var st = document.getElementById('job-time-start');
+    var en = document.getElementById('job-time-end');
+    var hid = document.getElementById('job-timings');
+    var prev = document.getElementById('job-timings-preview');
+    if (!st || !en || !hid) return;
+    var sTxt = fmt12h(st.value), eTxt = fmt12h(en.value);
+    var combined = (sTxt && eTxt) ? (sTxt + ' – ' + eTxt) : (sTxt ? ('Starts ' + sTxt) : (eTxt ? ('Ends ' + eTxt) : ''));
+    hid.value = combined;
+    if (prev) prev.textContent = combined;
+    syncJobSchedule();
+  }
+  document.querySelectorAll('#job-timing-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var st = document.getElementById('job-time-start');
+      var en = document.getElementById('job-time-end');
+      if (st) st.value = ch.getAttribute('data-start') || '';
+      if (en) en.value = ch.getAttribute('data-end') || '';
+      document.querySelectorAll('#job-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncJobTimingsFromPickers();
+    });
+  });
+  ['job-time-start', 'job-time-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () {
+      document.querySelectorAll('#job-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      syncJobTimingsFromPickers();
+    });
+  });
   var intSelBuilder = createTagBuilder('int-sel-bank', 'int-sel-inp', document.getElementById('int-sel-val'),
     ['Resume / Portfolio Review', '15-min Intro Call', 'Short Take-Home Task', 'Technical / Skill Interview']);
   var intToolsBuilder = createTagBuilder('int-tools-bank', 'int-tools-inp', document.getElementById('int-tools-val'),
@@ -2071,16 +2343,19 @@
     var isSkills = cat === 'skill-development';
     var isVoc = cat === 'vocational-training';
     var isInt = cat === 'internships';
+    var isJob = cat === 'employment';
     var isEv = cat === 'events';
     document.getElementById('skills-deep-block').hidden = !isSkills;
     document.getElementById('vocational-deep-block').hidden = !isVoc;
     document.getElementById('internships-deep-block').hidden = !isInt;
+    document.getElementById('jobs-deep-block').hidden = !isJob;
     document.getElementById('event-fields').hidden = !isEv;
-    document.getElementById('generic-nonevent-block').hidden = isSkills || isVoc || isInt || isEv;
+    document.getElementById('generic-nonevent-block').hidden = true;
 
     setBlockDisabled('skills-deep-block', !isSkills);
     setBlockDisabled('vocational-deep-block', !isVoc);
     setBlockDisabled('internships-deep-block', !isInt);
+    setBlockDisabled('jobs-deep-block', !isJob);
     setBlockDisabled('event-fields', !isEv);
 
     if (isSkills) {
@@ -2092,24 +2367,16 @@
     } else if (isInt) {
       syncIntCert();
       syncIntSchedule();
-    } else if (!isEv) {
-      document.getElementById('lbl-dur').textContent = cfg.lblDur;
-      var genDur = document.getElementById('gen-dur');
-      var genCert = document.getElementById('gen-cert');
-      genDur.placeholder = cfg.phDur;
-      document.getElementById('lbl-cert').textContent = cfg.lblCert;
-      genCert.placeholder = cfg.phCert;
-      genDur.oninput = function () { document.getElementById('post-dur').value = genDur.value; };
-      genCert.oninput = function () { document.getElementById('post-cert').value = genCert.value; };
-      renderChips('dur-chips', cfg.durChips, genDur);
-      renderChips('cert-chips', cfg.certChips, genCert);
+    } else if (isJob) {
+      certInput.value = '';
+      syncJobSchedule();
     } else if (isEv) {
       renderChips('evtime-chips', cfg.evtimeChips, document.getElementById('post-evtime'));
     }
 
     eligBuilder.setDefaults(cfg.eligChips);
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
-    if (isVoc || isInt) {
+    if (isVoc || isInt || isJob) {
       document.getElementById('dynamic-extra-questions').hidden = true;
       document.getElementById('dynamic-extra-questions').innerHTML = '';
     } else {
