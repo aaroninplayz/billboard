@@ -7,7 +7,7 @@
 - **Context:** Community Project for **S.E.A. College of Engineering & Technology** (Dept. of CSE, VTU), built for academic submission, portfolio, and real college/local community hosting.
 - **Live Portal:** `https://thebillboard.vercel.app/` (GitHub: `https://github.com/aaroninplayz/billboard`).
 - **Team:** Aaron Shibu Mammen (`1SP25CS001`, `aaronshibumammen@seaedu.ac.in`, `+91 6363784835`), Arun Kumar G (`1SP25CS013`, `a34954501@gmail.com`, `+91 99453 14349`).
-- **Guide:** **Nagabhiravanath K N** (`+91 98484 19055`).
+- **Guide:** **Nagabhiravanath K N** (Assistant Professor, `ananth.nagabhiravanath@gmail.com`, `+91 98484 19055`).
 - **Mentor/Working Style:** Global rules (`~/.gemini/config/AGENTS.md`) require direct technical scrutiny, immediate objection to flaws/over-engineering, high-level-then-deep explanations, and research-first advice.
 
 ## 2. Locked Product Scope (5 Categories)
