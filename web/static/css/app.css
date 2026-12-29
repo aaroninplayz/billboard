@@ -174,7 +174,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (min-width: 768px) {
   .py-section-sm { padding-top: 22px; padding-bottom: 32px; }
   .min-h-touch-min { min-height: 38px; }
-  input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="search"], input[type="password"], select, textarea {
+  input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], input[type="password"], select, textarea {
     min-height: 38px;
     padding: 6px 12px;
   }
@@ -271,7 +271,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .divide-y > * + * { border-top: 1px solid var(--outline-variant); }
 
 /* Inputs & Interactive States */
-input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="search"], input[type="password"], select, textarea {
+input[type="text"], input[type="email"], input[type="url"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], input[type="password"], select, textarea {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -279,6 +279,14 @@ input[type="text"], input[type="email"], input[type="url"], input[type="date"], 
   border: 1px solid var(--outline-variant);
   background-color: var(--surface);
   color: var(--ink);
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 input:focus, select:focus, textarea:focus {
   outline: 2px solid var(--primary);

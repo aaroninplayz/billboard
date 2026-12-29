@@ -103,7 +103,7 @@
               {{if eq $q.Type "long"}}
               <textarea id="qc-{{$idx}}" rows="2" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
               {{else if eq $q.Type "number"}}
-              <input id="qc-{{$idx}}" type="number" inputmode="numeric" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+              <input id="qc-{{$idx}}" type="text" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
               {{else if eq $q.Type "choice"}}
                 {{if $q.Multi}}
                 <div class="flex flex-wrap gap-gutter-xs custom-q-multi" data-label="{{$q.Label}}">
@@ -199,7 +199,7 @@
             {{if eq $q.Type "long"}}
             <textarea id="waq-{{$idx}}" rows="2" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
             {{else if eq $q.Type "number"}}
-            <input id="waq-{{$idx}}" type="number" inputmode="numeric" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+            <input id="waq-{{$idx}}" type="text" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
             {{else if eq $q.Type "choice"}}
               {{if $q.Multi}}
               <div class="flex flex-wrap gap-gutter-xs wa-q-multi" data-label="{{$q.Label}}">
