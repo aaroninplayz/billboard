@@ -41,8 +41,8 @@
           <button type="button" id="theme-toggle" class="lamp-btn" aria-label="Pull lamp cord to toggle light or dark theme" title="Pull cord to switch theme">
             <svg width="38" height="40" viewBox="0 0 28 30" fill="none" aria-hidden="true">
               <g class="lamp-cord">
-                <line id="lamp-cord-line" x1="17.5" y1="11.5" x2="17.5" y2="18.0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                <circle id="lamp-cord-bead" cx="17.5" cy="19.2" r="1.4" fill="currentColor"/>
+                <path id="lamp-cord-path" d="M 17.5 11.5 L 17.5 18.0" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle id="lamp-cord-bead" cx="17.5" cy="18.0" r="1.4" fill="currentColor"/>
               </g>
               <g class="lamp-head">
                 <path d="M7 13L10.5 5H17.5L21 13H7Z" fill="var(--header-bg)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -103,53 +103,130 @@
       var introBeamOn = true;
 
       var lastBeamState = { angL: -0.6, angR: 0.3, tiltDeg: 20 };
-      var cordLine = document.getElementById('lamp-cord-line');
+      var cordPath = document.getElementById('lamp-cord-path');
       var cordBead = document.getElementById('lamp-cord-bead');
-      var cordState = { angle: 0, vel: 0, prevAx: 17.5, raf: 0 };
+      var CORD_NODES = 6;
+      var CORD_SEG_LEN = 1.3; // 5 segments * 1.3 = 6.5 total length (clears base at y=24)
+      var cordNodes = [];
+      for (var ci = 0; ci < CORD_NODES; ci++) {
+        cordNodes.push({ x: 17.5, y: 11.5 + ci * CORD_SEG_LEN, ox: 17.5, oy: 11.5 + ci * CORD_SEG_LEN });
+      }
+      var cordSim = { ax: 17.5, ay: 11.5, prevTilt: 0, raf: 0, active: false };
 
-      function updateCordGeometry(tiltDeg, impulseX) {
-        if (!cordLine || !cordBead) return;
+      function getCordAnchor(tiltDeg) {
         var rad = tiltDeg * Math.PI / 180;
-        // Attachment point (17.5, 11.5) inside shade rotated around head pivot (14, 13)
         var dx = 3.5, dy = -1.5;
-        var ax = 14 + dx * Math.cos(rad) - dy * Math.sin(rad);
-        var ay = 13 + dx * Math.sin(rad) + dy * Math.cos(rad);
-        if (typeof impulseX === 'number') {
-          cordState.vel -= impulseX * 0.16;
-        } else {
-          cordState.vel -= (ax - cordState.prevAx) * 0.16;
-        }
-        cordState.prevAx = ax;
+        return {
+          x: 14 + dx * Math.cos(rad) - dy * Math.sin(rad),
+          y: 13 + dx * Math.sin(rad) + dy * Math.cos(rad)
+        };
+      }
 
-        var cRad = cordState.angle;
-        var len = 6.5;
-        var bx = ax + Math.sin(cRad) * len;
-        var by = ay + Math.cos(cRad) * len;
-        var cxB = ax + Math.sin(cRad) * (len + 1.2);
-        var cyB = ay + Math.cos(cRad) * (len + 1.2);
-        cordLine.setAttribute('x1', ax.toFixed(2));
-        cordLine.setAttribute('y1', ay.toFixed(2));
-        cordLine.setAttribute('x2', bx.toFixed(2));
-        cordLine.setAttribute('y2', by.toFixed(2));
-        cordBead.setAttribute('cx', cxB.toFixed(2));
-        cordBead.setAttribute('cy', cyB.toFixed(2));
-
-        if (!cordState.raf && (Math.abs(cordState.angle) > 0.002 || Math.abs(cordState.vel) > 0.002)) {
-          cordState.raf = requestAnimationFrame(stepCordPhysics);
+      function renderCord() {
+        if (!cordPath || !cordBead) return;
+        var d = 'M ' + cordNodes[0].x.toFixed(2) + ' ' + cordNodes[0].y.toFixed(2);
+        for (var i = 1; i < CORD_NODES - 1; i++) {
+          var mx = (cordNodes[i].x + cordNodes[i + 1].x) * 0.5;
+          var my = (cordNodes[i].y + cordNodes[i + 1].y) * 0.5;
+          d += ' Q ' + cordNodes[i].x.toFixed(2) + ' ' + cordNodes[i].y.toFixed(2) + ' ' + mx.toFixed(2) + ' ' + my.toFixed(2);
         }
+        var last = cordNodes[CORD_NODES - 1];
+        d += ' L ' + last.x.toFixed(2) + ' ' + last.y.toFixed(2);
+        cordPath.setAttribute('d', d);
+        cordBead.setAttribute('cx', last.x.toFixed(2));
+        cordBead.setAttribute('cy', last.y.toFixed(2));
       }
 
       function stepCordPhysics() {
-        // Gravity restores cord toward 0 (straight down) with heavy damping
-        cordState.vel += -0.14 * cordState.angle;
-        cordState.vel *= 0.82;
-        cordState.angle += cordState.vel;
-        // Clamp max swing angle (~34 deg)
-        if (cordState.angle > 0.6) { cordState.angle = 0.6; cordState.vel *= -0.3; }
-        if (cordState.angle < -0.6) { cordState.angle = -0.6; cordState.vel *= -0.3; }
+        cordSim.raf = 0;
+        if (!cordPath || !cordBead) return;
 
-        cordState.raf = 0;
-        updateCordGeometry(lastBeamState.tiltDeg, 0);
+        var ax = cordSim.ax;
+        var ay = cordSim.ay;
+        var damping = 0.965;
+        var gravity = 0.18;
+
+        // 1. Verlet integration (inertia + gravity) for free nodes
+        var maxEnergy = 0;
+        for (var i = 1; i < CORD_NODES; i++) {
+          var n = cordNodes[i];
+          var vx = (n.x - n.ox) * damping;
+          var vy = (n.y - n.oy) * damping;
+          n.ox = n.x;
+          n.oy = n.y;
+          n.x += vx;
+          n.y += vy + gravity;
+        }
+
+        // 2. Iterative distance constraints + base clearance guard
+        var iters = 6;
+        for (var k = 0; k < iters; k++) {
+          cordNodes[0].x = ax;
+          cordNodes[0].y = ay;
+          for (var j = 0; j < CORD_NODES - 1; j++) {
+            var p1 = cordNodes[j];
+            var p2 = cordNodes[j + 1];
+            var dx = p2.x - p1.x;
+            var dy = p2.y - p1.y;
+            var dist = Math.hypot(dx, dy) || 0.0001;
+            var diff = (CORD_SEG_LEN - dist) / dist;
+            if (j === 0) {
+              p2.x += dx * diff;
+              p2.y += dy * diff;
+            } else {
+              p1.x -= dx * diff * 0.5;
+              p1.y -= dy * diff * 0.5;
+              p2.x += dx * diff * 0.5;
+              p2.y += dy * diff * 0.5;
+            }
+          }
+          // Keep cord clear of lamp base (y=24)
+          for (var c = 1; c < CORD_NODES; c++) {
+            if (cordNodes[c].y > 21.8) cordNodes[c].y = 21.8;
+          }
+        }
+
+        renderCord();
+
+        for (var m = 1; m < CORD_NODES; m++) {
+          var nd = cordNodes[m];
+          maxEnergy = Math.max(maxEnergy, Math.abs(nd.x - nd.ox) + Math.abs(nd.y - nd.oy));
+        }
+        // Also keep running while any node hasn't settled vertically under anchor
+        var tipOffset = Math.abs(cordNodes[CORD_NODES - 1].x - ax);
+        if (maxEnergy > 0.004 || tipOffset > 0.02) {
+          cordSim.raf = requestAnimationFrame(stepCordPhysics);
+        }
+      }
+
+      function updateCordGeometry(tiltDeg, tugY) {
+        if (!cordPath || !cordBead) return;
+        var anchor = getCordAnchor(tiltDeg);
+        var dTilt = tiltDeg - cordSim.prevTilt;
+        cordSim.prevTilt = tiltDeg;
+        cordSim.ax = anchor.x;
+        cordSim.ay = anchor.y;
+
+        // Impart subtle tangential whip from shade rotation + optional pull-cord tug
+        if (Math.abs(dTilt) > 0.01 || tugY) {
+          for (var i = 1; i < CORD_NODES; i++) {
+            var factor = i / (CORD_NODES - 1);
+            if (Math.abs(dTilt) > 0.01) {
+              cordNodes[i].ox += dTilt * 0.022 * factor;
+            }
+            if (tugY) {
+              cordNodes[i].oy -= tugY * factor;
+            }
+          }
+        }
+
+        cordNodes[0].x = anchor.x;
+        cordNodes[0].y = anchor.y;
+        renderCord();
+
+        if (!cordSim.raf) {
+          cordSim.raf = requestAnimationFrame(stepCordPhysics);
+        }
       }
 
       function computeTargetAngles(cx, cy, s, isLit, mix) {
@@ -203,6 +280,7 @@
         var tiltDeg = target.tiltDeg;
         var lampHead = btn.querySelector('.lamp-head');
         if (lampHead) {
+          lampHead.style.transition = aimOverride ? 'none' : '';
           lampHead.style.transform = headLit ? ('rotate(' + tiltDeg + 'deg)') : '';
         }
 
@@ -737,6 +815,7 @@
         btn.addEventListener('click', function () {
           btn.classList.add('is-pulled');
           setTimeout(function () { btn.classList.remove('is-pulled'); }, 220);
+          updateCordGeometry(lastBeamState.tiltDeg, 0.55);
           var cur = document.documentElement.getAttribute('data-theme') || 'dark';
           var next = cur === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
