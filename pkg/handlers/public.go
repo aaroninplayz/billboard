@@ -156,8 +156,11 @@ func (a *App) HandleQuickApplySubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Full name and phone/email are required.", http.StatusBadRequest)
 		return
 	}
+	if edu == "" {
+		edu = "—"
+	}
 	if avail == "" {
-		avail = "Flexible"
+		avail = "—"
 	}
 
 	app := &models.Application{

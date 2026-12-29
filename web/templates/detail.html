@@ -101,32 +101,10 @@
             <label for="app-contact" class="font-label text-label-sm">Phone or Email</label>
             <input id="app-contact" name="contact" type="text" required placeholder="e.g. +91 98450 11223 or name@college.edu">
           </div>
-          <div class="flex flex-col gap-gutter-xs">
-            <label for="app-edu" class="font-label text-label-sm">College / Education Level</label>
-            <select id="app-edu" name="education_level">
-              <option value="College / University Student">College / University Student</option>
-              <option value="Vocational / Trade Program">Vocational / Trade Program</option>
-              <option value="High School Graduate">High School Graduate</option>
-              <option value="Other / Self-Taught">Other / Self-Taught</option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-gutter-xs">
-            <label for="app-avail" class="font-label text-label-sm">Availability</label>
-            <select id="app-avail" name="availability">
-              <option value="Flexible">Flexible</option>
-              <option value="Weekdays">Weekdays</option>
-              <option value="Evenings">Evenings</option>
-              <option value="Weekends">Weekends</option>
-            </select>
-          </div>
-          <div class="flex flex-col gap-gutter-xs">
-            <label for="app-note" class="font-label text-label-sm">Short Note (optional)</label>
-            <textarea id="app-note" name="note" rows="3" placeholder="Briefly share your interest or relevant skill..."></textarea>
-          </div>
           {{if .CustomQuestions}}
           <input type="hidden" id="quick-custom-answers" name="custom_answers" value="">
           <div class="border-t pt-gutter-sm flex flex-col gap-gutter-sm" id="quick-custom-box">
-            <span class="font-label text-label-sm text-light-primary">Organizer Questions</span>
+            <span class="font-label text-label-sm text-light-primary">Application Questions</span>
             {{range $idx, $q := .CustomQuestions}}
             <div class="flex flex-col gap-gutter-xs">
               <label class="font-label text-label-sm" for="qc-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
@@ -179,6 +157,29 @@
             });
           })();
           </script>
+          {{else}}
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-edu" class="font-label text-label-sm">College / Education Level</label>
+            <select id="app-edu" name="education_level">
+              <option value="College / University Student">College / University Student</option>
+              <option value="Vocational / Trade Program">Vocational / Trade Program</option>
+              <option value="High School Graduate">High School Graduate</option>
+              <option value="Other / Self-Taught">Other / Self-Taught</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-avail" class="font-label text-label-sm">Availability</label>
+            <select id="app-avail" name="availability">
+              <option value="Flexible">Flexible</option>
+              <option value="Weekdays">Weekdays</option>
+              <option value="Evenings">Evenings</option>
+              <option value="Weekends">Weekends</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="app-note" class="font-label text-label-sm">Short Note (optional)</label>
+            <textarea id="app-note" name="note" rows="3" placeholder="Briefly share your interest or relevant skill..."></textarea>
+          </div>
           {{end}}
           <button type="submit" class="btn-primary w-full">Submit Quick Application</button>
           <a href="/opportunities/{{.ID}}/apply" class="text-center text-label-sm text-light-primary underline">Open full-page Quick Apply form</a>
