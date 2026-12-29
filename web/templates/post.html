@@ -1,17 +1,283 @@
 {{define "content"}}
-<main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+<style>
+  .composer-shell {
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .composer-progress-track {
+    height: 4px;
+    width: 100%;
+    background: var(--outline-variant);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .composer-progress-fill {
+    height: 100%;
+    width: 20%;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .composer-steps-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .composer-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    min-height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-lowest);
+    color: var(--ink-muted);
+    font-family: "Lato", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 100ms ease;
+  }
+  .composer-step-pill:hover { border-color: var(--primary); color: var(--ink); }
+  .composer-step-pill.is-active {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-color: var(--primary);
+  }
+  .composer-step-pill.is-done {
+    background: var(--secondary-container);
+    color: var(--ink);
+    border-color: var(--outline-variant);
+  }
+  .composer-stage {
+    background: var(--surface-lowest);
+    border: 1px solid var(--outline-variant);
+    border-radius: 14px;
+    padding: 28px 24px;
+    box-shadow: 0 2px 0 var(--outline-variant);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  @media (max-width: 640px) {
+    .composer-stage { padding: 20px 16px; }
+  }
+  .composer-panel {
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    animation: composerFadeSlide 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .composer-panel.is-active { display: flex; }
+  @keyframes composerFadeSlide {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .composer-kicker {
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .composer-question {
+    font-family: "Archivo", sans-serif;
+    font-size: clamp(22px, 3.5vw, 28px);
+    line-height: 1.2;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 4px 0 0;
+  }
+  .composer-sub {
+    font-size: 15px;
+    color: var(--ink-muted);
+    margin: 4px 0 0;
+    line-height: 1.45;
+  }
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .choice-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .choice-grid-3 { grid-template-columns: 1fr; }
+  }
+  .choice-card {
+    text-align: left;
+    padding: 14px 16px;
+    min-height: 56px;
+    border-radius: 10px;
+    border: 1.5px solid var(--outline-variant);
+    background: var(--surface-low);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+  }
+  .choice-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+  .choice-card.is-selected {
+    border-color: var(--primary);
+    background: var(--secondary-container);
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+  .choice-card-title {
+    font-family: "Lato", sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .choice-card-desc {
+    font-size: 13px;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+  .editorial-input-title {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid var(--outline-variant);
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 2px;
+    font-family: "Archivo", sans-serif;
+    font-size: clamp(20px, 3vw, 25px);
+    font-weight: 700;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  .editorial-input-title:focus { border-bottom-color: var(--primary); }
+  .editorial-input-line {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--outline-variant);
+    border-radius: 0;
+    background: transparent;
+    padding: 10px 2px;
+    font-size: 16px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  .editorial-input-line:focus { border-bottom-color: var(--primary); }
+  .editorial-textarea {
+    width: 100%;
+    border: 1.5px solid var(--outline-variant);
+    border-radius: 10px;
+    background: var(--surface-low);
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink);
+    resize: vertical;
+    min-height: 112px;
+    outline: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .editorial-textarea:focus {
+    border-color: var(--primary);
+    background: var(--surface-lowest);
+  }
+  .prompt-label {
+    font-family: "Lato", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .suggest-chip {
+    padding: 6px 12px;
+    min-height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--outline-variant);
+    background: var(--surface-low);
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .suggest-chip:hover, .suggest-chip.is-picked {
+    border-color: var(--primary);
+    background: var(--secondary-container);
+    color: var(--ink);
+  }
+  .composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--outline-variant);
+  }
+  .composer-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid var(--outline-variant);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .composer-btn-ghost:hover { border-color: var(--primary); }
+  .preview-card {
+    border: 1.5px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: var(--surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .composer-inline-err {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--error-bg);
+    color: var(--error-ink);
+    font-size: 14px;
+    font-weight: 700;
+  }
+</style>
+
+<main class="composer-shell">
   <div>
     <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
   </div>
 
-  <section class="flex flex-col gap-gutter-xs">
-    <h1 class="font-headline text-headline-lg text-light-on-surface">Post an opportunity</h1>
-    <p class="text-body-md text-light-on-surface-variant">Publish a verified class, training program, internship, job, or local event for students and youth.</p>
-  </section>
-
   {{if .Submitted}}
   <section class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-xl flex flex-col gap-gutter-md">
-    <h2 class="font-headline text-headline-md">Listing submitted for review</h2>
+    <h1 class="font-headline text-headline-md">Listing submitted for review</h1>
     <p class="text-body-md">A coordinator will review your listing shortly. We also generated your private management link (sent to your email in production):</p>
     <div class="bg-light-surface-container-lowest border rounded-sm p-gutter-md font-mono text-mono-sm">
       <a href="/manage/{{.ManageToken}}" class="underline text-light-primary">/manage/{{.ManageToken}}</a>
@@ -21,144 +287,602 @@
     </div>
   </section>
   {{else}}
+
   {{if .Error}}
-  <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-md text-body-sm">{{.Error}}</div>
+  <div class="composer-inline-err">{{.Error}}</div>
   {{end}}
 
-  <form method="POST" action="/post" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+  <div class="flex flex-col gap-gutter-sm">
+    <div class="composer-progress-track" aria-hidden="true">
+      <div id="composer-progress" class="composer-progress-fill"></div>
+    </div>
+    <nav class="composer-steps-nav" aria-label="Composer steps">
+      <button type="button" class="composer-step-pill is-active" data-goto="1">1. Category</button>
+      <button type="button" class="composer-step-pill" data-goto="2">2. Pitch</button>
+      <button type="button" class="composer-step-pill" data-goto="3">3. Logistics</button>
+      <button type="button" class="composer-step-pill" data-goto="4">4. Terms</button>
+      <button type="button" class="composer-step-pill" data-goto="5">5. Publish</button>
+    </nav>
+  </div>
+
+  <form id="post-composer-form" method="POST" action="/post" class="composer-stage" novalidate>
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
 
-    <section class="p-gutter-lg flex flex-col gap-gutter-md">
-      <h2 class="font-headline text-title-md">1. Category</h2>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-cat" class="font-label text-label-sm">Select Category</label>
-        <select id="post-cat" name="category" onchange="togglePostFields()">
-          <option value="skill-development">Skills</option>
-          <option value="vocational-training">Vocational</option>
-          <option value="internships" selected>Internships</option>
-          <option value="employment">Jobs</option>
-          <option value="events">Events</option>
-        </select>
+    <!-- Real synced fields for backend submission -->
+    <input type="hidden" id="post-cat" name="category" value="{{if .Prefill.Category}}{{.Prefill.Category}}{{else}}internships{{end}}">
+    <input type="hidden" id="post-mode" name="mode" value="{{if .Prefill.Mode}}{{.Prefill.Mode}}{{else}}in-person{{end}}">
+    <input type="hidden" id="post-paytype" name="pay_type" value="{{if .Prefill.PayType}}{{.Prefill.PayType}}{{else}}stipend{{end}}">
+    <input type="hidden" id="post-applymode" name="apply_mode" value="{{if .Prefill.ApplyMode}}{{.Prefill.ApplyMode}}{{else}}quick{{end}}">
+
+    <div id="composer-step-err" class="composer-inline-err" hidden></div>
+
+    <!-- STEP 1: CATEGORY -->
+    <section class="composer-panel is-active" data-step="1">
+      <div>
+        <span class="composer-kicker">Step 01 · Choose Track</span>
+        <h1 class="composer-question">What are you putting on the board?</h1>
+        <p class="composer-sub">Pick one — the next questions adapt to match what you're offering.</p>
+      </div>
+      <div class="choice-grid" id="cat-cards">
+        <button type="button" class="choice-card" data-cat="skill-development">
+          <span class="choice-card-title">Skills <span>✦</span></span>
+          <span class="choice-card-desc">Workshops, coding cohorts, language labs, or peer classes</span>
+        </button>
+        <button type="button" class="choice-card" data-cat="vocational-training">
+          <span class="choice-card-title">Vocational <span>✦</span></span>
+          <span class="choice-card-desc">Hands-on trade, certification, or livelihood training</span>
+        </button>
+        <button type="button" class="choice-card" data-cat="internships">
+          <span class="choice-card-title">Internships <span>✦</span></span>
+          <span class="choice-card-desc">Student &amp; fresher roles with real mentorship</span>
+        </button>
+        <button type="button" class="choice-card" data-cat="employment">
+          <span class="choice-card-title">Jobs <span>✦</span></span>
+          <span class="choice-card-desc">Part-time, full-time, or local salaried openings</span>
+        </button>
+        <button type="button" class="choice-card" data-cat="events">
+          <span class="choice-card-title">Events <span>✦</span></span>
+          <span class="choice-card-desc">Hackathons, career fairs, walk-in drives, or meetups</span>
+        </button>
+      </div>
+      <div class="composer-footer">
+        <span class="text-body-sm text-light-on-surface-variant" id="step1-hint">Tailors questions for Internships</span>
+        <button type="button" class="btn-primary" data-next="2">Continue →</button>
       </div>
     </section>
 
-    <section class="p-gutter-lg flex flex-col gap-gutter-md">
-      <h2 class="font-headline text-title-md">2. Listing Details</h2>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-title" class="font-label text-label-sm">Opportunity Title</label>
-        <input id="post-title" name="title" type="text" required value="{{.Prefill.Title}}" placeholder="e.g. Community Media Intern">
+    <!-- STEP 2: PITCH & STORY -->
+    <section class="composer-panel" data-step="2">
+      <div>
+        <span class="composer-kicker" id="kicker-2">Step 02 · The Pitch</span>
+        <h2 class="composer-question" id="q-title">What role will the intern step into?</h2>
+        <p class="composer-sub" id="sub-title">Write it like a real headline — clear, specific, and jargon-free.</p>
       </div>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-org" class="font-label text-label-sm">Organizer / Business Name</label>
-        <input id="post-org" name="organizer_name" type="text" required value="{{.Prefill.OrganizerName}}" placeholder="e.g. Metro Youth Health NGO">
+
+      <div>
+        <input id="post-title" name="title" type="text" required class="editorial-input-title" value="{{.Prefill.Title}}" placeholder="e.g. Community Media Intern">
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-mode" class="font-label text-label-sm">Attendance Mode</label>
-          <select id="post-mode" name="mode">
-            <option value="in-person" {{if eq .Prefill.Mode "in-person"}}selected{{end}}>In-Person</option>
-            <option value="online" {{if eq .Prefill.Mode "online"}}selected{{end}}>Online</option>
-            <option value="hybrid" {{if eq .Prefill.Mode "hybrid"}}selected{{end}}>Hybrid</option>
-          </select>
-        </div>
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-loc" class="font-label text-label-sm">Location / Address</label>
-          <input id="post-loc" name="location" type="text" required value="{{.Prefill.Location}}" placeholder="e.g. KR Puram, Bengaluru">
-        </div>
+
+      <div>
+        <label for="post-org" class="prompt-label" id="lbl-org">Hosted by which team or organization?</label>
+        <input id="post-org" name="organizer_name" type="text" required class="editorial-input-line" value="{{.Prefill.OrganizerName}}" placeholder="e.g. Metro Youth Health NGO">
       </div>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-elig" class="font-label text-label-sm">Eligibility</label>
-        <input id="post-elig" name="eligibility" type="text" required value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
+
+      <div>
+        <label for="post-desc" class="prompt-label" id="lbl-desc">Paint the picture — what will they actually do or learn?</label>
+        <textarea id="post-desc" name="description" required class="editorial-textarea" placeholder="Outline day-to-day work, key takeaways, or what makes this worth their time...">{{.Prefill.Description}}</textarea>
       </div>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-desc" class="font-label text-label-sm">Description</label>
-        <textarea id="post-desc" name="description" rows="4" required placeholder="Outline what participants will learn or do...">{{.Prefill.Description}}</textarea>
+
+      <div class="composer-footer">
+        <button type="button" class="composer-btn-ghost" data-prev="1">← Back</button>
+        <button type="button" class="btn-primary" data-next="3">Next: Where &amp; Who →</button>
       </div>
     </section>
 
-    <section class="p-gutter-lg flex flex-col gap-gutter-md">
-      <h2 class="font-headline text-title-md">3. Category Specifics</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-paytype" class="font-label text-label-sm">Cost / Pay Type</label>
-          <select id="post-paytype" name="pay_type">
-            <option value="free">Free</option>
-            <option value="stipend">Stipend</option>
-            <option value="paid">Paid / Salary</option>
-          </select>
-        </div>
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-paydisp" class="font-label text-label-sm">Stipend / Salary / Fee Display</label>
-          <input id="post-paydisp" name="pay_display" type="text" placeholder="e.g. Free or ₹6,000/mo">
+    <!-- STEP 3: LOGISTICS & CATEGORY SPECIFICS -->
+    <section class="composer-panel" data-step="3">
+      <div>
+        <span class="composer-kicker" id="kicker-3">Step 03 · Logistics &amp; Fit</span>
+        <h2 class="composer-question" id="q-logistics">Where does it happen, and who is it for?</h2>
+        <p class="composer-sub">Tap chips to fill quickly, or type your own details.</p>
+      </div>
+
+      <div>
+        <span class="prompt-label">How do people attend?</span>
+        <div class="choice-grid-3" id="mode-cards">
+          <button type="button" class="choice-card" data-mode="in-person">
+            <span class="choice-card-title">In-Person</span>
+            <span class="choice-card-desc">On-site / campus / workshop</span>
+          </button>
+          <button type="button" class="choice-card" data-mode="online">
+            <span class="choice-card-title">Online</span>
+            <span class="choice-card-desc">Remote / live video</span>
+          </button>
+          <button type="button" class="choice-card" data-mode="hybrid">
+            <span class="choice-card-title">Hybrid</span>
+            <span class="choice-card-desc">Mix of online &amp; local</span>
+          </button>
         </div>
       </div>
-      <div id="non-event-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-dur" class="font-label text-label-sm">Duration / Shift</label>
-          <input id="post-dur" name="duration_or_shift" type="text" placeholder="e.g. 6 weeks · Evenings">
+
+      <div>
+        <label for="post-loc" class="prompt-label" id="lbl-loc">Neighborhood, campus, or city</label>
+        <input id="post-loc" name="location" type="text" required class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+      </div>
+
+      <div>
+        <label for="post-elig" class="prompt-label" id="lbl-elig">Who should apply?</label>
+        <input id="post-elig" name="eligibility" type="text" required class="editorial-input-line" value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
+        <div class="chip-row" id="elig-chips"></div>
+      </div>
+
+      <!-- Non-Event Category Specifics -->
+      <div id="non-event-fields" class="flex flex-col gap-gutter-md">
+        <div>
+          <label for="post-dur" class="prompt-label" id="lbl-dur">Duration or schedule</label>
+          <input id="post-dur" name="duration_or_shift" type="text" class="editorial-input-line" value="{{.Prefill.DurationOrShift}}" placeholder="e.g. 6 weeks · Evenings">
+          <div class="chip-row" id="dur-chips"></div>
         </div>
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-cert" class="font-label text-label-sm">Certificate / Placement Support</label>
-          <input id="post-cert" name="certificate_support" type="text" placeholder="e.g. Completion Certificate">
+        <div>
+          <label for="post-cert" class="prompt-label" id="lbl-cert">What credential or support do they get?</label>
+          <input id="post-cert" name="certificate_support" type="text" class="editorial-input-line" value="{{.Prefill.CertificateSupport}}" placeholder="e.g. Completion Certificate">
+          <div class="chip-row" id="cert-chips"></div>
         </div>
       </div>
-      <div id="event-fields" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-evdate" class="font-label text-label-sm">Event Date</label>
-          <input id="post-evdate" name="event_date" type="date">
+
+      <!-- Event-Specific Date & Time -->
+      <div id="event-fields" hidden class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div>
+            <label for="post-evdate" class="prompt-label">Event date</label>
+            <input id="post-evdate" name="event_date" type="date" class="editorial-input-line" value="{{.Prefill.EventDate}}">
+          </div>
+          <div>
+            <label for="post-evtime" class="prompt-label">Time window</label>
+            <input id="post-evtime" name="event_time" type="text" class="editorial-input-line" value="{{.Prefill.EventTime}}" placeholder="e.g. 10:00 AM – 2:00 PM">
+          </div>
         </div>
-        <div class="flex flex-col gap-gutter-xs">
-          <label for="post-evtime" class="font-label text-label-sm">Event Time</label>
-          <input id="post-evtime" name="event_time" type="text" placeholder="e.g. 10:00 AM – 2:00 PM">
-        </div>
+        <div class="chip-row" id="evtime-chips"></div>
+      </div>
+
+      <div class="composer-footer">
+        <button type="button" class="composer-btn-ghost" data-prev="2">← Back</button>
+        <button type="button" class="btn-primary" data-next="4">Next: Pay / Fee →</button>
       </div>
     </section>
 
-    <section class="p-gutter-lg flex flex-col gap-gutter-md">
-      <h2 class="font-headline text-title-md">4. How Applicants Reach You</h2>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-applymode" class="font-label text-label-sm">Application Method</label>
-        <select id="post-applymode" name="apply_mode" onchange="toggleReachFields()">
-          <option value="quick" selected>Built-in Quick Apply (stored in your private link)</option>
-          <option value="direct">Direct Contact (WhatsApp / Phone / Walk-in)</option>
-          <option value="external">External Website or Form Link</option>
-        </select>
+    <!-- STEP 4: PAY / COST & REACH -->
+    <section class="composer-panel" data-step="4">
+      <div>
+        <span class="composer-kicker" id="kicker-4">Step 04 · Terms &amp; Reach</span>
+        <h2 class="composer-question" id="q-pay">Is it free, stipended, or paid?</h2>
+        <p class="composer-sub">Be upfront — clear compensation or fee info builds immediate trust.</p>
       </div>
-      <div id="reach-direct" hidden class="flex flex-col gap-gutter-xs">
-        <label for="post-direct" class="font-label text-label-sm">WhatsApp / Phone / Walk-in Details</label>
-        <input id="post-direct" name="direct_contact" type="text" placeholder="e.g. WhatsApp +91 98450 11223 or Walk-in 10am–4pm">
+
+      <div class="choice-grid-3" id="pay-cards">
+        <button type="button" class="choice-card" data-pay="free">
+          <span class="choice-card-title" id="pay-lbl-free">Free</span>
+          <span class="choice-card-desc" id="pay-desc-free">Zero fee / open access</span>
+        </button>
+        <button type="button" class="choice-card" data-pay="stipend">
+          <span class="choice-card-title" id="pay-lbl-stipend">Stipend</span>
+          <span class="choice-card-desc" id="pay-desc-stipend">Monthly or cohort stipend</span>
+        </button>
+        <button type="button" class="choice-card" data-pay="paid">
+          <span class="choice-card-title" id="pay-lbl-paid">Paid / Salary</span>
+          <span class="choice-card-desc" id="pay-desc-paid">Regular wage or paid fee</span>
+        </button>
       </div>
-      <div id="reach-external" hidden class="flex flex-col gap-gutter-xs">
-        <label for="post-exturl" class="font-label text-label-sm">Official Application URL</label>
-        <input id="post-exturl" name="external_url" type="url" placeholder="https://...">
+
+      <div>
+        <label for="post-paydisp" class="prompt-label" id="lbl-paydisp">How should it appear on the card?</label>
+        <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. ₹8,000/mo or Free">
+        <div class="chip-row" id="pay-chips"></div>
+      </div>
+
+      <div>
+        <span class="prompt-label">How should applicants reach you?</span>
+        <div class="choice-grid-3" id="apply-cards">
+          <button type="button" class="choice-card" data-apply="quick">
+            <span class="choice-card-title">Quick Apply</span>
+            <span class="choice-card-desc">Built-in 1-minute form in your private link</span>
+          </button>
+          <button type="button" class="choice-card" data-apply="direct">
+            <span class="choice-card-title">Direct Contact</span>
+            <span class="choice-card-desc">WhatsApp, phone, or walk-in hours</span>
+          </button>
+          <button type="button" class="choice-card" data-apply="external">
+            <span class="choice-card-title">External Link</span>
+            <span class="choice-card-desc">Your own website or Google Form</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="reach-direct" hidden>
+        <label for="post-direct" class="prompt-label">WhatsApp number, phone, or walk-in details</label>
+        <input id="post-direct" name="direct_contact" type="text" class="editorial-input-line" value="{{.Prefill.DirectContact}}" placeholder="e.g. WhatsApp +91 98450 11223 or Walk-in 10am–4pm">
+      </div>
+
+      <div id="reach-external" hidden>
+        <label for="post-exturl" class="prompt-label">Official application URL</label>
+        <input id="post-exturl" name="external_url" type="url" class="editorial-input-line" value="{{.Prefill.ExternalURL}}" placeholder="https://...">
+      </div>
+
+      <div class="composer-footer">
+        <button type="button" class="composer-btn-ghost" data-prev="3">← Back</button>
+        <button type="button" class="btn-primary" data-next="5">Review &amp; Publish →</button>
       </div>
     </section>
 
-    <section class="p-gutter-lg flex flex-col gap-gutter-md">
-      <h2 class="font-headline text-title-md">5. Organizer Email &amp; Review</h2>
-      <div class="flex flex-col gap-gutter-xs">
-        <label for="post-email" class="font-label text-label-sm">Private Email (for Manage Link &amp; Expiry Reminders)</label>
-        <input id="post-email" name="organizer_email" type="email" required value="{{.Prefill.OrganizerEmail}}" placeholder="coordinator@org.org">
+    <!-- STEP 5: PREVIEW & LAUNCH -->
+    <section class="composer-panel" data-step="5">
+      <div>
+        <span class="composer-kicker">Step 05 · Preview &amp; Publish</span>
+        <h2 class="composer-question">Here's how it'll look on The Billboard</h2>
+        <p class="composer-sub">Add your private email for your management link &amp; 30-day renewal reminder.</p>
       </div>
-      <p class="text-body-sm text-light-on-surface-variant bg-light-surface-container-low border rounded-sm p-gutter-md">
-        Listings stay active for 30 days (events expire after event date) and go live after coordinator review.
+
+      <div class="preview-card" aria-live="polite">
+        <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+          <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">INTERNSHIPS</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" id="prev-meta">In-Person · Stipend</span>
+        </div>
+        <h3 class="font-headline text-title-lg text-light-on-surface" id="prev-title">Untitled Opportunity</h3>
+        <p class="text-body-sm text-light-on-surface-variant" id="prev-org-loc">Organizer · Location</p>
+        <p class="text-body-sm text-light-on-surface" id="prev-desc" style="opacity:0.9;">Your description will appear here.</p>
+      </div>
+
+      <div>
+        <label for="post-email" class="prompt-label">Private organizer email (never shown publicly)</label>
+        <input id="post-email" name="organizer_email" type="email" required class="editorial-input-line" value="{{.Prefill.OrganizerEmail}}" placeholder="coordinator@org.org">
+      </div>
+
+      <p class="text-body-sm text-light-on-surface-variant">
+        Listings stay active for 30 days (events expire after their event date) and go live after coordinator review.
       </p>
-      <button type="submit" class="btn-primary w-full">Submit Listing for Review</button>
+
+      <div class="composer-footer">
+        <button type="button" class="composer-btn-ghost" data-prev="4">← Back</button>
+        <button type="submit" class="btn-primary">Submit Listing for Review →</button>
+      </div>
     </section>
   </form>
   {{end}}
 </main>
+
 <script>
-function togglePostFields() {
-  var cat = document.getElementById('post-cat').value;
-  document.getElementById('event-fields').hidden = (cat !== 'events');
-  document.getElementById('non-event-fields').hidden = (cat === 'events');
-}
-function toggleReachFields() {
-  var m = document.getElementById('post-applymode').value;
-  document.getElementById('reach-direct').hidden = (m !== 'direct');
-  document.getElementById('reach-external').hidden = (m !== 'external');
-}
+(function () {
+  var form = document.getElementById('post-composer-form');
+  if (!form) return;
+
+  var CAT_CONFIG = {
+    'skill-development': {
+      label: 'Skills',
+      hint: 'Tailors questions for workshops, cohorts & classes',
+      qTitle: 'What skill will they walk away with?',
+      subTitle: 'Name the specific craft, tool, or subject they will practice.',
+      phTitle: 'e.g. Python & Data Literacy Cohort',
+      lblOrg: "Who's teaching or hosting?",
+      phOrg: 'e.g. Civic Tech Collective',
+      lblDesc: 'What will a typical session look like?',
+      phDesc: 'Topics covered, hands-on projects, and what beginners should expect...',
+      lblDur: 'Cohort length & schedule',
+      phDur: 'e.g. 6 weeks · Sat & Sun mornings',
+      lblCert: 'Outcome or certificate',
+      phCert: 'e.g. Portfolio Project + Certificate',
+      eligChips: ['College Students', 'Beginners Welcome', 'Youth 18–25', 'Open to All'],
+      durChips: ['4 Weeks · Weekends', '6 Weeks · Evenings', '2-Day Bootcamp'],
+      certChips: ['Completion Certificate', 'Portfolio Project', 'Mentor Feedback'],
+      payLabels: ['Free to Attend', 'Stipend / Grant', 'Paid Course'],
+      payDescs: ['Zero fee for learners', 'Includes learner stipend', 'Tuition or material fee'],
+      payChips: ['Free', '₹500 Fee', '₹1,500 Fee', 'Free + Kit Included']
+    },
+    'vocational-training': {
+      label: 'Vocational',
+      hint: 'Tailors questions for hands-on trades & certifications',
+      qTitle: 'What trade or craft are you training for?',
+      subTitle: 'Be clear about the practical skill or certification earned.',
+      phTitle: 'e.g. Solar PV Technician Training',
+      lblOrg: 'Which training institute or workshop?',
+      phOrg: 'e.g. SkillBridge Polytechnic Center',
+      lblDesc: 'Describe the practical training & equipment used',
+      phDesc: 'Hands-on lab hours, tools covered, and job readiness...',
+      lblDur: 'Program duration & shift',
+      phDur: 'e.g. 3 months · Mon–Fri 9am–1pm',
+      lblCert: 'Certification & placement support',
+      phCert: 'e.g. NSQF Level 4 + Job Placement',
+      eligChips: ['10th / 12th Pass', 'ITI / Diploma', 'Youth 18–28', 'No Prior Experience'],
+      durChips: ['6 Weeks · Full-time', '3 Months · Morning Batch', '8 Weeks · Practical'],
+      certChips: ['NSQF / Govt Certified', 'Placement Assistance', 'Apprenticeship Track'],
+      payLabels: ['Free Training', 'Training Stipend', 'Course Fee'],
+      payDescs: ['Govt / NGO sponsored', 'Monthly learner stipend', 'Subsidized or paid fee'],
+      payChips: ['Free (Sponsored)', '₹3,000/mo Stipend', '₹2,500 Total Fee']
+    },
+    'internships': {
+      label: 'Internships',
+      hint: 'Tailors questions for student & fresher internships',
+      qTitle: 'What role will the intern step into?',
+      subTitle: 'Write it like a real headline — clear, specific, and jargon-free.',
+      phTitle: 'e.g. Community Media & Design Intern',
+      lblOrg: 'Hosted by which team or organization?',
+      phOrg: 'e.g. Metro Youth Health NGO',
+      lblDesc: 'What will they work on day-to-day?',
+      phDesc: 'Projects they will own, who mentors them, and what they will learn...',
+      lblDur: 'Internship duration & hours',
+      phDur: 'e.g. 3 months · 20 hrs/week',
+      lblCert: 'Perks, certificate, or PPO path',
+      phCert: 'e.g. Certificate + Letter of Recommendation',
+      eligChips: ['College Students', 'Final Year', 'Freshers 18+', 'Any Degree'],
+      durChips: ['2 Months · Flexible', '3 Months · Part-time', '6 Months · Full-time'],
+      certChips: ['Certificate + LOR', 'PPO Opportunity', '1-on-1 Mentorship'],
+      payLabels: ['Unpaid / Credit', 'Monthly Stipend', 'Paid Role'],
+      payDescs: ['Academic credit / volunteer', 'Monthly intern stipend', 'Fixed project payout'],
+      payChips: ['₹6,000/mo', '₹10,000/mo', '₹15,000/mo', 'Unpaid · Academic Credit']
+    },
+    'employment': {
+      label: 'Jobs',
+      hint: 'Tailors questions for part-time, full-time & local jobs',
+      qTitle: "What's the role you're hiring for?",
+      subTitle: 'State the exact job title so local candidates recognize it immediately.',
+      phTitle: 'e.g. Junior IT Support Technician',
+      lblOrg: 'Company, store, or organization name',
+      phOrg: 'e.g. GreenGrid Services Pvt Ltd',
+      lblDesc: 'Key responsibilities & work environment',
+      phDesc: 'Daily tasks, team size, tools used, and growth path...',
+      lblDur: 'Work schedule & shift',
+      phDur: 'e.g. Full-time · Mon–Sat 9:30am–6pm',
+      lblCert: 'Benefits & growth',
+      phCert: 'e.g. PF / ESI + Paid Training',
+      eligChips: ['Freshers Welcome', '1+ Year Exp', 'Graduates', '12th Pass / Diploma'],
+      durChips: ['Full-time · Day Shift', 'Part-time · Evenings', 'Weekend Shift'],
+      certChips: ['PF / ESI Benefits', 'On-the-Job Training', 'Performance Bonus'],
+      payLabels: ['Volunteer', 'Stipend / Base', 'Salaried / Paid'],
+      payDescs: ['Non-paid community role', 'Trainee stipend + bonus', 'Monthly salary / hourly'],
+      payChips: ['₹15,000/mo', '₹22,000–28,000/mo', '₹30,000+/mo', '₹200/hr']
+    },
+    'events': {
+      label: 'Events',
+      hint: 'Tailors questions for drives, hackathons & meetups',
+      qTitle: "What's the event called?",
+      subTitle: 'Give it a punchy title that tells people why they should show up.',
+      phTitle: 'e.g. Bengaluru Youth Tech & Career Fair',
+      lblOrg: "Who's organizing it?",
+      phOrg: 'e.g. Open Civic Network',
+      lblDesc: "What's happening at this event?",
+      phDesc: 'Speakers, stalls, spot interviews, activities, and what to bring...',
+      lblDur: '', phDur: '', lblCert: '', phCert: '',
+      eligChips: ['Open to All', 'Students & Youth', 'RSVP Required', 'Bring Resume'],
+      durChips: [], certChips: [],
+      evtimeChips: ['9:30 AM – 1:30 PM', '2:00 PM – 6:00 PM', '10:00 AM – 5:00 PM (Full Day)'],
+      payLabels: ['Free Entry', 'Grant / Travel', 'Ticketed'],
+      payDescs: ['Free registration / walk-in', 'Travel or meal support', 'Paid entry ticket'],
+      payChips: ['Free Entry', 'Free · RSVP Required', '₹100 Entry']
+    }
+  };
+
+  var curStep = 1;
+  var catInput = document.getElementById('post-cat');
+  var modeInput = document.getElementById('post-mode');
+  var payInput = document.getElementById('post-paytype');
+  var applyInput = document.getElementById('post-applymode');
+  var errBox = document.getElementById('composer-step-err');
+
+  function showErr(msg) {
+    if (!errBox) return;
+    if (!msg) { errBox.hidden = true; errBox.textContent = ''; return; }
+    errBox.textContent = msg;
+    errBox.hidden = false;
+  }
+
+  function renderChips(containerId, items, targetInput) {
+    var box = document.getElementById(containerId);
+    if (!box || !targetInput) return;
+    box.innerHTML = '';
+    items.forEach(function (txt) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'suggest-chip' + (targetInput.value === txt ? ' is-picked' : '');
+      b.textContent = txt;
+      b.addEventListener('click', function () {
+        targetInput.value = txt;
+        box.querySelectorAll('.suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+        b.classList.add('is-picked');
+        updatePreview();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function applyCategoryConfig(cat) {
+    var cfg = CAT_CONFIG[cat] || CAT_CONFIG['internships'];
+    var hint = document.getElementById('step1-hint');
+    if (hint) hint.textContent = cfg.hint;
+
+    document.getElementById('q-title').textContent = cfg.qTitle;
+    document.getElementById('sub-title').textContent = cfg.subTitle;
+    document.getElementById('post-title').placeholder = cfg.phTitle;
+    document.getElementById('lbl-org').textContent = cfg.lblOrg;
+    document.getElementById('post-org').placeholder = cfg.phOrg;
+    document.getElementById('lbl-desc').textContent = cfg.lblDesc;
+    document.getElementById('post-desc').placeholder = cfg.phDesc;
+
+    var isEv = cat === 'events';
+    document.getElementById('event-fields').hidden = !isEv;
+    document.getElementById('non-event-fields').hidden = isEv;
+    if (!isEv) {
+      document.getElementById('lbl-dur').textContent = cfg.lblDur;
+      document.getElementById('post-dur').placeholder = cfg.phDur;
+      document.getElementById('lbl-cert').textContent = cfg.lblCert;
+      document.getElementById('post-cert').placeholder = cfg.phCert;
+      renderChips('dur-chips', cfg.durChips, document.getElementById('post-dur'));
+      renderChips('cert-chips', cfg.certChips, document.getElementById('post-cert'));
+    } else {
+      renderChips('evtime-chips', cfg.evtimeChips, document.getElementById('post-evtime'));
+    }
+    renderChips('elig-chips', cfg.eligChips, document.getElementById('post-elig'));
+    renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
+
+    document.getElementById('pay-lbl-free').textContent = cfg.payLabels[0];
+    document.getElementById('pay-lbl-stipend').textContent = cfg.payLabels[1];
+    document.getElementById('pay-lbl-paid').textContent = cfg.payLabels[2];
+    document.getElementById('pay-desc-free').textContent = cfg.payDescs[0];
+    document.getElementById('pay-desc-stipend').textContent = cfg.payDescs[1];
+    document.getElementById('pay-desc-paid').textContent = cfg.payDescs[2];
+
+    document.querySelectorAll('#cat-cards .choice-card').forEach(function (c) {
+      c.classList.toggle('is-selected', c.getAttribute('data-cat') === cat);
+    });
+    updatePreview();
+  }
+
+  function syncCards() {
+    document.querySelectorAll('#mode-cards .choice-card').forEach(function (c) {
+      c.classList.toggle('is-selected', c.getAttribute('data-mode') === modeInput.value);
+    });
+    document.querySelectorAll('#pay-cards .choice-card').forEach(function (c) {
+      c.classList.toggle('is-selected', c.getAttribute('data-pay') === payInput.value);
+    });
+    document.querySelectorAll('#apply-cards .choice-card').forEach(function (c) {
+      c.classList.toggle('is-selected', c.getAttribute('data-apply') === applyInput.value);
+    });
+    document.getElementById('reach-direct').hidden = (applyInput.value !== 'direct');
+    document.getElementById('reach-external').hidden = (applyInput.value !== 'external');
+  }
+
+  function updatePreview() {
+    var cfg = CAT_CONFIG[catInput.value] || CAT_CONFIG['internships'];
+    var badge = document.getElementById('prev-cat-badge');
+    var meta = document.getElementById('prev-meta');
+    var title = document.getElementById('prev-title');
+    var orgLoc = document.getElementById('prev-org-loc');
+    var desc = document.getElementById('prev-desc');
+
+    if (badge) badge.textContent = cfg.label.toUpperCase();
+    var modeText = modeInput.value === 'online' ? 'Online' : (modeInput.value === 'hybrid' ? 'Hybrid' : 'In-Person');
+    var payText = document.getElementById('post-paydisp').value.trim() || payInput.value;
+    if (meta) meta.textContent = modeText + ' · ' + payText;
+    if (title) title.textContent = document.getElementById('post-title').value.trim() || 'Untitled Opportunity';
+    var org = document.getElementById('post-org').value.trim() || 'Your Organization';
+    var loc = document.getElementById('post-loc').value.trim() || 'Location';
+    if (orgLoc) orgLoc.textContent = org + ' · ' + loc;
+    if (desc) desc.textContent = document.getElementById('post-desc').value.trim() || 'Your description will appear here.';
+  }
+
+  function validateStep(step) {
+    showErr('');
+    if (step === 2) {
+      if (!document.getElementById('post-title').value.trim()) { showErr('Give your listing a title first.'); return false; }
+      if (!document.getElementById('post-org').value.trim()) { showErr('Add the organizer or organization name.'); return false; }
+      if (!document.getElementById('post-desc').value.trim()) { showErr('Add a short description so applicants know what to expect.'); return false; }
+    }
+    if (step === 3) {
+      if (!document.getElementById('post-loc').value.trim()) { showErr('Add a location (or "Remote / Online").'); return false; }
+      if (!document.getElementById('post-elig').value.trim()) { showErr('Specify who is eligible to apply.'); return false; }
+    }
+    if (step === 4) {
+      if (applyInput.value === 'direct' && !document.getElementById('post-direct').value.trim()) {
+        showErr('Add your WhatsApp, phone, or walk-in details.'); return false;
+      }
+      if (applyInput.value === 'external') {
+        var u = document.getElementById('post-exturl').value.trim();
+        if (!u || (u.indexOf('http://') !== 0 && u.indexOf('https://') !== 0)) {
+          showErr('External URL must start with http:// or https://.'); return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function goToStep(step) {
+    curStep = Math.max(1, Math.min(5, step));
+    showErr('');
+    document.querySelectorAll('.composer-panel').forEach(function (p) {
+      p.classList.toggle('is-active', parseInt(p.getAttribute('data-step'), 10) === curStep);
+    });
+    document.querySelectorAll('.composer-step-pill').forEach(function (pill) {
+      var s = parseInt(pill.getAttribute('data-goto'), 10);
+      pill.classList.toggle('is-active', s === curStep);
+      pill.classList.toggle('is-done', s < curStep);
+    });
+    var bar = document.getElementById('composer-progress');
+    if (bar) bar.style.width = (curStep * 20) + '%';
+    updatePreview();
+  }
+
+  document.querySelectorAll('#cat-cards .choice-card').forEach(function (c) {
+    c.addEventListener('click', function () {
+      catInput.value = c.getAttribute('data-cat');
+      applyCategoryConfig(catInput.value);
+      goToStep(2);
+    });
+  });
+
+  document.querySelectorAll('#mode-cards .choice-card').forEach(function (c) {
+    c.addEventListener('click', function () {
+      modeInput.value = c.getAttribute('data-mode');
+      var locEl = document.getElementById('post-loc');
+      if (modeInput.value === 'online' && !locEl.value.trim()) locEl.value = 'Remote / Online';
+      syncCards();
+      updatePreview();
+    });
+  });
+
+  document.querySelectorAll('#pay-cards .choice-card').forEach(function (c) {
+    c.addEventListener('click', function () {
+      payInput.value = c.getAttribute('data-pay');
+      var disp = document.getElementById('post-paydisp');
+      if (payInput.value === 'free' && !disp.value.trim()) disp.value = 'Free';
+      syncCards();
+      updatePreview();
+    });
+  });
+
+  document.querySelectorAll('#apply-cards .choice-card').forEach(function (c) {
+    c.addEventListener('click', function () {
+      applyInput.value = c.getAttribute('data-apply');
+      syncCards();
+    });
+  });
+
+  document.querySelectorAll('[data-next]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (validateStep(curStep)) goToStep(parseInt(b.getAttribute('data-next'), 10));
+    });
+  });
+
+  document.querySelectorAll('[data-prev]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      goToStep(parseInt(b.getAttribute('data-prev'), 10));
+    });
+  });
+
+  document.querySelectorAll('.composer-step-pill').forEach(function (pill) {
+    pill.addEventListener('click', function () {
+      var target = parseInt(pill.getAttribute('data-goto'), 10);
+      if (target < curStep || validateStep(curStep)) goToStep(target);
+    });
+  });
+
+  form.addEventListener('input', updatePreview);
+  form.addEventListener('submit', function (e) {
+    for (var s = 2; s <= 4; s++) {
+      if (!validateStep(s)) {
+        e.preventDefault();
+        goToStep(s);
+        return;
+      }
+    }
+    var em = document.getElementById('post-email').value.trim();
+    if (!em || em.indexOf('@') < 1) {
+      e.preventDefault();
+      showErr('Please enter a valid private email for your management link.');
+    }
+  });
+
+  applyCategoryConfig(catInput.value);
+  syncCards();
+  goToStep(1);
+})();
 </script>
 {{end}}
