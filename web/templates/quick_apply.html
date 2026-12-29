@@ -23,12 +23,70 @@
       </div>
     {{else}}
       <div class="border-b pb-gutter-md">
-        <h2 class="font-headline text-title-lg text-light-on-surface">Your details</h2>
-        <p class="text-body-sm text-light-on-surface-variant">No account or resume upload required. Takes under 1 minute.</p>
+        <h2 class="font-headline text-title-lg text-light-on-surface">Application Form</h2>
+        <p class="text-body-sm text-light-on-surface-variant">No account required.</p>
       </div>
       <form method="POST" action="/opportunities/{{.ID}}/apply" class="flex flex-col gap-gutter-md">
         <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
         <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+
+        {{if .CustomQuestions}}
+        <input type="hidden" name="has_custom" value="1">
+        <input type="hidden" id="qa-custom-answers" name="custom_answers" value="">
+        <div class="flex flex-col gap-gutter-md" id="qa-custom-box">
+          {{range $idx, $q := .CustomQuestions}}
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="font-label text-label-md" for="qaq-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
+            {{if eq $q.Type "long"}}
+            <textarea id="qaq-{{$idx}}" rows="3" class="qa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
+            {{else if eq $q.Type "number"}}
+            <input id="qaq-{{$idx}}" type="number" inputmode="numeric" class="qa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+            {{else if eq $q.Type "choice"}}
+              {{if $q.Multi}}
+              <div class="flex flex-wrap gap-gutter-xs qa-q-multi" data-label="{{$q.Label}}">
+                {{range $q.Options}}
+                <label class="inline-flex items-center gap-1 text-body-sm border rounded-sm px-gutter-sm py-gutter-xs cursor-pointer">
+                  <input type="checkbox" value="{{.}}"> <span>{{.}}</span>
+                </label>
+                {{end}}
+              </div>
+              {{else}}
+              <select id="qaq-{{$idx}}" class="qa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+                <option value="">Select an option...</option>
+                {{range $q.Options}}
+                <option value="{{.}}">{{.}}</option>
+                {{end}}
+              </select>
+              {{end}}
+            {{else}}
+            <input id="qaq-{{$idx}}" type="text" class="qa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+        <script>
+        (function(){
+          var box = document.getElementById('qa-custom-box');
+          var hidden = document.getElementById('qa-custom-answers');
+          if (!box || !hidden) return;
+          var form = box.closest('form');
+          if (!form) return;
+          form.addEventListener('submit', function(){
+            var lines = [];
+            box.querySelectorAll('.qa-q-input').forEach(function(el){
+              var v = (el.value || '').trim();
+              if (v) lines.push(el.getAttribute('data-label') + ': ' + v);
+            });
+            box.querySelectorAll('.qa-q-multi').forEach(function(grp){
+              var vals = [];
+              grp.querySelectorAll('input[type="checkbox"]:checked').forEach(function(c){ vals.push(c.value); });
+              if (vals.length) lines.push(grp.getAttribute('data-label') + ': ' + vals.join(', '));
+            });
+            hidden.value = lines.join('\n');
+          });
+        })();
+        </script>
+        {{else}}
         <div class="flex flex-col gap-gutter-xs">
           <label for="qa-name" class="font-label text-label-md">Full Name</label>
           <input id="qa-name" name="full_name" type="text" required placeholder="e.g. Priya Nair">
@@ -60,6 +118,8 @@
           <label for="qa-note" class="font-label text-label-md">Short Note (optional)</label>
           <textarea id="qa-note" name="note" rows="3" placeholder="Share why you're interested or a relevant skill..."></textarea>
         </div>
+        {{end}}
+
         <button type="submit" class="btn-primary w-full">Submit Quick Application</button>
       </form>
     {{end}}
