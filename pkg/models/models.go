@@ -165,12 +165,16 @@ func (o Opportunity) DetailPairs() []DetailPair {
 		return nil
 	}
 	regOnly := strings.EqualFold(m["link_registered_only"], "yes")
+	venueRegOnly := strings.EqualFold(m["venue_registered_only"], "yes")
 	keys := make([]string, 0, len(m))
 	for k, v := range m {
-		if k == "custom_form" || k == "link_registered_only" {
+		if k == "custom_form" || k == "link_registered_only" || k == "venue_registered_only" {
 			continue
 		}
 		if k == "meeting_link" && regOnly {
+			continue
+		}
+		if (k == "exact_address" || k == "maps_url") && venueRegOnly {
 			continue
 		}
 		if strings.TrimSpace(v) != "" {
@@ -187,7 +191,40 @@ func (o Opportunity) DetailPairs() []DetailPair {
 		out = append(out, DetailPair{Label: lbl, Value: m[k]})
 	}
 	if regOnly {
-		out = append(out, DetailPair{Label: "Meeting Link", Value: "Shared privately with registered learners"})
+		out = append(out, DetailPair{Label: "Meeting Link", Value: "Shared privately after registration"})
+	}
+	if venueRegOnly {
+		out = append(out, DetailPair{Label: "Exact Address & Map", Value: "Shared privately after registration"})
+	}
+	return out
+}
+
+// PrivateAccessPairs returns gated venue/meeting details unlocked after a student registers.
+func (o Opportunity) PrivateAccessPairs() []DetailPair {
+	raw := strings.TrimSpace(o.CategoryDetails)
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		return nil
+	}
+	var out []DetailPair
+	if strings.EqualFold(m["venue_registered_only"], "yes") {
+		if v := strings.TrimSpace(m["exact_address"]); v != "" {
+			out = append(out, DetailPair{Label: "Exact Address", Value: v})
+		}
+		if v := strings.TrimSpace(m["maps_url"]); v != "" {
+			out = append(out, DetailPair{Label: "Google Maps", Value: v})
+		}
+	}
+	if strings.EqualFold(m["link_registered_only"], "yes") {
+		if v := strings.TrimSpace(m["online_platform"]); v != "" {
+			out = append(out, DetailPair{Label: "Platform", Value: v})
+		}
+		if v := strings.TrimSpace(m["meeting_link"]); v != "" {
+			out = append(out, DetailPair{Label: "Meeting Link", Value: v})
+		}
 	}
 	return out
 }
