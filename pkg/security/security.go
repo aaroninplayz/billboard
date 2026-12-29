@@ -1,12 +1,16 @@
 package security
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
+	"encoding/base64"
 	"encoding/hex"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -18,7 +22,77 @@ import (
 const (
 	adminCookieName = "tb_admin_session"
 	csrfCookieName  = "tb_csrf"
+
+	RolePublic    = "public"
+	RoleOrganizer = "organizer"
+	RoleAdmin     = "admin"
 )
+
+func deriveAESKey(secret string) []byte {
+	sum := sha256.Sum256([]byte("tb-pii-v1:" + secret))
+	return sum[:]
+}
+
+// EncryptPII encrypts sensitive applicant fields at rest using AES-256-GCM.
+func EncryptPII(plaintext, secret string) string {
+	if plaintext == "" || secret == "" {
+		return plaintext
+	}
+	block, err := aes.NewCipher(deriveAESKey(secret))
+	if err != nil {
+		return plaintext
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return plaintext
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return plaintext
+	}
+	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
+	return "enc:v1:" + base64.StdEncoding.EncodeToString(sealed)
+}
+
+// DecryptPII decrypts AES-256-GCM encrypted applicant fields (passing through legacy plaintext).
+func DecryptPII(stored, secret string) string {
+	const prefix = "enc:v1:"
+	if !strings.HasPrefix(stored, prefix) || secret == "" {
+		return stored
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(stored, prefix))
+	if err != nil {
+		return stored
+	}
+	block, err := aes.NewCipher(deriveAESKey(secret))
+	if err != nil {
+		return stored
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return stored
+	}
+	ns := gcm.NonceSize()
+	if len(raw) < ns {
+		return stored
+	}
+	plain, err := gcm.Open(nil, raw[:ns], raw[ns:], nil)
+	if err != nil {
+		return stored
+	}
+	return string(plain)
+}
+
+// ResolveRole determines the caller's RBAC role for the current request.
+func ResolveRole(r *http.Request, secret string) string {
+	if VerifyAdminSession(r, secret) {
+		return RoleAdmin
+	}
+	if r != nil && (strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/organizer/")) {
+		return RoleOrganizer
+	}
+	return RolePublic
+}
 
 // NewToken returns a cryptographically random hex token of nBytes length.
 func NewToken(nBytes int) string {
