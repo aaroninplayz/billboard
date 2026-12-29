@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,32 @@ import (
 	"thebillboard/pkg/security"
 	"thebillboard/pkg/store"
 )
+
+// HandleCheckOrganizerEmail checks whether an email belongs to a previously verified organizer.
+// Returns only a boolean flag (zero PII) so returning organizers can skip personal vetting.
+func (a *App) HandleCheckOrganizerEmail(w http.ResponseWriter, r *http.Request) {
+	if !a.Limiter.Allow(r) {
+		http.Error(w, `{"error":"rate_limited"}`, http.StatusTooManyRequests)
+		return
+	}
+	var payload struct {
+		Email string `json:"email"`
+	}
+	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+		_ = json.NewDecoder(r.Body).Decode(&payload)
+	} else {
+		payload.Email = r.FormValue("email")
+	}
+	email := strings.ToLower(strings.TrimSpace(payload.Email))
+	verified := false
+	if email != "" && strings.Contains(email, "@") {
+		verified, _ = a.Store.IsVerifiedOrganizerEmail(r.Context(), email)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"known_verified": verified,
+	})
+}
 
 // HandlePostPage renders the Post an Opportunity form, optionally pre-filled from an expired/max-renewed listing.
 func (a *App) HandlePostPage(w http.ResponseWriter, r *http.Request) {
@@ -34,11 +61,34 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	detailKeys := []string{
+		"skill_level", "batch_size", "prerequisites", "tools_needed",
+		"hands_on_split", "equipment", "placement_tieups",
+		"openings", "weekly_hours", "mentorship", "selection_process", "ppo_chance",
+		"work_days", "min_qualification", "interview_mode", "benefits",
+		"event_type", "capacity", "speakers_orgs", "what_to_bring", "rsvp_deadline",
+	}
+	details := make(map[string]string)
+	for _, k := range detailKeys {
+		if v := strings.TrimSpace(r.FormValue("detail_" + k)); v != "" {
+			details[k] = v
+		}
+	}
+	detailsJSON, _ := json.Marshal(details)
+
+	orgEmail := strings.ToLower(strings.TrimSpace(r.FormValue("organizer_email")))
+	orgName := strings.TrimSpace(r.FormValue("organizer_name"))
+	if orgName == "" && orgEmail != "" {
+		if existingOrg, err := a.Store.GetOrganizerByEmail(r.Context(), orgEmail); err == nil && existingOrg.Organization != "" {
+			orgName = existingOrg.Organization
+		}
+	}
+
 	opp := &models.Opportunity{
 		Category:           strings.TrimSpace(r.FormValue("category")),
 		Title:              strings.TrimSpace(r.FormValue("title")),
-		OrganizerName:      strings.TrimSpace(r.FormValue("organizer_name")),
-		OrganizerEmail:     strings.TrimSpace(r.FormValue("organizer_email")),
+		OrganizerName:      orgName,
+		OrganizerEmail:     orgEmail,
 		Mode:               strings.TrimSpace(r.FormValue("mode")),
 		Location:           strings.TrimSpace(r.FormValue("location")),
 		Eligibility:        strings.TrimSpace(r.FormValue("eligibility")),
@@ -49,6 +99,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		CertificateSupport: strings.TrimSpace(r.FormValue("certificate_support")),
 		EventDate:          strings.TrimSpace(r.FormValue("event_date")),
 		EventTime:          strings.TrimSpace(r.FormValue("event_time")),
+		CategoryDetails:    string(detailsJSON),
 		ApplyMode:          strings.TrimSpace(r.FormValue("apply_mode")),
 		ExternalURL:        strings.TrimSpace(r.FormValue("external_url")),
 		DirectContact:      strings.TrimSpace(r.FormValue("direct_contact")),
@@ -80,6 +131,17 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	orgRec := &models.Organizer{
+		Email:        opp.OrganizerEmail,
+		FullName:     strings.TrimSpace(r.FormValue("organizer_contact_name")),
+		RoleTitle:    strings.TrimSpace(r.FormValue("organizer_role")),
+		Phone:        strings.TrimSpace(r.FormValue("organizer_phone")),
+		Organization: opp.OrganizerName,
+		OrgWebsite:   strings.TrimSpace(r.FormValue("organizer_website")),
+		PortalToken:  security.NewToken(24),
+	}
+	_ = a.Store.UpsertOrganizer(r.Context(), orgRec)
+
 	if err := a.Store.CreateOpportunity(r.Context(), opp); err != nil {
 		a.render(w, "post.html", http.StatusBadRequest, map[string]any{
 			"Title":     "Post an Opportunity",
@@ -89,14 +151,48 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	manageURL := fmt.Sprintf("%s/manage/%s", a.Config.BaseURL, opp.ManageToken)
-	_ = a.Mailer.Send(opp.OrganizerEmail, "Your private manage link — "+opp.Title,
-		fmt.Sprintf("Thanks for submitting %q to The Billboard.\n\nOnce approved by a coordinator, it will stay live for 30 days (or until event date).\nManage, renew, or view applicants here:\n%s\n", opp.Title, manageURL))
+	_ = a.Mailer.Send(opp.OrganizerEmail, "Received for review — "+opp.Title,
+		fmt.Sprintf("Thanks for submitting %q to The Billboard.\n\nA coordinator will review your submission shortly. Once approved, we will email your private Organizer Portal link so you can track views, clicks, and applicants.\n", opp.Title))
 
 	a.render(w, "post.html", http.StatusCreated, map[string]any{
 		"Title":       "Listing Submitted",
 		"Submitted":   true,
 		"ManageToken": opp.ManageToken,
+	})
+}
+
+// HandleOrganizerPortal renders the verified organizer's multi-listing dashboard.
+func (a *App) HandleOrganizerPortal(w http.ResponseWriter, r *http.Request) {
+	token := r.PathValue("token")
+	org, opps, err := a.Store.GetOrganizerByPortalToken(r.Context(), token)
+	if errors.Is(err, store.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		http.Error(w, "failed to load organizer portal", http.StatusInternalServerError)
+		return
+	}
+	var totalViews, totalClicks, totalApps, liveCount, pendingCount int
+	for _, o := range opps {
+		totalViews += o.ViewsCount
+		totalClicks += o.ClicksCount
+		totalApps += o.ApplicationsCount
+		if o.Status == models.StatusLive || o.Status == models.StatusGrace {
+			liveCount++
+		} else if o.Status == models.StatusPending || o.Status == models.StatusFlagged {
+			pendingCount++
+		}
+	}
+	a.render(w, "organizer_portal.html", http.StatusOK, map[string]any{
+		"Title":        "Organizer Portal",
+		"Organizer":    org,
+		"Listings":     opps,
+		"TotalViews":   totalViews,
+		"TotalClicks":  totalClicks,
+		"TotalApps":    totalApps,
+		"LiveCount":    liveCount,
+		"PendingCount": pendingCount,
 	})
 }
 

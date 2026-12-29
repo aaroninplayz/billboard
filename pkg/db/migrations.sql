@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS opportunities (
     certificate_support TEXT NOT NULL DEFAULT '',
     event_date TEXT NOT NULL DEFAULT '',
     event_time TEXT NOT NULL DEFAULT '',
+    category_details TEXT NOT NULL DEFAULT '{}',
     apply_mode TEXT NOT NULL CHECK(apply_mode IN ('quick','direct','external')),
     external_url TEXT NOT NULL DEFAULT '',
     direct_contact TEXT NOT NULL DEFAULT '',
@@ -64,4 +65,17 @@ CREATE TABLE IF NOT EXISTS rate_limits (
     key_hash TEXT PRIMARY KEY,
     window_start DATETIME NOT NULL,
     hits INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS organizers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL DEFAULT '',
+    role_title TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    organization TEXT NOT NULL DEFAULT '',
+    org_website TEXT NOT NULL DEFAULT '',
+    portal_token TEXT NOT NULL UNIQUE,
+    verified INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
