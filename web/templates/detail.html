@@ -80,6 +80,14 @@
         <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
           <strong class="font-headline text-title-md">Application received</strong>
           <p class="text-body-sm">{{.OrganizerName}} can now view your details and reach out to you.</p>
+          {{if .PrivateAccessPairs}}
+          <div class="border-t pt-gutter-sm mt-gutter-xs flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm">Unlocked Venue / Session Access</span>
+            {{range .PrivateAccessPairs}}
+            <div class="text-body-sm"><strong>{{.Label}}:</strong> {{.Value}}</div>
+            {{end}}
+          </div>
+          {{end}}
         </div>
         {{else}}
         <form method="POST" action="/opportunities/{{.ID}}/apply" class="flex flex-col gap-gutter-sm">
