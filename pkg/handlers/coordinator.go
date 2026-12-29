@@ -235,8 +235,7 @@ func (a *App) HandleCoordinatorForgotSubmit(w http.ResponseWriter, r *http.Reque
 			exp := time.Now().UTC().Add(1 * time.Hour)
 			if err := a.Store.SetOrganizerSetupToken(r.Context(), org.Email, security.HashToken(rawTok), exp); err == nil {
 				setupURL := fmt.Sprintf("%s/coordinator/setup?token=%s", a.Config.BaseURL, rawTok)
-				_ = a.Mailer.Send(org.Email, "Reset your Coordinator Password — The Billboard",
-					fmt.Sprintf("Use this one-time link (valid for 1 hour) to set or reset your Coordinator Portal password:\n\n%s\n\nIf you did not request this, you can safely ignore this email.\n", setupURL))
+				_ = a.Mailer.SendPasswordReset(org.Email, setupURL)
 			}
 		}
 	}

@@ -422,8 +422,7 @@ func (a *App) HandleAdminApprove(w http.ResponseWriter, r *http.Request) {
 		exp := time.Now().UTC().Add(48 * time.Hour)
 		if err := a.Store.SetOrganizerSetupToken(r.Context(), org.Email, security.HashToken(rawTok), exp); err == nil {
 			setupURL := fmt.Sprintf("%s/coordinator/setup?token=%s", a.Config.BaseURL, rawTok)
-			_ = a.Mailer.Send(opp.OrganizerEmail, "Approved: Set your Coordinator Password — "+opp.Title,
-				fmt.Sprintf("Your listing %q has been approved and is now live on The Billboard!\n\nSet your Coordinator Portal password using this one-time link (valid for 48 hours):\n%s\n\nOnce set, you can sign in anytime at:\n%s\n", opp.Title, setupURL, loginURL))
+			_ = a.Mailer.SendApprovedSetup(opp.OrganizerEmail, opp.Title, setupURL, loginURL)
 			redir := fmt.Sprintf("/admin?msg=%s&setup_link=%s&setup_email=%s",
 				url.QueryEscape("Listing approved and one-time Coordinator password setup link generated"),
 				url.QueryEscape(setupURL),
@@ -433,8 +432,7 @@ func (a *App) HandleAdminApprove(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	_ = a.Mailer.Send(opp.OrganizerEmail, "Approved: Your listing is live — "+opp.Title,
-		fmt.Sprintf("Your listing %q has been approved and is now live on The Billboard!\n\nSign in to your Coordinator Portal to view analytics & applicants:\n%s\n\nDirect listing manage link:\n%s\n", opp.Title, loginURL, manageURL))
+	_ = a.Mailer.SendApprovedLive(opp.OrganizerEmail, opp.Title, loginURL, manageURL)
 
 	http.Redirect(w, r, "/admin?msg=Listing+approved+and+published", http.StatusSeeOther)
 }
@@ -469,8 +467,7 @@ func (a *App) HandleAdminReject(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to reject listing", http.StatusInternalServerError)
 		return
 	}
-	_ = a.Mailer.Send(opp.OrganizerEmail, "Update on your listing — "+opp.Title,
-		fmt.Sprintf("Your submission %q was not approved for The Billboard.\n\nReason: %s\n\nYou can submit an updated listing at %s/post.\n", opp.Title, reason, a.Config.BaseURL))
+	_ = a.Mailer.SendListingRejected(opp.OrganizerEmail, opp.Title, reason, fmt.Sprintf("%s/post", a.Config.BaseURL))
 
 	http.Redirect(w, r, "/admin?msg=Listing+rejected+and+coordinator+notified", http.StatusSeeOther)
 }
@@ -496,8 +493,7 @@ func (a *App) HandleAdminGenerateSetupLink(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	setupURL := fmt.Sprintf("%s/coordinator/setup?token=%s", a.Config.BaseURL, rawTok)
-	_ = a.Mailer.Send(email, "Your Coordinator Portal Setup Link — The Billboard",
-		fmt.Sprintf("Use this one-time link (valid for 48 hours) to set or reset your Coordinator Portal password:\n\n%s\n", setupURL))
+	_ = a.Mailer.SendAdminSetupLink(email, setupURL)
 
 	redir := fmt.Sprintf("/admin?msg=%s&setup_link=%s&setup_email=%s",
 		url.QueryEscape("One-time password setup link generated"),
