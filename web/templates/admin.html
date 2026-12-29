@@ -93,33 +93,75 @@
       <span class="font-mono text-mono-sm text-light-on-surface-variant">SCOPED MODERATION</span>
     </div>
     {{range .CoordDetail.Listings}}
-    <div class="px-gutter-md py-gutter-sm flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-sm">
-      <div class="flex flex-wrap items-center gap-gutter-xs min-w-0">
-        <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
-        <span class="font-mono text-mono-sm text-light-primary" style="text-transform:uppercase;">{{.Status}}</span>
-        <strong class="font-headline text-title-md">{{.Title}}</strong>
-        <span class="text-body-sm text-light-on-surface-variant">· {{.Location}}</span>
+    <div class="px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-xs min-w-0">
+          <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
+          <span class="font-mono text-mono-sm text-light-primary" style="text-transform:uppercase;">{{.Status}}</span>
+          <strong class="font-headline text-title-md">{{.Title}}</strong>
+          <span class="text-body-sm text-light-on-surface-variant">· {{.Location}}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.ViewsCount}} views · {{.ClicksCount}} clicks · {{.DeadlineLabel}}</span>
+          {{if eq .Status "live"}}
+          <a href="/opportunities/{{.ID}}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="padding: 4px 10px; font-size: 12px;">View Public ↗</a>
+          {{end}}
+          {{if or (eq .Status "pending") (eq .Status "flagged") (eq .Status "rejected") (eq .Status "closed") (eq .Status "grace")}}
+          <form method="POST" action="/admin/listings/{{.ID}}/approve">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <button type="submit" class="btn-primary" style="padding: 4px 10px; font-size: 12px;">Approve</button>
+          </form>
+          {{end}}
+          {{if eq .Status "live"}}
+          <form method="POST" action="/admin/listings/{{.ID}}/close">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <button type="submit" class="btn-danger" style="padding: 4px 10px; font-size: 12px;">Unpublish</button>
+          </form>
+          {{else}}
+          <form method="POST" action="/admin/listings/{{.ID}}/delete" onsubmit="return confirm('Permanently delete this listing?');">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <button type="submit" class="btn-danger" style="padding: 4px 10px; font-size: 12px;">Delete</button>
+          </form>
+          {{end}}
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
-        <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.ViewsCount}} views · {{.ClicksCount}} clicks · {{.DeadlineLabel}}</span>
-        {{if or (eq .Status "pending") (eq .Status "flagged") (eq .Status "rejected") (eq .Status "closed") (eq .Status "grace")}}
-        <form method="POST" action="/admin/listings/{{.ID}}/approve">
-          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-primary" style="padding: 4px 10px; font-size: 12px;">Approve</button>
-        </form>
-        {{end}}
-        {{if eq .Status "live"}}
-        <form method="POST" action="/admin/listings/{{.ID}}/close">
-          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-danger" style="padding: 4px 10px; font-size: 12px;">Unpublish</button>
-        </form>
-        {{else}}
-        <form method="POST" action="/admin/listings/{{.ID}}/delete" onsubmit="return confirm('Permanently delete this listing?');">
-          <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-danger" style="padding: 4px 10px; font-size: 12px;">Delete</button>
-        </form>
-        {{end}}
-      </div>
+
+      <details class="border rounded-sm p-gutter-sm bg-light-surface-container-low">
+        <summary class="font-label text-label-sm text-light-primary cursor-pointer">Open &amp; Inspect Full Listing, Links &amp; Questions →</summary>
+        <div class="pt-gutter-sm mt-gutter-sm border-t flex flex-col gap-gutter-sm text-body-sm">
+          <p class="text-body-sm text-light-on-surface" style="white-space: pre-line;">{{.Description}}</p>
+          <div><strong>Mode:</strong> {{.ModeLabel}} · <strong>Pay:</strong> {{if .PayDisplay}}{{.PayDisplay}}{{else}}{{.PayType}}{{end}} · <strong>Eligibility:</strong> {{.Eligibility}} · <strong>Apply:</strong> {{.ApplyMode}}</div>
+          {{if .DurationOrShift}}<div><strong>Schedule:</strong> {{.DurationOrShift}}</div>{{end}}
+          {{if .CertificateSupport}}<div><strong>Certificate:</strong> {{.CertificateSupport}}</div>{{end}}
+          {{if .DirectContact}}<div><strong>Direct Contact / WhatsApp:</strong> {{.DirectContact}}</div>{{end}}
+          {{if .ExternalURL}}<div><strong>External URL:</strong> {{.ExternalURL}}</div>{{end}}
+          {{if .DetailPairs}}
+          <div class="flex flex-wrap gap-gutter-xs">
+            {{range .DetailPairs}}
+            <span class="font-mono text-mono-sm bg-light-surface-container-lowest border rounded-sm px-gutter-sm py-gutter-xs">{{.Label}}: {{.Value}}</span>
+            {{end}}
+          </div>
+          {{end}}
+          {{if .PrivateAccessPairs}}
+          <div class="border-t pt-gutter-xs flex flex-col gap-gutter-xs">
+            <strong class="text-light-primary">Gated Venue / Meeting Details (Admin Audit):</strong>
+            {{range .PrivateAccessPairs}}
+            <div><strong>{{.Label}}:</strong> {{.Value}}</div>
+            {{end}}
+          </div>
+          {{end}}
+          {{if .CustomQuestions}}
+          <div class="border-t pt-gutter-xs flex flex-col gap-gutter-xs">
+            <strong class="text-light-primary">Custom Application Questions ({{len .CustomQuestions}}):</strong>
+            <ul class="list-disc pl-gutter-md flex flex-col gap-gutter-xs">
+              {{range .CustomQuestions}}
+              <li><strong>{{.Label}}</strong> <span class="font-mono text-mono-sm">({{.Type}}{{if .Multi}}, multi-select{{end}}{{if .Required}}, required{{end}})</span>{{if .Options}} — Options: {{range $i, $o := .Options}}{{if $i}}, {{end}}{{$o}}{{end}}{{end}}</li>
+              {{end}}
+            </ul>
+          </div>
+          {{end}}
+        </div>
+      </details>
     </div>
     {{else}}
     <div class="p-gutter-lg text-body-sm text-light-on-surface-variant">This coordinator has no listings yet.</div>
