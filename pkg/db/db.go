@@ -84,7 +84,8 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		errPwd := conn.QueryRow(`SELECT password_hash FROM organizers LIMIT 1`).Scan(&probeStr)
 		errSL := conn.QueryRow(`SELECT category FROM search_logs LIMIT 1`).Scan(&probeStr)
 		errRes := conn.QueryRow(`SELECT 1 FROM opportunities WHERE manage_token = 'res-evt-002' LIMIT 1`).Scan(&probe)
-		if errOpp == nil && errRL == nil && errOrg == nil && errCol == nil && errPwd == nil && errSL == nil && errRes == nil {
+		errB2 := conn.QueryRow(`SELECT 1 FROM opportunities WHERE manage_token = 'batch2-evt-008' LIMIT 1`).Scan(&probe)
+		if errOpp == nil && errRL == nil && errOrg == nil && errCol == nil && errPwd == nil && errSL == nil && errRes == nil && errB2 == nil {
 			return conn, nil
 		}
 		if _, err := conn.Exec(migrationsPGSQL); err != nil {
