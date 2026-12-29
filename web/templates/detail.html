@@ -115,6 +115,46 @@
             <label for="app-note" class="font-label text-label-sm">Short Note (optional)</label>
             <textarea id="app-note" name="note" rows="3" placeholder="Briefly share your interest or relevant skill..."></textarea>
           </div>
+          {{if .CustomQuestions}}
+          <input type="hidden" id="quick-custom-answers" name="custom_answers" value="">
+          <div class="border-t pt-gutter-sm flex flex-col gap-gutter-sm" id="quick-custom-box">
+            <span class="font-label text-label-sm text-light-primary">Organizer Questions</span>
+            {{range $idx, $q := .CustomQuestions}}
+            <div class="flex flex-col gap-gutter-xs">
+              <label class="font-label text-label-sm" for="qc-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
+              {{if eq $q.Type "long"}}
+              <textarea id="qc-{{$idx}}" rows="2" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
+              {{else if eq $q.Type "choice"}}
+              <select id="qc-{{$idx}}" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+                <option value="">Select an option...</option>
+                {{range $q.Options}}
+                <option value="{{.}}">{{.}}</option>
+                {{end}}
+              </select>
+              {{else}}
+              <input id="qc-{{$idx}}" type="text" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+              {{end}}
+            </div>
+            {{end}}
+          </div>
+          <script>
+          (function(){
+            var box = document.getElementById('quick-custom-box');
+            var hidden = document.getElementById('quick-custom-answers');
+            if (!box || !hidden) return;
+            var form = box.closest('form');
+            if (!form) return;
+            form.addEventListener('submit', function(){
+              var lines = [];
+              box.querySelectorAll('.custom-q-input').forEach(function(el){
+                var v = (el.value || '').trim();
+                if (v) lines.push(el.getAttribute('data-label') + ': ' + v);
+              });
+              hidden.value = lines.join('\n');
+            });
+          })();
+          </script>
+          {{end}}
           <button type="submit" class="btn-primary w-full">Submit Quick Application</button>
           <a href="/opportunities/{{.ID}}/apply" class="text-center text-label-sm text-light-primary underline">Open full-page Quick Apply form</a>
         </form>
@@ -124,7 +164,47 @@
           <span class="font-label text-label-sm text-light-on-surface-variant">Direct Verified Contact</span>
           <p class="text-body-md text-light-on-surface" style="white-space: pre-line;">{{.DirectContact}}</p>
         </div>
-        {{if .WhatsAppURL}}
+        {{if and .CustomQuestions .WhatsAppDigits}}
+        <form id="wa-custom-form" class="flex flex-col gap-gutter-sm border-t pt-gutter-sm" data-wa="{{.WhatsAppDigits}}" data-title="{{.Title}}">
+          <span class="font-label text-label-sm text-light-primary">Answer &amp; Send on WhatsApp</span>
+          {{range $idx, $q := .CustomQuestions}}
+          <div class="flex flex-col gap-gutter-xs">
+            <label class="font-label text-label-sm" for="waq-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
+            {{if eq $q.Type "long"}}
+            <textarea id="waq-{{$idx}}" rows="2" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
+            {{else if eq $q.Type "choice"}}
+            <select id="waq-{{$idx}}" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+              <option value="">Select an option...</option>
+              {{range $q.Options}}
+              <option value="{{.}}">{{.}}</option>
+              {{end}}
+            </select>
+            {{else}}
+            <input id="waq-{{$idx}}" type="text" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+            {{end}}
+          </div>
+          {{end}}
+          <button type="submit" class="btn-primary w-full">Send via WhatsApp ↗</button>
+        </form>
+        <script>
+        (function(){
+          var f = document.getElementById('wa-custom-form');
+          if (!f) return;
+          f.addEventListener('submit', function(e){
+            e.preventDefault();
+            var digits = f.getAttribute('data-wa');
+            var title = f.getAttribute('data-title');
+            var lines = ['Hi, I am applying for "' + title + '" on The Billboard:', ''];
+            f.querySelectorAll('.wa-q-input').forEach(function(el){
+              var v = (el.value || '').trim();
+              if (v) lines.push('*' + el.getAttribute('data-label') + ':* ' + v);
+            });
+            var url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(lines.join('\n'));
+            window.open(url, '_blank', 'noopener,noreferrer');
+          });
+        })();
+        </script>
+        {{else if .WhatsAppURL}}
         <a href="{{.WhatsAppURL}}" target="_blank" rel="noopener noreferrer" class="btn-primary w-full">Message on WhatsApp ↗</a>
         {{end}}
         {{if .PhoneHref}}

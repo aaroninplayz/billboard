@@ -23,11 +23,7 @@
     border-radius: 999px;
     transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .composer-steps-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .composer-steps-nav { display: flex; flex-wrap: wrap; gap: 6px; }
   .composer-step-pill {
     display: inline-flex;
     align-items: center;
@@ -45,16 +41,8 @@
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
   .composer-step-pill:hover { border-color: var(--primary); color: var(--ink); }
-  .composer-step-pill.is-active {
-    background: var(--primary);
-    color: var(--on-primary);
-    border-color: var(--primary);
-  }
-  .composer-step-pill.is-done {
-    background: var(--secondary-container);
-    color: var(--ink);
-    border-color: var(--outline-variant);
-  }
+  .composer-step-pill.is-active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .composer-step-pill.is-done { background: var(--secondary-container); color: var(--ink); border-color: var(--outline-variant); }
   .composer-stage {
     background: var(--surface-lowest);
     border: 1px solid var(--outline-variant);
@@ -65,9 +53,7 @@
     flex-direction: column;
     gap: 22px;
   }
-  @media (max-width: 640px) {
-    .composer-stage { padding: 20px 16px; }
-  }
+  @media (max-width: 640px) { .composer-stage { padding: 20px 16px; } }
   .composer-panel {
     display: none;
     flex-direction: column;
@@ -94,25 +80,10 @@
     color: var(--ink);
     margin: 4px 0 0;
   }
-  .composer-sub {
-    font-size: 15px;
-    color: var(--ink-muted);
-    margin: 4px 0 0;
-    line-height: 1.45;
-  }
-  .choice-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 10px;
-  }
-  .choice-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-  @media (max-width: 640px) {
-    .choice-grid-3 { grid-template-columns: 1fr; }
-  }
+  .composer-sub { font-size: 15px; color: var(--ink-muted); margin: 4px 0 0; line-height: 1.45; }
+  .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .choice-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 640px) { .choice-grid-3 { grid-template-columns: 1fr; } }
   .choice-card {
     text-align: left;
     padding: 14px 16px;
@@ -197,22 +168,118 @@
   }
   .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .suggest-chip {
-    padding: 6px 12px;
-    min-height: 34px;
+    padding: 7px 14px;
+    min-height: 36px;
     border-radius: 999px;
-    border: 1px solid var(--outline-variant);
+    border: 1.5px solid var(--outline-variant);
     background: var(--surface-low);
     color: var(--ink-muted);
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
   }
-  .suggest-chip:hover, .suggest-chip.is-picked {
-    border-color: var(--primary);
-    background: var(--secondary-container);
-    color: var(--ink);
+  .suggest-chip:hover { border-color: #1B4332; color: var(--ink); }
+  .suggest-chip.is-picked {
+    background: #1B4332;
+    color: #FFFFFF;
+    border-color: #1B4332;
   }
+  .day-dots-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .day-dot {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1.5px solid var(--outline-variant);
+    background: var(--surface-low);
+    color: var(--ink-muted);
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease, transform 100ms ease;
+  }
+  .day-dot:hover { border-color: #1B4332; transform: translateY(-1px); }
+  .day-dot.is-picked { background: #1B4332; color: #FFFFFF; border-color: #1B4332; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--outline-variant);
+    background: var(--surface-low);
+    cursor: pointer;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--outline-variant);
+    flex-shrink: 0;
+    transition: background-color 160ms ease;
+  }
+  .toggle-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    transition: transform 160ms ease;
+  }
+  .toggle-row.is-on .toggle-switch { background: #1B4332; }
+  .toggle-row.is-on .toggle-switch::after { transform: translateX(20px); }
+
+  .level-slider-box {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--outline-variant);
+    background: var(--surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .level-slider {
+    width: 100%;
+    accent-color: #1B4332;
+    cursor: pointer;
+  }
+  .level-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+
+  .fb-builder {
+    border: 1.5px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 16px;
+    background: var(--surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fb-q-card {
+    border: 1px solid var(--outline-variant);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--surface-lowest);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
   .composer-footer {
     display: flex;
     align-items: center;
@@ -302,10 +369,14 @@
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
 
-    <input type="hidden" id="post-cat" name="category" value="{{if .Prefill.Category}}{{.Prefill.Category}}{{else}}internships{{end}}">
+    <input type="hidden" id="post-cat" name="category" value="{{if .Prefill.Category}}{{.Prefill.Category}}{{else}}skill-development{{end}}">
     <input type="hidden" id="post-mode" name="mode" value="{{if .Prefill.Mode}}{{.Prefill.Mode}}{{else}}in-person{{end}}">
-    <input type="hidden" id="post-paytype" name="pay_type" value="{{if .Prefill.PayType}}{{.Prefill.PayType}}{{else}}stipend{{end}}">
+    <input type="hidden" id="post-paytype" name="pay_type" value="{{if .Prefill.PayType}}{{.Prefill.PayType}}{{else}}free{{end}}">
     <input type="hidden" id="post-applymode" name="apply_mode" value="{{if .Prefill.ApplyMode}}{{.Prefill.ApplyMode}}{{else}}quick{{end}}">
+    <input type="hidden" id="post-elig" name="eligibility" value="{{.Prefill.Eligibility}}">
+    <input type="hidden" id="post-dur" name="duration_or_shift" value="{{.Prefill.DurationOrShift}}">
+    <input type="hidden" id="post-cert" name="certificate_support" value="{{if .Prefill.CertificateSupport}}{{.Prefill.CertificateSupport}}{{else}}Completion Certificate Included{{end}}">
+    <input type="hidden" id="detail-custom-form" name="detail_custom_form" value="[]">
 
     <div id="composer-step-err" class="composer-inline-err" hidden></div>
 
@@ -397,38 +468,39 @@
     <section class="composer-panel" data-step="3">
       <div>
         <span class="composer-kicker">Step 03 · The Pitch</span>
-        <h2 class="composer-question" id="q-title">What role will the intern step into?</h2>
+        <h2 class="composer-question" id="q-title">What skill will they walk away with?</h2>
         <p class="composer-sub" id="sub-title">Write it like a real headline — clear, specific, and jargon-free.</p>
       </div>
 
       <div>
-        <input id="post-title" name="title" type="text" required class="editorial-input-title" value="{{.Prefill.Title}}" placeholder="e.g. Community Media Intern">
+        <input id="post-title" name="title" type="text" required class="editorial-input-title" value="{{.Prefill.Title}}" placeholder="e.g. Python & Data Literacy Cohort">
       </div>
 
       <div>
-        <label for="post-org" class="prompt-label" id="lbl-org">Hosted by which team or organization?</label>
-        <input id="post-org" name="organizer_name" type="text" required class="editorial-input-line" value="{{.Prefill.OrganizerName}}" placeholder="e.g. Metro Youth Health NGO">
+        <label for="post-org" class="prompt-label" id="lbl-org">Who's teaching or hosting?</label>
+        <input id="post-org" name="organizer_name" type="text" required class="editorial-input-line" value="{{.Prefill.OrganizerName}}" placeholder="e.g. Civic Tech Collective">
       </div>
 
       <div>
-        <label for="post-desc" class="prompt-label" id="lbl-desc">Paint the picture — what will they actually do or learn?</label>
-        <textarea id="post-desc" name="description" required class="editorial-textarea" placeholder="Outline day-to-day work, key takeaways, or what makes this worth their time...">{{.Prefill.Description}}</textarea>
+        <label for="post-desc" class="prompt-label" id="lbl-desc">What will a typical session look like?</label>
+        <textarea id="post-desc" name="description" required class="editorial-textarea" placeholder="Topics covered, hands-on projects, and what learners should expect...">{{.Prefill.Description}}</textarea>
       </div>
 
       <div class="composer-footer">
         <button type="button" class="composer-btn-ghost" data-prev="2">← Back</button>
-        <button type="button" class="btn-primary" data-next="4">Next: Deep-Dive Questions →</button>
+        <button type="button" class="btn-primary" data-next="4">Next: Deep Dive →</button>
       </div>
     </section>
 
     <!-- STEP 4: CATEGORY-ADAPTIVE DEEP DIVE -->
     <section class="composer-panel" data-step="4">
       <div>
-        <span class="composer-kicker" id="kicker-4">Step 04 · Category Deep Dive</span>
-        <h2 class="composer-question" id="q-deep">Tell us the specifics for this listing</h2>
-        <p class="composer-sub">Tap chips to fill quickly, or type your own answers.</p>
+        <span class="composer-kicker" id="kicker-4">Step 04 · Deep Dive</span>
+        <h2 class="composer-question" id="q-deep">Venue, schedule &amp; specifics</h2>
+        <p class="composer-sub">Press Enter inside any tag box to add a custom tag — it never submits early.</p>
       </div>
 
+      <!-- Attendance Mode -->
       <div>
         <span class="prompt-label">How do people attend?</span>
         <div class="choice-grid-3" id="mode-cards">
@@ -438,43 +510,168 @@
           </button>
           <button type="button" class="choice-card" data-mode="online">
             <span class="choice-card-title">Online</span>
-            <span class="choice-card-desc">Remote / live video</span>
+            <span class="choice-card-desc">Zoom, Meet, Teams, etc.</span>
           </button>
           <button type="button" class="choice-card" data-mode="hybrid">
             <span class="choice-card-title">Hybrid</span>
-            <span class="choice-card-desc">Mix of online &amp; local</span>
+            <span class="choice-card-desc">Both physical venue &amp; online</span>
           </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div>
-          <label for="post-loc" class="prompt-label">Neighborhood, campus, or city</label>
-          <input id="post-loc" name="location" type="text" required class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+      <!-- In-Person Venue Block -->
+      <div id="inperson-block" class="flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div>
+            <label for="post-loc" class="prompt-label">Neighborhood, campus, or city</label>
+            <input id="post-loc" name="location" type="text" class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+          </div>
+          <div>
+            <label for="detail-maps" class="prompt-label">Google Maps link</label>
+            <input id="detail-maps" name="detail_maps_url" type="url" class="editorial-input-line" placeholder="https://maps.google.com/...">
+          </div>
         </div>
         <div>
-          <label for="post-elig" class="prompt-label">Who should apply?</label>
-          <input id="post-elig" name="eligibility" type="text" required class="editorial-input-line" value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
-          <div class="chip-row" id="elig-chips"></div>
-        </div>
-      </div>
-
-      <!-- Non-Event Base Fields -->
-      <div id="non-event-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-        <div>
-          <label for="post-dur" class="prompt-label" id="lbl-dur">Duration or schedule</label>
-          <input id="post-dur" name="duration_or_shift" type="text" class="editorial-input-line" value="{{.Prefill.DurationOrShift}}" placeholder="e.g. 6 weeks · Evenings">
-          <div class="chip-row" id="dur-chips"></div>
-        </div>
-        <div>
-          <label for="post-cert" class="prompt-label" id="lbl-cert">What credential or support do they get?</label>
-          <input id="post-cert" name="certificate_support" type="text" class="editorial-input-line" value="{{.Prefill.CertificateSupport}}" placeholder="e.g. Completion Certificate">
-          <div class="chip-row" id="cert-chips"></div>
+          <label for="detail-addr" class="prompt-label">Detailed exact address (building, floor, landmark)</label>
+          <input id="detail-addr" name="detail_exact_address" type="text" class="editorial-input-line" placeholder="e.g. 2nd Floor, Community Innovation Hub, 100 Feet Rd">
         </div>
       </div>
 
-      <!-- Event Base Fields -->
-      <div id="event-fields" hidden class="flex flex-col gap-gutter-md">
+      <!-- Online Platform Block -->
+      <div id="online-block" hidden class="flex flex-col gap-gutter-md">
+        <div>
+          <span class="prompt-label">Which platform are you using?</span>
+          <input type="hidden" id="detail-platform" name="detail_online_platform" value="Zoom">
+          <div class="chip-row" id="platform-chips">
+            <button type="button" class="suggest-chip is-picked" data-plat="Zoom">Zoom</button>
+            <button type="button" class="suggest-chip" data-plat="Google Meet">Google Meet</button>
+            <button type="button" class="suggest-chip" data-plat="Microsoft Teams">Microsoft Teams</button>
+            <button type="button" class="suggest-chip" data-plat="Discord">Discord</button>
+            <button type="button" class="suggest-chip" data-plat="Other">Other</button>
+          </div>
+          <div id="platform-other-wrap" hidden class="mt-gutter-sm">
+            <input id="platform-other-input" type="text" class="editorial-input-line" placeholder="Type platform name (e.g. Jitsi, Webex)">
+          </div>
+        </div>
+        <div>
+          <label for="detail-meetlink" class="prompt-label">Session / meeting link</label>
+          <input id="detail-meetlink" name="detail_meeting_link" type="url" class="editorial-input-line" placeholder="https://zoom.us/j/... or https://meet.google.com/...">
+        </div>
+        <input type="hidden" id="detail-regonly" name="detail_link_registered_only" value="yes">
+        <div id="regonly-toggle" class="toggle-row is-on" role="switch" aria-checked="true" tabindex="0">
+          <div>
+            <div class="font-bold text-body-sm">Only registered learners get the link</div>
+            <div class="text-body-sm text-light-on-surface-variant">We keep the URL hidden publicly and share it only after registration.</div>
+          </div>
+          <div class="toggle-switch" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Who Should Apply (Multi-tag Builder with Inverted Green Selected State) -->
+      <div>
+        <label for="elig-custom-inp" class="prompt-label">Who should apply? (select tags or type &amp; press Enter)</label>
+        <input id="elig-custom-inp" type="text" class="editorial-input-line" placeholder="Type a custom audience &amp; press Enter (e.g. B.Com 2nd Year)">
+        <div class="chip-row" id="elig-tag-bank"></div>
+      </div>
+
+      <!-- SKILLS-SPECIFIC SCHEDULE & DEEP DIVE -->
+      <div id="skills-deep-block" class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div>
+            <label for="skills-weeks" class="prompt-label">Number of weeks</label>
+            <input id="skills-weeks" name="detail_weeks" type="number" min="1" max="104" class="editorial-input-line" placeholder="e.g. 6">
+          </div>
+          <div>
+            <label for="skills-start" class="prompt-label">Start date</label>
+            <input id="skills-start" name="detail_start_date" type="date" class="editorial-input-line">
+          </div>
+          <div>
+            <label for="skills-end" class="prompt-label">End date</label>
+            <input id="skills-end" name="detail_end_date" type="date" class="editorial-input-line">
+          </div>
+        </div>
+
+        <div>
+          <span class="prompt-label">Class days each week</span>
+          <input type="hidden" id="skills-days-val" name="detail_days_of_week" value="">
+          <div class="day-dots-row" id="skills-day-dots">
+            <button type="button" class="day-dot" data-day="Mon" title="Monday">M</button>
+            <button type="button" class="day-dot" data-day="Tue" title="Tuesday">T</button>
+            <button type="button" class="day-dot" data-day="Wed" title="Wednesday">W</button>
+            <button type="button" class="day-dot" data-day="Thu" title="Thursday">T</button>
+            <button type="button" class="day-dot" data-day="Fri" title="Friday">F</button>
+            <button type="button" class="day-dot" data-day="Sat" title="Saturday">S</button>
+            <button type="button" class="day-dot" data-day="Sun" title="Sunday">S</button>
+          </div>
+        </div>
+
+        <!-- Certificate Yes/No Toggle -->
+        <div id="skills-cert-toggle" class="toggle-row is-on" role="switch" aria-checked="true" tabindex="0">
+          <div>
+            <div class="font-bold text-body-sm">Certificate awarded on completion?</div>
+            <div class="text-body-sm text-light-on-surface-variant" id="skills-cert-desc">Yes — Completion Certificate Included</div>
+          </div>
+          <div class="toggle-switch" aria-hidden="true"></div>
+        </div>
+
+        <!-- 5-Tier Skill Level Slider -->
+        <div class="level-slider-box">
+          <div class="flex items-center justify-between gap-2">
+            <span class="prompt-label" style="margin:0;">Skill Level</span>
+            <strong class="font-headline text-title-md" id="skill-level-label" style="color: var(--primary);">Foundational (2 / 5)</strong>
+          </div>
+          <input type="hidden" id="skill-level-val" name="detail_skill_level" value="Foundational">
+          <input id="skill-level-range" type="range" min="1" max="5" step="1" value="2" class="level-slider">
+          <div class="level-ticks">
+            <span>Absolute Beginner</span>
+            <span>Foundational</span>
+            <span>Intermediate</span>
+            <span>Advanced</span>
+            <span>Specialist</span>
+          </div>
+        </div>
+
+        <!-- Batch Size (Number) -->
+        <div>
+          <label for="skills-batch" class="prompt-label">Cohort / batch size (max learners)</label>
+          <input id="skills-batch" name="detail_batch_size" type="number" min="1" max="5000" class="editorial-input-line" placeholder="e.g. 25">
+        </div>
+
+        <!-- Prerequisites Tag-Builder -->
+        <div>
+          <label for="prereq-custom-inp" class="prompt-label">Prerequisites (select or type &amp; press Enter)</label>
+          <input type="hidden" id="prereq-val" name="detail_prerequisites" value="">
+          <input id="prereq-custom-inp" type="text" class="editorial-input-line" placeholder="Type prerequisite &amp; press Enter (e.g. Basic Spreadsheet)">
+          <div class="chip-row" id="prereq-tag-bank"></div>
+        </div>
+
+        <!-- Tools / Laptop Tag-Builder -->
+        <div>
+          <label for="tools-custom-inp" class="prompt-label">Laptop or tools needed (select or type &amp; press Enter)</label>
+          <input type="hidden" id="tools-val" name="detail_tools_needed" value="">
+          <input id="tools-custom-inp" type="text" class="editorial-input-line" placeholder="Type tool &amp; press Enter (e.g. Figma Free Account)">
+          <div class="chip-row" id="tools-tag-bank"></div>
+        </div>
+      </div>
+
+      <!-- Generic Non-Event Block (for Vocational / Internships / Jobs) -->
+      <div id="generic-nonevent-block" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div>
+            <label for="gen-dur" class="prompt-label" id="lbl-dur">Duration or schedule</label>
+            <input id="gen-dur" type="text" class="editorial-input-line" placeholder="e.g. 3 months · 20 hrs/wk">
+            <div class="chip-row" id="dur-chips"></div>
+          </div>
+          <div>
+            <label for="gen-cert" class="prompt-label" id="lbl-cert">Certificate / support</label>
+            <input id="gen-cert" type="text" class="editorial-input-line" placeholder="e.g. Certificate + LOR">
+            <div class="chip-row" id="cert-chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Event Block -->
+      <div id="event-fields" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div>
             <label for="post-evdate" class="prompt-label">Event date</label>
@@ -488,7 +685,7 @@
         <div class="chip-row" id="evtime-chips"></div>
       </div>
 
-      <!-- Dynamic Category-Specific Extra Questions -->
+      <!-- Dynamic Category-Specific Extra Questions (for non-Skills categories) -->
       <div id="dynamic-extra-questions" class="flex flex-col gap-gutter-md pt-gutter-sm border-t"></div>
 
       <div class="composer-footer">
@@ -497,56 +694,56 @@
       </div>
     </section>
 
-    <!-- STEP 5: TERMS, REACH & LAUNCH -->
+    <!-- STEP 5: TERMS, REACH & CUSTOM FORM BUILDER -->
     <section class="composer-panel" data-step="5">
       <div>
         <span class="composer-kicker">Step 05 · Terms &amp; Publish</span>
-        <h2 class="composer-question">Compensation, reach &amp; live preview</h2>
-        <p class="composer-sub">Be upfront about pay or fees — clear details get 2× more quality applicants.</p>
+        <h2 class="composer-question">Fee, application form &amp; preview</h2>
+        <p class="composer-sub">Choose how students apply and optionally build custom questions.</p>
       </div>
 
       <div class="choice-grid-3" id="pay-cards">
         <button type="button" class="choice-card" data-pay="free">
-          <span class="choice-card-title" id="pay-lbl-free">Free</span>
-          <span class="choice-card-desc" id="pay-desc-free">Zero fee / open access</span>
+          <span class="choice-card-title" id="pay-lbl-free">Free to Attend</span>
+          <span class="choice-card-desc" id="pay-desc-free">Zero fee for learners</span>
         </button>
-        <button type="button" class="choice-card" data-pay="stipend">
+        <button type="button" class="choice-card" id="pay-card-stipend" data-pay="stipend">
           <span class="choice-card-title" id="pay-lbl-stipend">Stipend</span>
           <span class="choice-card-desc" id="pay-desc-stipend">Monthly or cohort stipend</span>
         </button>
         <button type="button" class="choice-card" data-pay="paid">
-          <span class="choice-card-title" id="pay-lbl-paid">Paid / Salary</span>
-          <span class="choice-card-desc" id="pay-desc-paid">Regular wage or paid fee</span>
+          <span class="choice-card-title" id="pay-lbl-paid">Paid Course</span>
+          <span class="choice-card-desc" id="pay-desc-paid">Course or material fee</span>
         </button>
       </div>
 
-      <div>
-        <label for="post-paydisp" class="prompt-label">How should pay/fee appear on the card?</label>
-        <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. ₹8,000/mo or Free">
+      <div id="pay-display-wrap">
+        <label for="post-paydisp" class="prompt-label" id="lbl-paydisp">Course fee / pay display</label>
+        <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. Free or ₹500 Fee">
         <div class="chip-row" id="pay-chips"></div>
       </div>
 
       <div>
-        <span class="prompt-label">How should applicants reach you?</span>
+        <span class="prompt-label">How should students apply?</span>
         <div class="choice-grid-3" id="apply-cards">
           <button type="button" class="choice-card" data-apply="quick">
             <span class="choice-card-title">Quick Apply</span>
-            <span class="choice-card-desc">Built-in 1-minute form in your Organizer Portal</span>
+            <span class="choice-card-desc">Built-in form saved to your Organizer Portal</span>
           </button>
           <button type="button" class="choice-card" data-apply="direct">
-            <span class="choice-card-title">Direct Contact</span>
-            <span class="choice-card-desc">WhatsApp, phone, or walk-in hours</span>
+            <span class="choice-card-title">Direct WhatsApp</span>
+            <span class="choice-card-desc">Student answers questions &amp; sends via WhatsApp</span>
           </button>
           <button type="button" class="choice-card" data-apply="external">
             <span class="choice-card-title">External Link</span>
-            <span class="choice-card-desc">Your own website or Google Form</span>
+            <span class="choice-card-desc">Redirect straight to your own form or site</span>
           </button>
         </div>
       </div>
 
       <div id="reach-direct" hidden>
-        <label for="post-direct" class="prompt-label">WhatsApp number, phone, or walk-in details</label>
-        <input id="post-direct" name="direct_contact" type="text" class="editorial-input-line" value="{{.Prefill.DirectContact}}" placeholder="e.g. WhatsApp +91 98450 11223 or Walk-in 10am–4pm">
+        <label for="post-direct" class="prompt-label">Your WhatsApp number (student answers will be formatted &amp; sent here)</label>
+        <input id="post-direct" name="direct_contact" type="text" class="editorial-input-line" value="{{.Prefill.DirectContact}}" placeholder="e.g. WhatsApp +91 98450 11223">
       </div>
 
       <div id="reach-external" hidden>
@@ -554,10 +751,22 @@
         <input id="post-exturl" name="external_url" type="url" class="editorial-input-line" value="{{.Prefill.ExternalURL}}" placeholder="https://...">
       </div>
 
+      <!-- Google-Form-Style Custom Question Builder (for Quick Apply & Direct WhatsApp) -->
+      <div id="custom-form-builder" class="fb-builder">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <strong class="font-headline text-title-md">Custom Application Questions</strong>
+            <p class="text-body-sm text-light-on-surface-variant" id="fb-subtitle">Students answer these before submitting (or sending to WhatsApp).</p>
+          </div>
+          <button type="button" id="fb-add-q" class="composer-btn-ghost">+ Add Question</button>
+        </div>
+        <div id="fb-questions-list" class="flex flex-col gap-gutter-sm"></div>
+      </div>
+
       <div class="preview-card" aria-live="polite">
         <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">INTERNSHIPS</span>
-          <span class="font-mono text-mono-sm text-light-on-surface-variant" id="prev-meta">In-Person · Stipend</span>
+          <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">SKILLS</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant" id="prev-meta">In-Person · Free</span>
         </div>
         <h3 class="font-headline text-title-lg text-light-on-surface" id="prev-title">Untitled Opportunity</h3>
         <p class="text-body-sm text-light-on-surface-variant" id="prev-org-loc">Organizer · Location</p>
@@ -578,13 +787,22 @@
   var form = document.getElementById('post-composer-form');
   if (!form) return;
 
+  // Guardrail: never submit the entire form when user presses Enter inside an input
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && e.target.type !== 'submit') {
+      e.preventDefault();
+    }
+  });
+
+  var SKILL_TIERS = [
+    'Absolute Beginner',
+    'Foundational',
+    'Intermediate',
+    'Advanced',
+    'Specialist'
+  ];
+
   var EXTRA_QUESTIONS = {
-    'skill-development': [
-      { key: 'skill_level', label: 'Skill level', ph: 'e.g. Beginner-friendly', chips: ['Beginner-friendly', 'Intermediate', 'All Levels'] },
-      { key: 'batch_size', label: 'Cohort / batch size', ph: 'e.g. 25 learners max', chips: ['15–20 Seats', '30 Max', 'Open Cohort'] },
-      { key: 'prerequisites', label: 'Prerequisites (if any)', ph: 'e.g. None, just curiosity', chips: ['None', 'Basic English', '10th Pass+'] },
-      { key: 'tools_needed', label: 'Laptop / tools required?', ph: 'e.g. Bring smartphone or laptop', chips: ['No Laptop Needed', 'Bring Laptop', 'Lab Systems Provided'] }
-    ],
     'vocational-training': [
       { key: 'hands_on_split', label: 'Practical vs classroom split', ph: 'e.g. 80% Hands-on / 20% Theory', chips: ['80% Practical / 20% Theory', '70% Lab / 30% Class', '100% Workshop'] },
       { key: 'equipment', label: 'Tools & safety gear provided?', ph: 'e.g. Toolkit & PPE provided', chips: ['Tools & Kit Provided', 'Lab Access Included', 'Bring Own Basic Kit'] },
@@ -624,15 +842,9 @@
       phOrg: 'e.g. Civic Tech Collective',
       lblDesc: 'What will a typical session look like?',
       phDesc: 'Topics covered, hands-on projects, and what beginners should expect...',
-      lblDur: 'Cohort length & schedule',
-      phDur: 'e.g. 6 weeks · Sat & Sun mornings',
-      lblCert: 'Outcome or certificate',
-      phCert: 'e.g. Portfolio Project + Certificate',
-      eligChips: ['College Students', 'Beginners Welcome', 'Youth 18–25', 'Open to All'],
-      durChips: ['4 Weeks · Weekends', '6 Weeks · Evenings', '2-Day Bootcamp'],
-      certChips: ['Completion Certificate', 'Portfolio Project', 'Mentor Feedback'],
-      payLabels: ['Free to Attend', 'Stipend / Grant', 'Paid Course'],
-      payDescs: ['Zero fee for learners', 'Includes learner stipend', 'Tuition or material fee'],
+      eligChips: ['College Students', 'Final Year', 'Beginners Welcome', 'Youth 18–25', 'Open to All'],
+      payLabels: ['Free to Attend', '', 'Paid Course'],
+      payDescs: ['Zero fee for learners', '', 'Course or material fee'],
       payChips: ['Free', '₹500 Fee', '₹1,500 Fee', 'Free + Kit Included']
     },
     'vocational-training': {
@@ -730,6 +942,268 @@
     errBox.hidden = false;
   }
 
+  // Reusable Multi-Tag Builder (inverted Forest Green #1B4332 when selected; Enter adds & auto-selects)
+  function createTagBuilder(bankId, inputId, hiddenInput, initialTags) {
+    var bank = document.getElementById(bankId);
+    var inp = document.getElementById(inputId);
+    if (!bank || !inp || !hiddenInput) return { reset: function () {} };
+
+    var tags = initialTags.slice();
+    var selected = {};
+    if (hiddenInput.value.trim()) {
+      hiddenInput.value.split(',').forEach(function (part) {
+        var t = part.trim();
+        if (t) {
+          if (tags.indexOf(t) === -1) tags.push(t);
+          selected[t] = true;
+        }
+      });
+    }
+
+    function syncHidden() {
+      var picked = tags.filter(function (t) { return !!selected[t]; });
+      hiddenInput.value = picked.join(', ');
+    }
+
+    function render() {
+      bank.innerHTML = '';
+      tags.forEach(function (t) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'suggest-chip' + (selected[t] ? ' is-picked' : '');
+        b.textContent = t;
+        b.addEventListener('click', function () {
+          selected[t] = !selected[t];
+          syncHidden();
+          render();
+          updatePreview();
+        });
+        bank.appendChild(b);
+      });
+    }
+
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var v = inp.value.trim();
+        if (!v) return;
+        if (tags.indexOf(v) === -1) tags.push(v);
+        selected[v] = true; // Auto-selected & inverted
+        inp.value = '';
+        syncHidden();
+        render();
+        updatePreview();
+      }
+    });
+
+    render();
+    return {
+      setDefaults: function (newTags) {
+        newTags.forEach(function (nt) {
+          if (tags.indexOf(nt) === -1) tags.push(nt);
+        });
+        render();
+      }
+    };
+  }
+
+  var eligBuilder = createTagBuilder('elig-tag-bank', 'elig-custom-inp', document.getElementById('post-elig'),
+    ['College Students', 'Final Year', 'Beginners Welcome', 'Youth 18–25', 'Open to All']);
+  var prereqBuilder = createTagBuilder('prereq-tag-bank', 'prereq-custom-inp', document.getElementById('prereq-val'),
+    ['None', 'Basic English', '10th Pass+', 'Basic Computer Skills']);
+  var toolsBuilder = createTagBuilder('tools-tag-bank', 'tools-custom-inp', document.getElementById('tools-val'),
+    ['No Laptop Needed', 'Bring Laptop', 'Smartphone Enough', 'Lab Systems Provided', 'Notebook & Pen']);
+
+  // Skills Day Dots & Schedule Auto-Summary
+  var selectedDays = {};
+  function syncSkillsSchedule() {
+    if (catInput.value !== 'skill-development') return;
+    var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var pickedDays = order.filter(function (d) { return !!selectedDays[d]; });
+    document.getElementById('skills-days-val').value = pickedDays.join(', ');
+
+    var w = document.getElementById('skills-weeks').value.trim();
+    var sd = document.getElementById('skills-start').value;
+    var ed = document.getElementById('skills-end').value;
+    var parts = [];
+    if (w) parts.push(w + (w === '1' ? ' week' : ' weeks'));
+    if (pickedDays.length) parts.push(pickedDays.join('/'));
+    if (sd && ed) parts.push(sd + ' to ' + ed);
+    else if (sd) parts.push('Starts ' + sd);
+    document.getElementById('post-dur').value = parts.join(' · ');
+  }
+
+  document.querySelectorAll('#skills-day-dots .day-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var d = dot.getAttribute('data-day');
+      selectedDays[d] = !selectedDays[d];
+      dot.classList.toggle('is-picked', !!selectedDays[d]);
+      syncSkillsSchedule();
+    });
+  });
+  ['skills-weeks', 'skills-start', 'skills-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', syncSkillsSchedule);
+  });
+
+  // Certificate Yes/No Toggle
+  var certToggle = document.getElementById('skills-cert-toggle');
+  var certInput = document.getElementById('post-cert');
+  var certDesc = document.getElementById('skills-cert-desc');
+  if (certToggle) {
+    certToggle.addEventListener('click', function () {
+      var on = !certToggle.classList.contains('is-on');
+      certToggle.classList.toggle('is-on', on);
+      certToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      certInput.value = on ? 'Completion Certificate Included' : 'No Certificate';
+      if (certDesc) certDesc.textContent = on ? 'Yes — Completion Certificate Included' : 'No certificate awarded';
+    });
+  }
+
+  // Skill Level 5-Tier Slider
+  var lvlRange = document.getElementById('skill-level-range');
+  var lvlLabel = document.getElementById('skill-level-label');
+  var lvlVal = document.getElementById('skill-level-val');
+  if (lvlRange) {
+    lvlRange.addEventListener('input', function () {
+      var idx = Math.max(1, Math.min(5, parseInt(lvlRange.value, 10) || 2));
+      var name = SKILL_TIERS[idx - 1];
+      if (lvlLabel) lvlLabel.textContent = name + ' (' + idx + ' / 5)';
+      if (lvlVal) lvlVal.value = name;
+    });
+  }
+
+  // Online Platform Chips & Registered-Only Toggle
+  var platInput = document.getElementById('detail-platform');
+  var platOtherWrap = document.getElementById('platform-other-wrap');
+  var platOtherInp = document.getElementById('platform-other-input');
+  document.querySelectorAll('#platform-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      document.querySelectorAll('#platform-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      var p = ch.getAttribute('data-plat');
+      if (p === 'Other') {
+        platOtherWrap.hidden = false;
+        platInput.value = platOtherInp.value.trim() || 'Other';
+      } else {
+        platOtherWrap.hidden = true;
+        platInput.value = p;
+      }
+    });
+  });
+  if (platOtherInp) {
+    platOtherInp.addEventListener('input', function () {
+      platInput.value = platOtherInp.value.trim() || 'Other';
+    });
+  }
+
+  var regToggle = document.getElementById('regonly-toggle');
+  var regVal = document.getElementById('detail-regonly');
+  if (regToggle) {
+    regToggle.addEventListener('click', function () {
+      var on = !regToggle.classList.contains('is-on');
+      regToggle.classList.toggle('is-on', on);
+      regToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      regVal.value = on ? 'yes' : 'no';
+    });
+  }
+
+  // Google-Form-Style Custom Form Builder
+  var fbQuestions = [];
+  var fbHidden = document.getElementById('detail-custom-form');
+  var fbList = document.getElementById('fb-questions-list');
+  function syncFormBuilder() {
+    fbHidden.value = JSON.stringify(fbQuestions.map(function (q, i) {
+      return {
+        id: 'q' + (i + 1),
+        label: (q.label || '').trim(),
+        type: q.type || 'short',
+        options: q.type === 'choice' ? (q.optionsText || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [],
+        required: !!q.required
+      };
+    }).filter(function (q) { return q.label.length > 0; }));
+  }
+
+  function renderFormBuilder() {
+    if (!fbList) return;
+    fbList.innerHTML = '';
+    fbQuestions.forEach(function (q, idx) {
+      var card = document.createElement('div');
+      card.className = 'fb-q-card';
+
+      var topRow = document.createElement('div');
+      topRow.className = 'grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-center';
+
+      var qInp = document.createElement('input');
+      qInp.type = 'text';
+      qInp.className = 'editorial-input-line sm:col-span-7';
+      qInp.placeholder = 'Question ' + (idx + 1) + ' (e.g. Why do you want to join?)';
+      qInp.value = q.label;
+      qInp.addEventListener('input', function () { q.label = qInp.value; syncFormBuilder(); });
+
+      var typeSel = document.createElement('select');
+      typeSel.className = 'sm:col-span-3';
+      [['short', 'Short Answer'], ['long', 'Paragraph'], ['choice', 'Multiple Choice']].forEach(function (opt) {
+        var o = document.createElement('option');
+        o.value = opt[0]; o.textContent = opt[1];
+        if (q.type === opt[0]) o.selected = true;
+        typeSel.appendChild(o);
+      });
+      typeSel.addEventListener('change', function () {
+        q.type = typeSel.value;
+        syncFormBuilder();
+        renderFormBuilder();
+      });
+
+      var rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'composer-btn-ghost sm:col-span-2';
+      rmBtn.style.minHeight = '36px';
+      rmBtn.textContent = 'Remove';
+      rmBtn.addEventListener('click', function () {
+        fbQuestions.splice(idx, 1);
+        syncFormBuilder();
+        renderFormBuilder();
+      });
+
+      topRow.appendChild(qInp);
+      topRow.appendChild(typeSel);
+      topRow.appendChild(rmBtn);
+      card.appendChild(topRow);
+
+      if (q.type === 'choice') {
+        var optInp = document.createElement('input');
+        optInp.type = 'text';
+        optInp.className = 'editorial-input-line';
+        optInp.placeholder = 'Comma-separated options (e.g. Morning, Evening, Weekend)';
+        optInp.value = q.optionsText || '';
+        optInp.addEventListener('input', function () { q.optionsText = optInp.value; syncFormBuilder(); });
+        card.appendChild(optInp);
+      }
+
+      var reqWrap = document.createElement('label');
+      reqWrap.className = 'inline-flex items-center gap-2 text-body-sm cursor-pointer';
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = !!q.required;
+      chk.addEventListener('change', function () { q.required = chk.checked; syncFormBuilder(); });
+      reqWrap.appendChild(chk);
+      reqWrap.appendChild(document.createTextNode('Required question'));
+      card.appendChild(reqWrap);
+
+      fbList.appendChild(card);
+    });
+    syncFormBuilder();
+  }
+
+  var addQBtn = document.getElementById('fb-add-q');
+  if (addQBtn) {
+    addQBtn.addEventListener('click', function () {
+      fbQuestions.push({ label: '', type: 'short', optionsText: '', required: true });
+      renderFormBuilder();
+    });
+  }
+
   function renderChips(containerId, items, targetInput) {
     var box = document.getElementById(containerId);
     if (!box || !targetInput) return;
@@ -755,6 +1229,7 @@
     if (!host) return;
     host.innerHTML = '';
     var qs = EXTRA_QUESTIONS[cat] || [];
+    host.hidden = qs.length === 0;
     qs.forEach(function (q) {
       var wrap = document.createElement('div');
       var lbl = document.createElement('label');
@@ -785,7 +1260,7 @@
   }
 
   function applyCategoryConfig(cat) {
-    var cfg = CAT_CONFIG[cat] || CAT_CONFIG['internships'];
+    var cfg = CAT_CONFIG[cat] || CAT_CONFIG['skill-development'];
     document.getElementById('q-title').textContent = cfg.qTitle;
     document.getElementById('sub-title').textContent = cfg.subTitle;
     document.getElementById('post-title').placeholder = cfg.phTitle;
@@ -794,22 +1269,35 @@
     document.getElementById('lbl-desc').textContent = cfg.lblDesc;
     document.getElementById('post-desc').placeholder = cfg.phDesc;
 
+    var isSkills = cat === 'skill-development';
     var isEv = cat === 'events';
+    document.getElementById('skills-deep-block').hidden = !isSkills;
     document.getElementById('event-fields').hidden = !isEv;
-    document.getElementById('non-event-fields').hidden = isEv;
-    if (!isEv) {
+    document.getElementById('generic-nonevent-block').hidden = isSkills || isEv;
+
+    if (!isSkills && !isEv) {
       document.getElementById('lbl-dur').textContent = cfg.lblDur;
-      document.getElementById('post-dur').placeholder = cfg.phDur;
+      var genDur = document.getElementById('gen-dur');
+      var genCert = document.getElementById('gen-cert');
+      genDur.placeholder = cfg.phDur;
       document.getElementById('lbl-cert').textContent = cfg.lblCert;
-      document.getElementById('post-cert').placeholder = cfg.phCert;
-      renderChips('dur-chips', cfg.durChips, document.getElementById('post-dur'));
-      renderChips('cert-chips', cfg.certChips, document.getElementById('post-cert'));
-    } else {
+      genCert.placeholder = cfg.phCert;
+      genDur.oninput = function () { document.getElementById('post-dur').value = genDur.value; };
+      genCert.oninput = function () { document.getElementById('post-cert').value = genCert.value; };
+      renderChips('dur-chips', cfg.durChips, genDur);
+      renderChips('cert-chips', cfg.certChips, genCert);
+    } else if (isEv) {
       renderChips('evtime-chips', cfg.evtimeChips, document.getElementById('post-evtime'));
     }
-    renderChips('elig-chips', cfg.eligChips, document.getElementById('post-elig'));
+
+    eligBuilder.setDefaults(cfg.eligChips);
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
     renderExtraQuestions(cat);
+
+    // Skills: no Stipend card (Free vs Paid Course only)
+    var stipCard = document.getElementById('pay-card-stipend');
+    if (stipCard) stipCard.hidden = isSkills;
+    if (isSkills && payInput.value === 'stipend') payInput.value = 'free';
 
     document.getElementById('pay-lbl-free').textContent = cfg.payLabels[0];
     document.getElementById('pay-lbl-stipend').textContent = cfg.payLabels[1];
@@ -821,25 +1309,39 @@
     document.querySelectorAll('#cat-cards .choice-card').forEach(function (c) {
       c.classList.toggle('is-selected', c.getAttribute('data-cat') === cat);
     });
+    syncCards();
     updatePreview();
   }
 
   function syncCards() {
+    var m = modeInput.value;
     document.querySelectorAll('#mode-cards .choice-card').forEach(function (c) {
-      c.classList.toggle('is-selected', c.getAttribute('data-mode') === modeInput.value);
+      c.classList.toggle('is-selected', c.getAttribute('data-mode') === m);
     });
+    document.getElementById('inperson-block').hidden = (m === 'online');
+    document.getElementById('online-block').hidden = (m === 'in-person');
+
     document.querySelectorAll('#pay-cards .choice-card').forEach(function (c) {
       c.classList.toggle('is-selected', c.getAttribute('data-pay') === payInput.value);
     });
+
+    var am = applyInput.value;
     document.querySelectorAll('#apply-cards .choice-card').forEach(function (c) {
-      c.classList.toggle('is-selected', c.getAttribute('data-apply') === applyInput.value);
+      c.classList.toggle('is-selected', c.getAttribute('data-apply') === am);
     });
-    document.getElementById('reach-direct').hidden = (applyInput.value !== 'direct');
-    document.getElementById('reach-external').hidden = (applyInput.value !== 'external');
+    document.getElementById('reach-direct').hidden = (am !== 'direct');
+    document.getElementById('reach-external').hidden = (am !== 'external');
+    document.getElementById('custom-form-builder').hidden = (am === 'external');
+    var fbSub = document.getElementById('fb-subtitle');
+    if (fbSub) {
+      fbSub.textContent = (am === 'direct')
+        ? 'Students answer these on our site, then send the compiled message straight to your WhatsApp.'
+        : 'Students answer these inside Quick Apply, saved directly in your Organizer Portal.';
+    }
   }
 
   function updatePreview() {
-    var cfg = CAT_CONFIG[catInput.value] || CAT_CONFIG['internships'];
+    var cfg = CAT_CONFIG[catInput.value] || CAT_CONFIG['skill-development'];
     var badge = document.getElementById('prev-cat-badge');
     var meta = document.getElementById('prev-meta');
     var title = document.getElementById('prev-title');
@@ -847,12 +1349,12 @@
     var desc = document.getElementById('prev-desc');
 
     if (badge) badge.textContent = cfg.label.toUpperCase();
-    var modeText = modeInput.value === 'online' ? 'Online' : (modeInput.value === 'hybrid' ? 'Hybrid' : 'In-Person');
+    var modeText = modeInput.value === 'online' ? ('Online · ' + (platInput.value || 'Video')) : (modeInput.value === 'hybrid' ? 'Hybrid' : 'In-Person');
     var payText = document.getElementById('post-paydisp').value.trim() || payInput.value;
     if (meta) meta.textContent = modeText + ' · ' + payText;
     if (title) title.textContent = document.getElementById('post-title').value.trim() || 'Untitled Opportunity';
     var org = document.getElementById('post-org').value.trim() || 'Your Organization';
-    var loc = document.getElementById('post-loc').value.trim() || 'Location';
+    var loc = modeInput.value === 'online' ? (platInput.value || 'Online') : (document.getElementById('post-loc').value.trim() || 'Location');
     if (orgLoc) orgLoc.textContent = org + ' · ' + loc;
     if (desc) desc.textContent = document.getElementById('post-desc').value.trim() || 'Your description will appear here.';
   }
@@ -862,24 +1364,26 @@
     if (step === 1) {
       var em = document.getElementById('post-email').value.trim();
       if (!em || em.indexOf('@') < 1) { showErr('Enter a valid organizer email first.'); return false; }
-      if (emailChecked && !isKnownVerified) {
-        if (!document.getElementById('org-contact-name').value.trim()) {
-          showErr('Please enter your full name for coordinator verification.'); return false;
-        }
+      if (emailChecked && !isKnownVerified && !document.getElementById('org-contact-name').value.trim()) {
+        showErr('Please enter your full name for coordinator verification.'); return false;
       }
     }
     if (step === 3) {
       if (!document.getElementById('post-title').value.trim()) { showErr('Give your listing a title first.'); return false; }
       if (!document.getElementById('post-org').value.trim()) { showErr('Add the organizer or organization name.'); return false; }
-      if (!document.getElementById('post-desc').value.trim()) { showErr('Add a short description so applicants know what to expect.'); return false; }
+      if (!document.getElementById('post-desc').value.trim()) { showErr('Add a short description so learners know what to expect.'); return false; }
     }
     if (step === 4) {
-      if (!document.getElementById('post-loc').value.trim()) { showErr('Add a location (or "Remote / Online").'); return false; }
-      if (!document.getElementById('post-elig').value.trim()) { showErr('Specify who is eligible to apply.'); return false; }
+      if (modeInput.value !== 'online' && !document.getElementById('post-loc').value.trim()) {
+        showErr('Add the neighborhood, campus, or city.'); return false;
+      }
+      if (!document.getElementById('post-elig').value.trim()) {
+        showErr('Select or add at least one audience tag for Who should apply.'); return false;
+      }
     }
     if (step === 5) {
       if (applyInput.value === 'direct' && !document.getElementById('post-direct').value.trim()) {
-        showErr('Add your WhatsApp, phone, or walk-in details.'); return false;
+        showErr('Add your WhatsApp number so student answers can be sent to you.'); return false;
       }
       if (applyInput.value === 'external') {
         var u = document.getElementById('post-exturl').value.trim();
@@ -927,14 +1431,8 @@
   if (checkBtn) {
     checkBtn.addEventListener('click', function () {
       var em = emailInput.value.trim();
-      if (!em || em.indexOf('@') < 1) {
-        showErr('Please enter a valid email address.');
-        return;
-      }
-      if (emailChecked) {
-        if (validateStep(1)) goToStep(2);
-        return;
-      }
+      if (!em || em.indexOf('@') < 1) { showErr('Please enter a valid email address.'); return; }
+      if (emailChecked) { if (validateStep(1)) goToStep(2); return; }
       checkBtn.disabled = true;
       checkBtn.textContent = 'Checking...';
       fetch('/api/check-organizer-email', {
@@ -963,19 +1461,14 @@
           if (vettingBox) vettingBox.hidden = false;
           checkBtn.textContent = 'Continue to Category →';
         })
-        .finally(function () {
-          checkBtn.disabled = false;
-        });
+        .finally(function () { checkBtn.disabled = false; });
     });
   }
 
-  // Pre-fill email from ?email=... query parameter if coming from Organizer Portal
   try {
     var qp = new URLSearchParams(window.location.search);
     var qEmail = qp.get('email');
-    if (qEmail && emailInput && !emailInput.value) {
-      emailInput.value = qEmail;
-    }
+    if (qEmail && emailInput && !emailInput.value) emailInput.value = qEmail;
   } catch (e) {}
 
   document.querySelectorAll('#cat-cards .choice-card').forEach(function (c) {
@@ -989,8 +1482,6 @@
   document.querySelectorAll('#mode-cards .choice-card').forEach(function (c) {
     c.addEventListener('click', function () {
       modeInput.value = c.getAttribute('data-mode');
-      var locEl = document.getElementById('post-loc');
-      if (modeInput.value === 'online' && !locEl.value.trim()) locEl.value = 'Remote / Online';
       syncCards();
       updatePreview();
     });
@@ -1034,6 +1525,8 @@
 
   form.addEventListener('input', updatePreview);
   form.addEventListener('submit', function (e) {
+    syncSkillsSchedule();
+    syncFormBuilder();
     for (var s = 1; s <= 5; s++) {
       if (!validateStep(s)) {
         e.preventDefault();

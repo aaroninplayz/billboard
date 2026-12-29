@@ -63,6 +63,8 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 
 	detailKeys := []string{
 		"skill_level", "batch_size", "prerequisites", "tools_needed",
+		"exact_address", "maps_url", "online_platform", "meeting_link", "link_registered_only",
+		"weeks", "days_of_week", "start_date", "end_date", "custom_form",
 		"hands_on_split", "equipment", "placement_tieups",
 		"openings", "weekly_hours", "mentorship", "selection_process", "ppo_chance",
 		"work_days", "min_qualification", "interview_mode", "benefits",
@@ -84,13 +86,23 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	modeVal := strings.TrimSpace(r.FormValue("mode"))
+	locVal := strings.TrimSpace(r.FormValue("location"))
+	if locVal == "" && modeVal == "online" {
+		if plat := details["online_platform"]; plat != "" {
+			locVal = "Online (" + plat + ")"
+		} else {
+			locVal = "Remote / Online"
+		}
+	}
+
 	opp := &models.Opportunity{
 		Category:           strings.TrimSpace(r.FormValue("category")),
 		Title:              strings.TrimSpace(r.FormValue("title")),
 		OrganizerName:      orgName,
 		OrganizerEmail:     orgEmail,
-		Mode:               strings.TrimSpace(r.FormValue("mode")),
-		Location:           strings.TrimSpace(r.FormValue("location")),
+		Mode:               modeVal,
+		Location:           locVal,
 		Eligibility:        strings.TrimSpace(r.FormValue("eligibility")),
 		Description:        strings.TrimSpace(r.FormValue("description")),
 		PayType:            strings.TrimSpace(r.FormValue("pay_type")),
