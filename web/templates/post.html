@@ -640,12 +640,25 @@
           </div>
 
           <div>
-            <label for="skills-timings" class="prompt-label">Session timings</label>
-            <input id="skills-timings" name="detail_timings" type="text" class="editorial-input-line" placeholder="e.g. 10:00 AM – 1:00 PM">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="prompt-label" style="margin:0;">Session timings</span>
+              <span class="font-mono text-mono-sm" id="skills-timings-preview" style="color: var(--primary); font-weight: 700;"></span>
+            </div>
+            <input type="hidden" id="skills-timings" name="detail_timings" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md mt-gutter-xs">
+              <div>
+                <label for="skills-time-start" class="prompt-label">Start time</label>
+                <input id="skills-time-start" type="time" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="skills-time-end" class="prompt-label">End time</label>
+                <input id="skills-time-end" type="time" class="editorial-input-line">
+              </div>
+            </div>
             <div class="chip-row" id="skills-timing-chips">
-              <button type="button" class="suggest-chip" data-time="10:00 AM – 1:00 PM">10:00 AM – 1:00 PM</button>
-              <button type="button" class="suggest-chip" data-time="2:00 PM – 5:00 PM">2:00 PM – 5:00 PM</button>
-              <button type="button" class="suggest-chip" data-time="6:00 PM – 8:00 PM">6:00 PM – 8:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="10:00" data-end="13:00">10:00 AM – 1:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="14:00" data-end="17:00">2:00 PM – 5:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="18:00" data-end="20:00">6:00 PM – 8:00 PM</button>
             </div>
           </div>
         </div>
@@ -1131,17 +1144,50 @@
     document.getElementById('post-dur').value = parts.join(' · ');
   }
 
+  function fmt12h(hhmm) {
+    if (!hhmm || hhmm.indexOf(':') === -1) return '';
+    var p = hhmm.split(':');
+    var h = parseInt(p[0], 10);
+    var m = p[1];
+    if (isNaN(h)) return '';
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ':' + m + ' ' + ampm;
+  }
+
+  function syncTimingsFromPickers() {
+    var st = document.getElementById('skills-time-start');
+    var en = document.getElementById('skills-time-end');
+    var hid = document.getElementById('skills-timings');
+    var prev = document.getElementById('skills-timings-preview');
+    if (!st || !en || !hid) return;
+    var sTxt = fmt12h(st.value);
+    var eTxt = fmt12h(en.value);
+    var combined = (sTxt && eTxt) ? (sTxt + ' – ' + eTxt) : (sTxt ? ('Starts ' + sTxt) : (eTxt ? ('Ends ' + eTxt) : ''));
+    hid.value = combined;
+    if (prev) prev.textContent = combined;
+    syncSkillsSchedule();
+  }
+
   document.querySelectorAll('#skills-timing-chips .suggest-chip').forEach(function (ch) {
     ch.addEventListener('click', function () {
-      var tInp = document.getElementById('skills-timings');
-      if (tInp) tInp.value = ch.getAttribute('data-time');
+      var st = document.getElementById('skills-time-start');
+      var en = document.getElementById('skills-time-end');
+      if (st) st.value = ch.getAttribute('data-start') || '';
+      if (en) en.value = ch.getAttribute('data-end') || '';
       document.querySelectorAll('#skills-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
       ch.classList.add('is-picked');
-      syncSkillsSchedule();
+      syncTimingsFromPickers();
     });
   });
-  var timEl = document.getElementById('skills-timings');
-  if (timEl) timEl.addEventListener('input', syncSkillsSchedule);
+  ['skills-time-start', 'skills-time-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () {
+      document.querySelectorAll('#skills-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      syncTimingsFromPickers();
+    });
+  });
 
   document.querySelectorAll('#skills-span-chips .suggest-chip').forEach(function (ch) {
     ch.addEventListener('click', function () {
