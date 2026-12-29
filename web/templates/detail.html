@@ -124,13 +124,25 @@
               <label class="font-label text-label-sm" for="qc-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
               {{if eq $q.Type "long"}}
               <textarea id="qc-{{$idx}}" rows="2" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
+              {{else if eq $q.Type "number"}}
+              <input id="qc-{{$idx}}" type="number" inputmode="numeric" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
               {{else if eq $q.Type "choice"}}
-              <select id="qc-{{$idx}}" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
-                <option value="">Select an option...</option>
-                {{range $q.Options}}
-                <option value="{{.}}">{{.}}</option>
+                {{if $q.Multi}}
+                <div class="flex flex-wrap gap-gutter-xs custom-q-multi" data-label="{{$q.Label}}">
+                  {{range $q.Options}}
+                  <label class="inline-flex items-center gap-1 text-body-sm border rounded-sm px-gutter-sm py-gutter-xs cursor-pointer">
+                    <input type="checkbox" value="{{.}}"> <span>{{.}}</span>
+                  </label>
+                  {{end}}
+                </div>
+                {{else}}
+                <select id="qc-{{$idx}}" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+                  <option value="">Select an option...</option>
+                  {{range $q.Options}}
+                  <option value="{{.}}">{{.}}</option>
+                  {{end}}
+                </select>
                 {{end}}
-              </select>
               {{else}}
               <input id="qc-{{$idx}}" type="text" class="custom-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
               {{end}}
@@ -149,6 +161,11 @@
               box.querySelectorAll('.custom-q-input').forEach(function(el){
                 var v = (el.value || '').trim();
                 if (v) lines.push(el.getAttribute('data-label') + ': ' + v);
+              });
+              box.querySelectorAll('.custom-q-multi').forEach(function(grp){
+                var vals = [];
+                grp.querySelectorAll('input[type="checkbox"]:checked').forEach(function(c){ vals.push(c.value); });
+                if (vals.length) lines.push(grp.getAttribute('data-label') + ': ' + vals.join(', '));
               });
               hidden.value = lines.join('\n');
             });
@@ -172,13 +189,25 @@
             <label class="font-label text-label-sm" for="waq-{{$idx}}">{{$q.Label}}{{if $q.Required}} *{{end}}</label>
             {{if eq $q.Type "long"}}
             <textarea id="waq-{{$idx}}" rows="2" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}></textarea>
+            {{else if eq $q.Type "number"}}
+            <input id="waq-{{$idx}}" type="number" inputmode="numeric" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
             {{else if eq $q.Type "choice"}}
-            <select id="waq-{{$idx}}" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
-              <option value="">Select an option...</option>
-              {{range $q.Options}}
-              <option value="{{.}}">{{.}}</option>
+              {{if $q.Multi}}
+              <div class="flex flex-wrap gap-gutter-xs wa-q-multi" data-label="{{$q.Label}}">
+                {{range $q.Options}}
+                <label class="inline-flex items-center gap-1 text-body-sm border rounded-sm px-gutter-sm py-gutter-xs cursor-pointer">
+                  <input type="checkbox" value="{{.}}"> <span>{{.}}</span>
+                </label>
+                {{end}}
+              </div>
+              {{else}}
+              <select id="waq-{{$idx}}" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
+                <option value="">Select an option...</option>
+                {{range $q.Options}}
+                <option value="{{.}}">{{.}}</option>
+                {{end}}
+              </select>
               {{end}}
-            </select>
             {{else}}
             <input id="waq-{{$idx}}" type="text" class="wa-q-input" data-label="{{$q.Label}}" {{if $q.Required}}required{{end}}>
             {{end}}
@@ -198,6 +227,11 @@
             f.querySelectorAll('.wa-q-input').forEach(function(el){
               var v = (el.value || '').trim();
               if (v) lines.push('*' + el.getAttribute('data-label') + ':* ' + v);
+            });
+            f.querySelectorAll('.wa-q-multi').forEach(function(grp){
+              var vals = [];
+              grp.querySelectorAll('input[type="checkbox"]:checked').forEach(function(c){ vals.push(c.value); });
+              if (vals.length) lines.push('*' + grp.getAttribute('data-label') + ':* ' + vals.join(', '));
             });
             var url = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(lines.join('\n'));
             window.open(url, '_blank', 'noopener,noreferrer');
