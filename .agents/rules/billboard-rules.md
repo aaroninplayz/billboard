@@ -40,3 +40,4 @@ For any future feature or bugfix on `https://github.com/aaroninplayz/billboard.g
 - **`main` (Showcase & Vercel Production):** App files only (`api/`, `cmd/`, `pkg/`, `web/`, `go.mod`, `go.sum`, `vercel.json`, `README.md`, `.gitignore`). `.agents/` and all academic/planning documents are gitignored here.
 - **`development` (Active Development):** App files + `.agents/` (`.agents/rules/billboard-rules.md`, `.agents/CONTEXT.md`), not gitignored. When shipping app changes, push to `development` and cherry-pick/sync only app files to `main`.
 - **`documents` (Orphan Branch):** Stores all `.pptx`, `.docx`, `.pdf`, `PROPOSAL.md`, `DESIGN.md`, `DESIGN_PROMPTS.md`, `SLIDES_BLUEPRINT.md`, and `design_refs/` (pushed via temporary `git worktree` so local files remain intact).
+- **Auto-Sync Docs:** Whenever `PROPOSAL.md`, `DESIGN*.md`, `SLIDES_BLUEPRINT.md`, `.pptx`, `.docx`, or `.pdf` files change, run `.\.agents\sync-docs.ps1` to push them to `origin/documents`.

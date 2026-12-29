@@ -56,3 +56,9 @@ CREATE TABLE IF NOT EXISTS search_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_search_logs_created ON search_logs(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    key_hash TEXT PRIMARY KEY,
+    window_start TIMESTAMPTZ NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 1
+);
