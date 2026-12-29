@@ -40,12 +40,18 @@ func (a *App) HandleCheckOrganizerEmail(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// HandlePostPage renders the Post an Opportunity form, optionally pre-filled from an expired/max-renewed listing.
+// HandlePostPage renders the Post an Opportunity form, optionally pre-filled from an expired/max-renewed listing
+// or from an authenticated Coordinator session.
 func (a *App) HandlePostPage(w http.ResponseWriter, r *http.Request) {
 	var prefill models.Opportunity
 	if fromTok := strings.TrimSpace(r.URL.Query().Get("from")); fromTok != "" {
 		if existing, err := a.Store.GetOpportunityByToken(r.Context(), fromTok); err == nil {
 			prefill = existing
+		}
+	} else if email, ok := security.VerifyCoordinatorSession(r, a.Config.SessionSecret); ok {
+		if org, err := a.Store.GetOrganizerByEmail(r.Context(), email); err == nil {
+			prefill.OrganizerEmail = org.Email
+			prefill.OrganizerName = org.Organization
 		}
 	}
 	a.render(w, "post.html", http.StatusOK, map[string]any{
@@ -64,7 +70,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 	detailKeys := []string{
 		"skill_level", "batch_size", "prerequisites", "tools_needed",
 		"exact_address", "maps_url", "online_platform", "meeting_link", "link_registered_only",
-		"weeks", "days_of_week", "start_date", "end_date", "timings", "custom_form",
+		"weeks", "days_of_week", "start_date", "end_date", "timings", "office_days", "custom_form",
 		"hands_on_split", "equipment", "placement_tieups",
 		"openings", "weekly_hours", "mentorship", "selection_process", "ppo_chance",
 		"work_days", "min_qualification", "interview_mode", "benefits",
@@ -164,7 +170,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	_ = a.Mailer.Send(opp.OrganizerEmail, "Received for review — "+opp.Title,
-		fmt.Sprintf("Thanks for submitting %q to The Billboard.\n\nA coordinator will review your submission shortly. Once approved, we will email your private Organizer Portal link so you can track views, clicks, and applicants.\n", opp.Title))
+		fmt.Sprintf("Thanks for submitting %q to The Billboard.\n\nAn admin will review your submission shortly. Once approved, we will email you a link to access your Coordinator Portal (or set your Coordinator password if this is your first listing).\n", opp.Title))
 
 	a.render(w, "post.html", http.StatusCreated, map[string]any{
 		"Title":       "Listing Submitted",
@@ -190,33 +196,7 @@ func (a *App) HandleOrganizerPortal(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to load coordinator applications", http.StatusInternalServerError)
 		return
 	}
-	var totalViews, totalClicks, totalApps, liveCount, pendingCount int
-	for _, o := range opps {
-		totalViews += o.ViewsCount
-		totalClicks += o.ClicksCount
-		totalApps += o.ApplicationsCount
-		if o.Status == models.StatusLive || o.Status == models.StatusGrace {
-			liveCount++
-		} else if o.Status == models.StatusPending || o.Status == models.StatusFlagged {
-			pendingCount++
-		}
-	}
-	engRate := "0%"
-	if totalViews > 0 {
-		engRate = fmt.Sprintf("%.1f%%", float64(totalClicks+totalApps)*100.0/float64(totalViews))
-	}
-	a.render(w, "organizer_portal.html", http.StatusOK, map[string]any{
-		"Title":          "Coordinator Portal",
-		"Organizer":      org,
-		"Listings":       opps,
-		"Applications":   apps,
-		"TotalViews":     totalViews,
-		"TotalClicks":    totalClicks,
-		"TotalApps":      totalApps,
-		"LiveCount":      liveCount,
-		"PendingCount":   pendingCount,
-		"EngagementRate": engRate,
-	})
+	a.renderCoordinatorPortal(w, r, org, opps, apps, false)
 }
 
 // HandleManageResendPage renders the form to recover lost private manage links.

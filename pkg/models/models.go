@@ -78,18 +78,26 @@ type Opportunity struct {
 	OrganizerInfo     *Organizer
 }
 
-// Organizer represents a verified or pending community poster profile.
+// Organizer represents a verified or pending community coordinator profile.
 type Organizer struct {
-	ID           int64
-	Email        string
-	FullName     string
-	RoleTitle    string
-	Phone        string
-	Organization string
-	OrgWebsite   string
-	PortalToken  string
-	Verified     bool
-	CreatedAt    time.Time
+	ID                  int64
+	Email               string
+	FullName            string
+	RoleTitle           string
+	Phone               string
+	Organization        string
+	OrgWebsite          string
+	PortalToken         string
+	Verified            bool
+	PasswordHash        string
+	SetupTokenHash      string
+	SetupTokenExpiresAt *time.Time
+	CreatedAt           time.Time
+}
+
+// HasPassword reports whether the coordinator has set up a login password.
+func (o Organizer) HasPassword() bool {
+	return o.PasswordHash != ""
 }
 
 // DetailPair is a labeled category-specific attribute for rendering in templates.
@@ -112,6 +120,7 @@ var detailLabels = map[string]string{
 	"start_date":        "Start Date",
 	"end_date":          "End Date",
 	"timings":           "Timings",
+	"office_days":       "In-Office Days",
 	"hands_on_split":    "Practical vs Theory",
 	"equipment":         "Equipment Provided",
 	"placement_tieups":  "Placement Tie-Ups",
@@ -352,14 +361,30 @@ type OpportunityFilter struct {
 	Page     int
 }
 
-// CategoryMetric holds aggregate views and applications per category.
+// CategoryMetric holds aggregate listings, views, clicks, and quick-apply counts per category.
 type CategoryMetric struct {
-	Category string
-	Label    string
-	Views    int
-	Apps     int
-	WidthPct int
-	BarClass string
+	Category           string
+	Label              string
+	ListingsCount      int
+	Views              int
+	Clicks             int
+	QuickApplies       int
+	Apps               int // Clicks + QuickApplies
+	ConversionRate     string
+	WidthPct           int
+	EngagementWidthPct int
+	BarClass           string
+}
+
+// TopListingMetric holds zero-PII aggregate performance for a top-performing listing.
+type TopListingMetric struct {
+	ID            int64
+	Title         string
+	CategoryLabel string
+	OrganizerName string
+	Views         int
+	Engagement    int
+	Conversion    string
 }
 
 // KeywordMetric holds aggregate search keyword counts.
@@ -368,15 +393,19 @@ type KeywordMetric struct {
 	Count int
 }
 
-// AdminAnalytics holds zero-PII aggregate metrics for coordinators.
+// AdminAnalytics holds zero-PII aggregate metrics for admins.
 type AdminAnalytics struct {
-	ActiveListings    int
-	PendingApprovals  int
-	TotalViews        int
-	TotalAppsClicks   int
-	ExpiringSoonCount int
-	GraceCount        int
-	ByCategory        []CategoryMetric
-	TopKeywords       []KeywordMetric
-	ZeroResults       []KeywordMetric
+	ActiveListings       int
+	PendingApprovals     int
+	TotalViews           int
+	TotalClicks          int
+	TotalQuickApplies    int
+	TotalAppsClicks      int
+	OverallConversion    string
+	ExpiringSoonCount    int
+	GraceCount           int
+	ByCategory           []CategoryMetric
+	TopListings          []TopListingMetric
+	TopKeywords          []KeywordMetric
+	ZeroResults          []KeywordMetric
 }

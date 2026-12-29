@@ -529,12 +529,12 @@
               <span class="choice-card-desc">On-site / campus / workshop</span>
             </button>
             <button type="button" class="choice-card" data-mode="online">
-              <span class="choice-card-title">Online</span>
-              <span class="choice-card-desc">Zoom, Meet, Teams, etc.</span>
+              <span class="choice-card-title" id="mode-online-title">Online</span>
+              <span class="choice-card-desc" id="mode-online-desc">Zoom, Meet, Teams, etc.</span>
             </button>
             <button type="button" class="choice-card" data-mode="hybrid">
               <span class="choice-card-title">Hybrid</span>
-              <span class="choice-card-desc">Both physical venue &amp; online</span>
+              <span class="choice-card-desc" id="mode-hybrid-desc">Both physical venue &amp; online</span>
             </button>
           </div>
         </div>
@@ -557,7 +557,36 @@
           </div>
         </div>
 
-        <!-- Online Platform Block -->
+        <!-- Remote Work Note (for Internships / Jobs when mode = online/remote) -->
+        <div id="remote-work-note" hidden class="composer-verified-banner" style="background: var(--surface-lowest); border-color: var(--outline-variant);">
+          Remote — Work from anywhere. No meeting link or office address required.
+        </div>
+
+        <!-- Hybrid In-Office Days Toggle (for Internships / Jobs when mode = hybrid) -->
+        <div id="hybrid-office-block" hidden class="flex flex-col gap-gutter-md">
+          <div id="hybrid-office-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Specify exact in-office days?</div>
+              <div class="text-body-sm text-light-on-surface-variant">Optional — mark which days require coming to the office</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+          <div id="hybrid-office-days-wrap" hidden>
+            <span class="prompt-label">In-office days each week</span>
+            <input type="hidden" id="hybrid-office-val" name="detail_office_days" value="">
+            <div class="day-dots-row" id="hybrid-office-dots">
+              <button type="button" class="day-dot" data-day="Mon">Mon</button>
+              <button type="button" class="day-dot" data-day="Tue">Tue</button>
+              <button type="button" class="day-dot" data-day="Wed">Wed</button>
+              <button type="button" class="day-dot" data-day="Thu">Thu</button>
+              <button type="button" class="day-dot" data-day="Fri">Fri</button>
+              <button type="button" class="day-dot" data-day="Sat">Sat</button>
+              <button type="button" class="day-dot" data-day="Sun">Sun</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Platform Block (only for Skills / Vocational / Events) -->
         <div id="online-block" hidden class="flex flex-col gap-gutter-md">
           <div>
             <span class="prompt-label">Which platform are you using?</span>
@@ -1050,8 +1079,8 @@
     <section class="composer-panel" data-step="5">
       <div>
         <span class="composer-kicker">Step 05 · Terms &amp; Publish</span>
-        <h2 class="composer-question">Fee, application form &amp; preview</h2>
-        <p class="composer-sub">Choose how students apply and optionally build custom questions.</p>
+        <h2 class="composer-question" id="step5-title">Fee, application form &amp; preview</h2>
+        <p class="composer-sub" id="step5-sub">Choose how students apply and optionally build custom questions.</p>
       </div>
 
       <!-- Section 1: Cost / Compensation -->
@@ -2108,13 +2137,67 @@
     updatePreview();
   }
 
+  // Hybrid Office Days Toggle & Pills (for Internships / Jobs)
+  var hybridOfficeToggle = document.getElementById('hybrid-office-toggle');
+  var hybridOfficeWrap = document.getElementById('hybrid-office-days-wrap');
+  var hybridOfficeVal = document.getElementById('hybrid-office-val');
+  var hybridDays = {};
+  function syncHybridOfficeDays() {
+    if (!hybridOfficeVal) return;
+    if (!hybridOfficeToggle || !hybridOfficeToggle.classList.contains('is-on')) {
+      hybridOfficeVal.value = '';
+      return;
+    }
+    var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    hybridOfficeVal.value = order.filter(function (d) { return !!hybridDays[d]; }).join(', ');
+  }
+  if (hybridOfficeToggle) {
+    hybridOfficeToggle.addEventListener('click', function () {
+      var on = !hybridOfficeToggle.classList.contains('is-on');
+      hybridOfficeToggle.classList.toggle('is-on', on);
+      hybridOfficeToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (hybridOfficeWrap) hybridOfficeWrap.hidden = !on;
+      syncHybridOfficeDays();
+    });
+  }
+  document.querySelectorAll('#hybrid-office-dots .day-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var d = dot.getAttribute('data-day');
+      hybridDays[d] = !hybridDays[d];
+      dot.classList.toggle('is-picked', !!hybridDays[d]);
+      syncHybridOfficeDays();
+    });
+  });
+
   function syncCards() {
+    var cat = catInput.value;
+    var isWorkCat = (cat === 'internships' || cat === 'employment');
     var m = modeInput.value;
+
+    var onlTitle = document.getElementById('mode-online-title');
+    var onlDesc = document.getElementById('mode-online-desc');
+    var hybDesc = document.getElementById('mode-hybrid-desc');
+    if (onlTitle) onlTitle.textContent = isWorkCat ? 'Remote' : 'Online';
+    if (onlDesc) onlDesc.textContent = isWorkCat ? 'Work remotely from anywhere' : 'Zoom, Meet, Teams, etc.';
+    if (hybDesc) hybDesc.textContent = isWorkCat ? 'Mix of in-office & remote' : 'Both physical venue & online';
+
     document.querySelectorAll('#mode-cards .choice-card').forEach(function (c) {
       c.classList.toggle('is-selected', c.getAttribute('data-mode') === m);
     });
     document.getElementById('inperson-block').hidden = (m === 'online');
-    document.getElementById('online-block').hidden = (m === 'in-person');
+    document.getElementById('online-block').hidden = isWorkCat || (m === 'in-person');
+    document.getElementById('remote-work-note').hidden = !(isWorkCat && m === 'online');
+    document.getElementById('hybrid-office-block').hidden = !(isWorkCat && m === 'hybrid');
+    setBlockDisabled('online-block', isWorkCat || (m === 'in-person'));
+
+    var s5Title = document.getElementById('step5-title');
+    if (s5Title) {
+      s5Title.textContent = isWorkCat ? 'Stipend / Pay, application form & preview' : 'Fee, application form & preview';
+    }
+    var lblPay = document.getElementById('lbl-paydisp');
+    if (lblPay) {
+      lblPay.textContent = isWorkCat ? 'Stipend / salary display' : 'Course fee / pay display';
+    }
 
     document.querySelectorAll('#pay-cards .choice-card').forEach(function (c) {
       c.classList.toggle('is-selected', c.getAttribute('data-pay') === payInput.value);
@@ -2154,12 +2237,17 @@
     var desc = document.getElementById('prev-desc');
 
     if (badge) badge.textContent = cfg.label.toUpperCase();
-    var modeText = modeInput.value === 'online' ? ('Online · ' + (platInput.value || 'Video')) : (modeInput.value === 'hybrid' ? 'Hybrid' : 'In-Person');
+    var isWorkCat = (catInput.value === 'internships' || catInput.value === 'employment');
+    var modeText = modeInput.value === 'online'
+      ? (isWorkCat ? 'Remote' : ('Online · ' + (platInput.value || 'Video')))
+      : (modeInput.value === 'hybrid' ? 'Hybrid' : 'In-Person');
     var payText = document.getElementById('post-paydisp').value.trim() || payInput.value;
     if (meta) meta.textContent = modeText + ' · ' + payText;
     if (title) title.textContent = document.getElementById('post-title').value.trim() || 'Untitled Opportunity';
     var org = document.getElementById('post-org').value.trim() || 'Your Organization';
-    var loc = modeInput.value === 'online' ? (platInput.value || 'Online') : (document.getElementById('post-loc').value.trim() || 'Location');
+    var loc = modeInput.value === 'online'
+      ? (isWorkCat ? 'Remote' : (platInput.value || 'Online'))
+      : (document.getElementById('post-loc').value.trim() || 'Location');
     if (orgLoc) orgLoc.textContent = org + ' · ' + loc;
     if (desc) desc.textContent = document.getElementById('post-desc').value.trim() || 'Your description will appear here.';
   }
