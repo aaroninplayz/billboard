@@ -68,13 +68,13 @@
         </div>
 
         <div class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-sm text-light-on-surface">Organizers</span>
+          <span class="font-label text-label-sm text-light-on-surface">Coordinators</span>
           <div class="flex flex-wrap gap-gutter-sm text-body-sm text-light-on-surface-variant">
             <a href="/post" class="hover:text-light-primary">Post Opportunity</a>
             <span aria-hidden="true">·</span>
-            <a href="/manage/resend" class="hover:text-light-primary">Lost Manage Link?</a>
+            <a href="/coordinator/login" class="hover:text-light-primary">Coordinator Login</a>
             <span aria-hidden="true">·</span>
-            <a href="/admin" class="hover:text-light-primary">Coordinator</a>
+            <a href="/admin" class="hover:text-light-primary">Admin</a>
           </div>
         </div>
 
@@ -594,6 +594,8 @@
         var routes = [
           '/',
           '/post',
+          '/coordinator/login',
+          '/coordinator/forgot-password',
           '/manage/resend',
           '/terms',
           '/privacy',
@@ -633,7 +635,7 @@
         try { u = new URL(a.href, window.location.origin); } catch (e) { return false; }
         if (u.origin !== window.location.origin) return false;
         if (u.pathname === window.location.pathname && u.search === window.location.search && u.hash) return false;
-        if (u.pathname.indexOf('/admin') === 0 || u.pathname.indexOf('/go') !== -1 || u.pathname.indexOf('export.csv') !== -1) return false;
+        if (u.pathname.indexOf('/admin') === 0 || u.pathname.indexOf('/coordinator') === 0 || u.pathname.indexOf('/go') !== -1 || u.pathname.indexOf('export.csv') !== -1) return false;
         return true;
       }
 
@@ -755,7 +757,7 @@
 
       function isCursorSpotlightPage() {
         var p = window.location.pathname;
-        return p === '/post' || p === '/manage/resend' || p === '/terms' || p === '/privacy' || p.indexOf('/admin') === 0;
+        return p === '/post' || p === '/manage/resend' || p === '/terms' || p === '/privacy' || p.indexOf('/coordinator') === 0 || p.indexOf('/admin') === 0;
       }
 
       function runCursorSpotlight() {

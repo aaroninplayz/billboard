@@ -1,0 +1,44 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-md mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+  </div>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <div>
+      <h1 class="font-headline text-headline-md">Coordinator Login</h1>
+      <p class="text-body-sm text-light-on-surface-variant" style="margin-top:4px;">
+        Sign in to manage your posted opportunities, renew listings, and review student applications.
+      </p>
+    </div>
+
+    {{if .Message}}
+    <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-sm text-body-sm">{{.Message}}</div>
+    {{end}}
+
+    {{if .Error}}
+    <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-sm text-body-sm">{{.Error}}</div>
+    {{end}}
+
+    <form method="POST" action="/coordinator/login" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="coord-email" class="font-label text-label-sm">Coordinator Email</label>
+        <input id="coord-email" name="email" type="email" required value="{{.Email}}" placeholder="you@organization.org">
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <label for="coord-pass" class="font-label text-label-sm">Password</label>
+          <a href="/coordinator/forgot-password" class="font-label text-label-sm text-light-primary">Forgot password?</a>
+        </div>
+        <input id="coord-pass" name="password" type="password" required placeholder="Enter your password">
+      </div>
+      <button type="submit" class="btn-primary w-full">Sign In to Coordinator Portal</button>
+    </form>
+
+    <div class="border-t pt-gutter-md text-body-sm text-light-on-surface-variant">
+      New organization? <a href="/post" class="text-light-primary font-label">Post an opportunity</a> first — once an admin approves it, we'll send your one-time password setup link.
+    </div>
+  </section>
+</main>
+{{end}}

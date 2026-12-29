@@ -56,10 +56,18 @@ func New(app *handlers.App, webFS fs.FS, cfg config.Config) http.Handler {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	// Organizer / Poster routes (tokenized private access)
+	// Coordinator (Organizer / Poster) routes: password-authenticated portal + legacy token fallback
 	mux.HandleFunc("GET /post", app.HandlePostPage)
 	mux.HandleFunc("POST /post", app.HandlePostSubmit)
 	mux.HandleFunc("POST /api/check-organizer-email", app.HandleCheckOrganizerEmail)
+	mux.HandleFunc("GET /coordinator/login", app.HandleCoordinatorLoginPage)
+	mux.HandleFunc("POST /coordinator/login", app.HandleCoordinatorLoginSubmit)
+	mux.HandleFunc("POST /coordinator/logout", app.HandleCoordinatorLogout)
+	mux.HandleFunc("GET /coordinator/setup", app.HandleCoordinatorSetupPage)
+	mux.HandleFunc("POST /coordinator/setup", app.HandleCoordinatorSetupSubmit)
+	mux.HandleFunc("GET /coordinator/forgot-password", app.HandleCoordinatorForgotPage)
+	mux.HandleFunc("POST /coordinator/forgot-password", app.HandleCoordinatorForgotSubmit)
+	mux.HandleFunc("GET /coordinator", app.HandleCoordinatorDashboard)
 	mux.HandleFunc("GET /organizer/{token}", app.HandleOrganizerPortal)
 	mux.HandleFunc("GET /manage/resend", app.HandleManageResendPage)
 	mux.HandleFunc("POST /manage/resend", app.HandleManageResendSubmit)
@@ -70,14 +78,23 @@ func New(app *handlers.App, webFS fs.FS, cfg config.Config) http.Handler {
 	mux.HandleFunc("POST /manage/{token}/close", app.HandleManageClose)
 	mux.HandleFunc("POST /manage/{token}/applicants/{appID}/delete", app.HandleManageDeleteApplicant)
 
-	// Coordinator Admin routes (zero PII)
+	// Admin routes (zero PII)
 	mux.HandleFunc("GET /admin/login", app.HandleAdminLoginPage)
 	mux.HandleFunc("POST /admin/login", app.HandleAdminLoginSubmit)
 	mux.HandleFunc("POST /admin/logout", app.HandleAdminLogout)
 	mux.HandleFunc("GET /admin", app.HandleAdminDashboard)
+	mux.HandleFunc("GET /admin/queue/partial", app.HandleAdminQueuePartial)
+	mux.HandleFunc("GET /admin/analytics/top-listings/partial", app.HandleAdminTopListingsPartial)
+	mux.HandleFunc("GET /admin/analytics/search-demand/partial", app.HandleAdminSearchDemandPartial)
+	mux.HandleFunc("GET /admin/listings/partial", app.HandleAdminListingsPartial)
+	mux.HandleFunc("GET /admin/coordinators/partial", app.HandleAdminCoordinatorsPartial)
 	mux.HandleFunc("POST /admin/listings/{id}/approve", app.HandleAdminApprove)
 	mux.HandleFunc("POST /admin/listings/{id}/reject", app.HandleAdminReject)
 	mux.HandleFunc("POST /admin/listings/{id}/close", app.HandleAdminClose)
+	mux.HandleFunc("POST /admin/listings/{id}/delete", app.HandleAdminDeleteListing)
+	mux.HandleFunc("POST /admin/listings/{id}/edit", app.HandleAdminEditListing)
+	mux.HandleFunc("POST /admin/coordinators/setup-link", app.HandleAdminGenerateSetupLink)
+	mux.HandleFunc("POST /admin/coordinators/{id}/delete", app.HandleAdminDeleteCoordinator)
 	mux.HandleFunc("POST /admin/lifecycle/sweep", app.HandleAdminLifecycleSweep)
 
 	return withSecurityHeaders(mux)
@@ -88,7 +105,7 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		if strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/organizer/") || strings.HasPrefix(r.URL.Path, "/admin") {
+		if strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/organizer/") || strings.HasPrefix(r.URL.Path, "/coordinator") || strings.HasPrefix(r.URL.Path, "/admin") {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		next.ServeHTTP(w, r)

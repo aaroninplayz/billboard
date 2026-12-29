@@ -33,6 +33,10 @@ func NewApp(s *store.Store, m *notify.Mailer, cfg config.Config, webFS fs.FS) (*
 		"post.html",
 		"manage.html",
 		"resend_manage.html",
+		"organizer_portal.html",
+		"coordinator_login.html",
+		"coordinator_setup.html",
+		"coordinator_forgot.html",
 		"terms.html",
 		"privacy.html",
 		"admin_login.html",
@@ -65,6 +69,19 @@ func (a *App) render(w http.ResponseWriter, name string, status int, data any) {
 	w.WriteHeader(status)
 	if err := t.ExecuteTemplate(w, "layout", data); err != nil {
 		log.Printf("template %s error: %v", name, err)
+	}
+}
+
+func (a *App) renderPartial(w http.ResponseWriter, name, block string, status int, data any) {
+	t, ok := a.Templates[name]
+	if !ok {
+		http.Error(w, "template not found", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	if err := t.ExecuteTemplate(w, block, data); err != nil {
+		log.Printf("template %s#%s error: %v", name, block, err)
 	}
 }
 

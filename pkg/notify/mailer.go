@@ -19,6 +19,11 @@ func New(cfg config.Config) *Mailer {
 	return &Mailer{cfg: cfg}
 }
 
+// IsConfigured reports whether live SMTP delivery is enabled.
+func (m *Mailer) IsConfigured() bool {
+	return m.cfg.SMTPHost != ""
+}
+
 // Send delivers an email or logs it if SMTP is unconfigured.
 func (m *Mailer) Send(to, subject, body string) error {
 	if to == "" {

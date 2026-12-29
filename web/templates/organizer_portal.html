@@ -11,7 +11,15 @@
         {{end}}
       </p>
     </div>
-    <a href="/post?email={{.Organizer.Email}}" class="btn-primary">+ Post Another Opportunity</a>
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <a href="/post?email={{.Organizer.Email}}" class="btn-primary">+ Post Another Opportunity</a>
+      {{if .Authenticated}}
+      <form method="POST" action="/coordinator/logout">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button type="submit" class="btn-secondary">Sign Out</button>
+      </form>
+      {{end}}
+    </div>
   </div>
 
   <!-- Isolated Per-Coordinator Analytics -->
