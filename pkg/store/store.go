@@ -66,7 +66,7 @@ func (s *Store) exec(ctx context.Context, q string, args ...any) (sql.Result, er
 const oppSelectCols = `
 	id, category, title, organizer_name, organizer_email, mode, location, eligibility, description,
 	pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
-	apply_mode, external_url, direct_contact, status, flag_reason, rejection_reason,
+	category_details, apply_mode, external_url, direct_contact, status, flag_reason, rejection_reason,
 	manage_token, renewals_count, views_count, clicks_count, reminded_7d, reminded_1d,
 	created_at, approved_at, expires_at, grace_until
 `
@@ -81,7 +81,7 @@ func scanOpp(row interface {
 		&o.ID, &o.Category, &o.Title, &o.OrganizerName, &o.OrganizerEmail,
 		&o.Mode, &o.Location, &o.Eligibility, &o.Description,
 		&o.PayType, &o.PayDisplay, &o.DurationOrShift, &o.CertificateSupport,
-		&o.EventDate, &o.EventTime, &o.ApplyMode, &o.ExternalURL, &o.DirectContact,
+		&o.EventDate, &o.EventTime, &o.CategoryDetails, &o.ApplyMode, &o.ExternalURL, &o.DirectContact,
 		&o.Status, &o.FlagReason, &o.RejectionReason, &o.ManageToken,
 		&o.RenewalsCount, &o.ViewsCount, &o.ClicksCount, &r7, &r1,
 		&o.CreatedAt, &appAt, &expAt, &graceAt,
@@ -318,18 +318,21 @@ func (s *Store) CreateOpportunity(ctx context.Context, o *models.Opportunity) er
 		}
 	}
 
+	if o.CategoryDetails == "" {
+		o.CategoryDetails = "{}"
+	}
 	var id int64
 	err := s.queryRow(ctx, `
 		INSERT INTO opportunities (
 			category, title, organizer_name, organizer_email, mode, location, eligibility, description,
 			pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
-			apply_mode, external_url, direct_contact, status, flag_reason, manage_token
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			category_details, apply_mode, external_url, direct_contact, status, flag_reason, manage_token
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		RETURNING id
 	`,
 		o.Category, o.Title, o.OrganizerName, o.OrganizerEmail, o.Mode, o.Location, o.Eligibility, o.Description,
 		o.PayType, o.PayDisplay, o.DurationOrShift, o.CertificateSupport, o.EventDate, o.EventTime,
-		o.ApplyMode, o.ExternalURL, o.DirectContact, status, flagReason, o.ManageToken,
+		o.CategoryDetails, o.ApplyMode, o.ExternalURL, o.DirectContact, status, flagReason, o.ManageToken,
 	).Scan(&id)
 	if err != nil {
 		return err
@@ -536,7 +539,162 @@ func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportuni
 		}
 		list = append(list, o)
 	}
-	return list, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range list {
+		if org, err := s.GetOrganizerByEmail(ctx, list[i].OrganizerEmail); err == nil {
+			list[i].OrganizerInfo = &org
+		}
+	}
+	return list, nil
+}
+
+// IsVerifiedOrganizerEmail reports whether email belongs to a verified organizer.
+func (s *Store) IsVerifiedOrganizerEmail(ctx context.Context, email string) (bool, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return false, nil
+	}
+	var verified bool
+	err := s.queryRow(ctx, `SELECT verified FROM organizers WHERE LOWER(email) = ?`, email).Scan(&verified)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return verified, err
+}
+
+// GetOrganizerByEmail fetches an organizer profile by email.
+func (s *Store) GetOrganizerByEmail(ctx context.Context, email string) (models.Organizer, error) {
+	var org models.Organizer
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return org, ErrNotFound
+	}
+	err := s.queryRow(ctx, `
+		SELECT id, email, full_name, role_title, phone, organization, org_website, portal_token, verified, created_at
+		FROM organizers WHERE LOWER(email) = ?
+	`, email).Scan(
+		&org.ID, &org.Email, &org.FullName, &org.RoleTitle, &org.Phone,
+		&org.Organization, &org.OrgWebsite, &org.PortalToken, &org.Verified, &org.CreatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return org, ErrNotFound
+	}
+	return org, err
+}
+
+// UpsertOrganizer creates or updates an organizer profile while preserving existing non-empty fields.
+func (s *Store) UpsertOrganizer(ctx context.Context, org *models.Organizer) error {
+	email := strings.ToLower(strings.TrimSpace(org.Email))
+	if email == "" {
+		return errors.New("email required")
+	}
+	existing, err := s.GetOrganizerByEmail(ctx, email)
+	if err == nil {
+		if org.FullName == "" {
+			org.FullName = existing.FullName
+		}
+		if org.RoleTitle == "" {
+			org.RoleTitle = existing.RoleTitle
+		}
+		if org.Phone == "" {
+			org.Phone = existing.Phone
+		}
+		if org.Organization == "" {
+			org.Organization = existing.Organization
+		}
+		if org.OrgWebsite == "" {
+			org.OrgWebsite = existing.OrgWebsite
+		}
+		org.ID = existing.ID
+		org.PortalToken = existing.PortalToken
+		org.Verified = existing.Verified
+		_, err = s.exec(ctx, `
+			UPDATE organizers
+			SET full_name = ?, role_title = ?, phone = ?, organization = ?, org_website = ?
+			WHERE id = ?
+		`, org.FullName, org.RoleTitle, org.Phone, org.Organization, org.OrgWebsite, existing.ID)
+		return err
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	return s.queryRow(ctx, `
+		INSERT INTO organizers (email, full_name, role_title, phone, organization, org_website, portal_token, verified)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		RETURNING id
+	`, email, org.FullName, org.RoleTitle, org.Phone, org.Organization, org.OrgWebsite, org.PortalToken, false).Scan(&org.ID)
+}
+
+// VerifyOrganizerByEmail marks an organizer as verified (or creates a verified row) and returns it.
+func (s *Store) VerifyOrganizerByEmail(ctx context.Context, email, orgName, fallbackToken string) (models.Organizer, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	org, err := s.GetOrganizerByEmail(ctx, email)
+	if errors.Is(err, ErrNotFound) {
+		org = models.Organizer{
+			Email:        email,
+			Organization: orgName,
+			PortalToken:  fallbackToken,
+			Verified:     true,
+		}
+		err = s.queryRow(ctx, `
+			INSERT INTO organizers (email, organization, portal_token, verified)
+			VALUES (?, ?, ?, ?)
+			RETURNING id
+		`, email, orgName, fallbackToken, true).Scan(&org.ID)
+		return org, err
+	}
+	if err != nil {
+		return org, err
+	}
+	_, err = s.exec(ctx, `UPDATE organizers SET verified = ? WHERE id = ?`, true, org.ID)
+	org.Verified = true
+	return org, err
+}
+
+// GetOrganizerByPortalToken loads a verified organizer and all of their listings with application counts.
+func (s *Store) GetOrganizerByPortalToken(ctx context.Context, token string) (models.Organizer, []models.Opportunity, error) {
+	var org models.Organizer
+	err := s.queryRow(ctx, `
+		SELECT id, email, full_name, role_title, phone, organization, org_website, portal_token, verified, created_at
+		FROM organizers WHERE portal_token = ?
+	`, token).Scan(
+		&org.ID, &org.Email, &org.FullName, &org.RoleTitle, &org.Phone,
+		&org.Organization, &org.OrgWebsite, &org.PortalToken, &org.Verified, &org.CreatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return org, nil, ErrNotFound
+	}
+	if err != nil {
+		return org, nil, err
+	}
+	rows, err := s.query(ctx, fmt.Sprintf(`
+		SELECT %s FROM opportunities
+		WHERE LOWER(organizer_email) = ? AND status != 'deleted'
+		ORDER BY created_at DESC, id DESC
+	`, oppSelectCols), strings.ToLower(org.Email))
+	if err != nil {
+		return org, nil, err
+	}
+	defer rows.Close()
+	var opps []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return org, nil, err
+		}
+		opps = append(opps, o)
+	}
+	if err := rows.Err(); err != nil {
+		return org, nil, err
+	}
+	rows.Close()
+	for i := range opps {
+		_ = s.queryRow(ctx, `SELECT COUNT(*) FROM applications WHERE opportunity_id = ?`, opps[i].ID).Scan(&opps[i].ApplicationsCount)
+	}
+	return org, opps, nil
 }
 
 // ApproveOpportunity approves a listing and sets its expiry window.

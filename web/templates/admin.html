@@ -60,6 +60,21 @@
             <h3 class="font-headline text-title-md pt-gutter-xs">{{.Title}}</h3>
             <p class="text-body-sm text-light-on-surface-variant">{{.OrganizerName}} · {{.Location}} · {{.ApplyMode}}</p>
             <p class="text-body-sm text-light-on-surface">{{.Description}}</p>
+            {{if .OrganizerInfo}}
+            <div class="bg-light-surface-container-low border rounded-sm p-gutter-sm text-body-sm flex flex-wrap gap-gutter-md">
+              <span><strong>Poster Vetting:</strong> {{if .OrganizerInfo.FullName}}{{.OrganizerInfo.FullName}}{{else}}—{{end}}{{if .OrganizerInfo.RoleTitle}} ({{.OrganizerInfo.RoleTitle}}){{end}}</span>
+              {{if .OrganizerInfo.Phone}}<span><strong>Phone:</strong> {{.OrganizerInfo.Phone}}</span>{{end}}
+              {{if .OrganizerInfo.OrgWebsite}}<span><strong>Proof/Site:</strong> {{.OrganizerInfo.OrgWebsite}}</span>{{end}}
+              {{if .OrganizerInfo.Verified}}<span class="pill bg-badge-civic-bg text-badge-civic-ink">Verified Organizer</span>{{end}}
+            </div>
+            {{end}}
+            {{if .DetailPairs}}
+            <div class="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+              {{range .DetailPairs}}
+              <span class="font-mono text-mono-sm bg-light-surface-container-low border rounded-sm px-gutter-sm py-gutter-xs">{{.Label}}: {{.Value}}</span>
+              {{end}}
+            </div>
+            {{end}}
           </div>
 
           <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">

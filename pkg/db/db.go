@@ -74,17 +74,21 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		conn.SetMaxOpenConns(5)
 		conn.SetMaxIdleConns(2)
 		conn.SetConnMaxLifetime(5 * time.Minute)
-		// Fast cold-start path: skip DDL + seed count if tables already exist.
+		// Fast cold-start path: skip DDL + seed count if tables & new columns already exist.
 		var probe int
+		var probeStr string
 		errOpp := conn.QueryRow(`SELECT 1 FROM opportunities LIMIT 1`).Scan(&probe)
 		errRL := conn.QueryRow(`SELECT 1 FROM rate_limits LIMIT 1`).Scan(&probe)
-		if errOpp == nil && errRL == nil {
+		errOrg := conn.QueryRow(`SELECT 1 FROM organizers LIMIT 1`).Scan(&probe)
+		errCol := conn.QueryRow(`SELECT category_details FROM opportunities LIMIT 1`).Scan(&probeStr)
+		if errOpp == nil && errRL == nil && errOrg == nil && errCol == nil {
 			return conn, nil
 		}
 		if _, err := conn.Exec(migrationsPGSQL); err != nil {
 			_ = conn.Close()
 			return nil, fmt.Errorf("run postgres migrations: %w", err)
 		}
+		_, _ = conn.Exec(`ALTER TABLE opportunities ADD COLUMN IF NOT EXISTS category_details TEXT NOT NULL DEFAULT '{}'`)
 	} else {
 		conn, err = sql.Open("sqlite", dsnOrPath)
 		if err != nil {
@@ -94,6 +98,11 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		if _, err := conn.Exec(migrationsSQL); err != nil {
 			_ = conn.Close()
 			return nil, fmt.Errorf("run migrations: %w", err)
+		}
+		// Ensure category_details exists on pre-existing local SQLite databases
+		var probeStr string
+		if err := conn.QueryRow(`SELECT category_details FROM opportunities LIMIT 1`).Scan(&probeStr); err != nil && err != sql.ErrNoRows {
+			_, _ = conn.Exec(`ALTER TABLE opportunities ADD COLUMN category_details TEXT NOT NULL DEFAULT '{}'`)
 		}
 	}
 

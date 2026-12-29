@@ -59,6 +59,8 @@ func New(app *handlers.App, webFS fs.FS, cfg config.Config) http.Handler {
 	// Organizer / Poster routes (tokenized private access)
 	mux.HandleFunc("GET /post", app.HandlePostPage)
 	mux.HandleFunc("POST /post", app.HandlePostSubmit)
+	mux.HandleFunc("POST /api/check-organizer-email", app.HandleCheckOrganizerEmail)
+	mux.HandleFunc("GET /organizer/{token}", app.HandleOrganizerPortal)
 	mux.HandleFunc("GET /manage/resend", app.HandleManageResendPage)
 	mux.HandleFunc("POST /manage/resend", app.HandleManageResendSubmit)
 	mux.HandleFunc("GET /manage/{token}", app.HandleManageView)
@@ -86,7 +88,7 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		if strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/admin") {
+		if strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/organizer/") || strings.HasPrefix(r.URL.Path, "/admin") {
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		}
 		next.ServeHTTP(w, r)

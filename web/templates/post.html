@@ -1,7 +1,7 @@
 {{define "content"}}
 <style>
   .composer-shell {
-    max-width: 760px;
+    max-width: 780px;
     width: 100%;
     margin: 0 auto;
     padding: 24px 16px 64px;
@@ -42,7 +42,7 @@
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 100ms ease;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
   .composer-step-pill:hover { border-color: var(--primary); color: var(--ink); }
   .composer-step-pill.is-active {
@@ -127,10 +127,7 @@
     gap: 4px;
     transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
   }
-  .choice-card:hover {
-    border-color: var(--primary);
-    transform: translateY(-1px);
-  }
+  .choice-card:hover { border-color: var(--primary); transform: translateY(-1px); }
   .choice-card.is-selected {
     border-color: var(--primary);
     background: var(--secondary-container);
@@ -146,11 +143,7 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .choice-card-desc {
-    font-size: 13px;
-    color: var(--ink-muted);
-    line-height: 1.35;
-  }
+  .choice-card-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.35; }
   .editorial-input-title {
     width: 100%;
     border: none;
@@ -193,10 +186,7 @@
     outline: none;
     transition: border-color 150ms ease, background-color 150ms ease;
   }
-  .editorial-textarea:focus {
-    border-color: var(--primary);
-    background: var(--surface-lowest);
-  }
+  .editorial-textarea:focus { border-color: var(--primary); background: var(--surface-lowest); }
   .prompt-label {
     font-family: "Lato", sans-serif;
     font-size: 13px;
@@ -205,12 +195,7 @@
     display: block;
     margin-bottom: 4px;
   }
-  .chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .suggest-chip {
     padding: 6px 12px;
     min-height: 34px;
@@ -268,6 +253,15 @@
     font-size: 14px;
     font-weight: 700;
   }
+  .composer-verified-banner {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--secondary-container);
+    color: var(--ink);
+    border: 1px solid var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+  }
 </style>
 
 <main class="composer-shell">
@@ -277,11 +271,10 @@
 
   {{if .Submitted}}
   <section class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-xl flex flex-col gap-gutter-md">
-    <h1 class="font-headline text-headline-md">Listing submitted for review</h1>
-    <p class="text-body-md">A coordinator will review your listing shortly. We also generated your private management link (sent to your email in production):</p>
-    <div class="bg-light-surface-container-lowest border rounded-sm p-gutter-md font-mono text-mono-sm">
-      <a href="/manage/{{.ManageToken}}" class="underline text-light-primary">/manage/{{.ManageToken}}</a>
-    </div>
+    <h1 class="font-headline text-headline-md">Listing submitted for verification</h1>
+    <p class="text-body-md">
+      Thank you! A coordinator will review your submission and organizer details shortly. Once confirmed, we will email your private <strong>Organizer Portal</strong> link so you can track views, clicks, and applicants.
+    </p>
     <div>
       <a href="/" class="btn-primary">Return to Main Board</a>
     </div>
@@ -297,11 +290,11 @@
       <div id="composer-progress" class="composer-progress-fill"></div>
     </div>
     <nav class="composer-steps-nav" aria-label="Composer steps">
-      <button type="button" class="composer-step-pill is-active" data-goto="1">1. Category</button>
-      <button type="button" class="composer-step-pill" data-goto="2">2. Pitch</button>
-      <button type="button" class="composer-step-pill" data-goto="3">3. Logistics</button>
-      <button type="button" class="composer-step-pill" data-goto="4">4. Terms</button>
-      <button type="button" class="composer-step-pill" data-goto="5">5. Publish</button>
+      <button type="button" class="composer-step-pill is-active" data-goto="1">1. Organizer</button>
+      <button type="button" class="composer-step-pill" data-goto="2">2. Category</button>
+      <button type="button" class="composer-step-pill" data-goto="3">3. Pitch</button>
+      <button type="button" class="composer-step-pill" data-goto="4">4. Deep Dive</button>
+      <button type="button" class="composer-step-pill" data-goto="5">5. Terms &amp; Launch</button>
     </nav>
   </div>
 
@@ -309,7 +302,6 @@
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
 
-    <!-- Real synced fields for backend submission -->
     <input type="hidden" id="post-cat" name="category" value="{{if .Prefill.Category}}{{.Prefill.Category}}{{else}}internships{{end}}">
     <input type="hidden" id="post-mode" name="mode" value="{{if .Prefill.Mode}}{{.Prefill.Mode}}{{else}}in-person{{end}}">
     <input type="hidden" id="post-paytype" name="pay_type" value="{{if .Prefill.PayType}}{{.Prefill.PayType}}{{else}}stipend{{end}}">
@@ -317,12 +309,61 @@
 
     <div id="composer-step-err" class="composer-inline-err" hidden></div>
 
-    <!-- STEP 1: CATEGORY -->
+    <!-- STEP 1: EMAIL-FIRST & ORGANIZER VETTING -->
     <section class="composer-panel is-active" data-step="1">
       <div>
-        <span class="composer-kicker">Step 01 · Choose Track</span>
-        <h1 class="composer-question">What are you putting on the board?</h1>
-        <p class="composer-sub">Pick one — the next questions adapt to match what you're offering.</p>
+        <span class="composer-kicker">Step 01 · Organizer Check</span>
+        <h1 class="composer-question">First, what's your email?</h1>
+        <p class="composer-sub">If you've already been verified on The Billboard, we'll skip the extra personal questions and fast-track your post.</p>
+      </div>
+
+      <div>
+        <label for="post-email" class="prompt-label">Organizer email (private — used for your portal link after approval)</label>
+        <input id="post-email" name="organizer_email" type="email" required class="editorial-input-title" value="{{.Prefill.OrganizerEmail}}" placeholder="you@organization.org">
+      </div>
+
+      <div id="returning-badge" class="composer-verified-banner" hidden>
+        Verified organizer email recognized — personal vetting skipped!
+      </div>
+
+      <div id="new-organizer-vetting" hidden class="flex flex-col gap-gutter-md">
+        <p class="text-body-sm text-light-on-surface-variant">
+          Looks like this is your first listing with this email. Share a few quick details for coordinator verification (never shown publicly):
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div>
+            <label for="org-contact-name" class="prompt-label">Your full name</label>
+            <input id="org-contact-name" name="organizer_contact_name" type="text" class="editorial-input-line" placeholder="e.g. Ananya Rao">
+          </div>
+          <div>
+            <label for="org-role" class="prompt-label">Your role / designation</label>
+            <input id="org-role" name="organizer_role" type="text" class="editorial-input-line" placeholder="e.g. Program Coordinator / Founder">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div>
+            <label for="org-phone" class="prompt-label">Verification phone / WhatsApp</label>
+            <input id="org-phone" name="organizer_phone" type="text" class="editorial-input-line" placeholder="e.g. +91 98450 11223">
+          </div>
+          <div>
+            <label for="org-web" class="prompt-label">Org website or social link (optional)</label>
+            <input id="org-web" name="organizer_website" type="text" class="editorial-input-line" placeholder="e.g. https://org.org or Instagram">
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-footer">
+        <span class="text-body-sm text-light-on-surface-variant" id="step1-status">We'll check if you're already registered</span>
+        <button type="button" id="btn-check-email" class="btn-primary">Check &amp; Continue →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: CATEGORY -->
+    <section class="composer-panel" data-step="2">
+      <div>
+        <span class="composer-kicker">Step 02 · Choose Track</span>
+        <h2 class="composer-question">What are you putting on the board?</h2>
+        <p class="composer-sub">Pick one — all questions in the next steps adapt to match it.</p>
       </div>
       <div class="choice-grid" id="cat-cards">
         <button type="button" class="choice-card" data-cat="skill-development">
@@ -347,15 +388,15 @@
         </button>
       </div>
       <div class="composer-footer">
-        <span class="text-body-sm text-light-on-surface-variant" id="step1-hint">Tailors questions for Internships</span>
-        <button type="button" class="btn-primary" data-next="2">Continue →</button>
+        <button type="button" class="composer-btn-ghost" data-prev="1">← Back</button>
+        <button type="button" class="btn-primary" data-next="3">Continue →</button>
       </div>
     </section>
 
-    <!-- STEP 2: PITCH & STORY -->
-    <section class="composer-panel" data-step="2">
+    <!-- STEP 3: PITCH & STORY -->
+    <section class="composer-panel" data-step="3">
       <div>
-        <span class="composer-kicker" id="kicker-2">Step 02 · The Pitch</span>
+        <span class="composer-kicker">Step 03 · The Pitch</span>
         <h2 class="composer-question" id="q-title">What role will the intern step into?</h2>
         <p class="composer-sub" id="sub-title">Write it like a real headline — clear, specific, and jargon-free.</p>
       </div>
@@ -375,17 +416,17 @@
       </div>
 
       <div class="composer-footer">
-        <button type="button" class="composer-btn-ghost" data-prev="1">← Back</button>
-        <button type="button" class="btn-primary" data-next="3">Next: Where &amp; Who →</button>
+        <button type="button" class="composer-btn-ghost" data-prev="2">← Back</button>
+        <button type="button" class="btn-primary" data-next="4">Next: Deep-Dive Questions →</button>
       </div>
     </section>
 
-    <!-- STEP 3: LOGISTICS & CATEGORY SPECIFICS -->
-    <section class="composer-panel" data-step="3">
+    <!-- STEP 4: CATEGORY-ADAPTIVE DEEP DIVE -->
+    <section class="composer-panel" data-step="4">
       <div>
-        <span class="composer-kicker" id="kicker-3">Step 03 · Logistics &amp; Fit</span>
-        <h2 class="composer-question" id="q-logistics">Where does it happen, and who is it for?</h2>
-        <p class="composer-sub">Tap chips to fill quickly, or type your own details.</p>
+        <span class="composer-kicker" id="kicker-4">Step 04 · Category Deep Dive</span>
+        <h2 class="composer-question" id="q-deep">Tell us the specifics for this listing</h2>
+        <p class="composer-sub">Tap chips to fill quickly, or type your own answers.</p>
       </div>
 
       <div>
@@ -406,19 +447,20 @@
         </div>
       </div>
 
-      <div>
-        <label for="post-loc" class="prompt-label" id="lbl-loc">Neighborhood, campus, or city</label>
-        <input id="post-loc" name="location" type="text" required class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+        <div>
+          <label for="post-loc" class="prompt-label">Neighborhood, campus, or city</label>
+          <input id="post-loc" name="location" type="text" required class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+        </div>
+        <div>
+          <label for="post-elig" class="prompt-label">Who should apply?</label>
+          <input id="post-elig" name="eligibility" type="text" required class="editorial-input-line" value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
+          <div class="chip-row" id="elig-chips"></div>
+        </div>
       </div>
 
-      <div>
-        <label for="post-elig" class="prompt-label" id="lbl-elig">Who should apply?</label>
-        <input id="post-elig" name="eligibility" type="text" required class="editorial-input-line" value="{{.Prefill.Eligibility}}" placeholder="e.g. College students &amp; youth 18+">
-        <div class="chip-row" id="elig-chips"></div>
-      </div>
-
-      <!-- Non-Event Category Specifics -->
-      <div id="non-event-fields" class="flex flex-col gap-gutter-md">
+      <!-- Non-Event Base Fields -->
+      <div id="non-event-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <div>
           <label for="post-dur" class="prompt-label" id="lbl-dur">Duration or schedule</label>
           <input id="post-dur" name="duration_or_shift" type="text" class="editorial-input-line" value="{{.Prefill.DurationOrShift}}" placeholder="e.g. 6 weeks · Evenings">
@@ -431,7 +473,7 @@
         </div>
       </div>
 
-      <!-- Event-Specific Date & Time -->
+      <!-- Event Base Fields -->
       <div id="event-fields" hidden class="flex flex-col gap-gutter-md">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div>
@@ -446,18 +488,21 @@
         <div class="chip-row" id="evtime-chips"></div>
       </div>
 
+      <!-- Dynamic Category-Specific Extra Questions -->
+      <div id="dynamic-extra-questions" class="flex flex-col gap-gutter-md pt-gutter-sm border-t"></div>
+
       <div class="composer-footer">
-        <button type="button" class="composer-btn-ghost" data-prev="2">← Back</button>
-        <button type="button" class="btn-primary" data-next="4">Next: Pay / Fee →</button>
+        <button type="button" class="composer-btn-ghost" data-prev="3">← Back</button>
+        <button type="button" class="btn-primary" data-next="5">Next: Terms &amp; Launch →</button>
       </div>
     </section>
 
-    <!-- STEP 4: PAY / COST & REACH -->
-    <section class="composer-panel" data-step="4">
+    <!-- STEP 5: TERMS, REACH & LAUNCH -->
+    <section class="composer-panel" data-step="5">
       <div>
-        <span class="composer-kicker" id="kicker-4">Step 04 · Terms &amp; Reach</span>
-        <h2 class="composer-question" id="q-pay">Is it free, stipended, or paid?</h2>
-        <p class="composer-sub">Be upfront — clear compensation or fee info builds immediate trust.</p>
+        <span class="composer-kicker">Step 05 · Terms &amp; Publish</span>
+        <h2 class="composer-question">Compensation, reach &amp; live preview</h2>
+        <p class="composer-sub">Be upfront about pay or fees — clear details get 2× more quality applicants.</p>
       </div>
 
       <div class="choice-grid-3" id="pay-cards">
@@ -476,7 +521,7 @@
       </div>
 
       <div>
-        <label for="post-paydisp" class="prompt-label" id="lbl-paydisp">How should it appear on the card?</label>
+        <label for="post-paydisp" class="prompt-label">How should pay/fee appear on the card?</label>
         <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. ₹8,000/mo or Free">
         <div class="chip-row" id="pay-chips"></div>
       </div>
@@ -486,7 +531,7 @@
         <div class="choice-grid-3" id="apply-cards">
           <button type="button" class="choice-card" data-apply="quick">
             <span class="choice-card-title">Quick Apply</span>
-            <span class="choice-card-desc">Built-in 1-minute form in your private link</span>
+            <span class="choice-card-desc">Built-in 1-minute form in your Organizer Portal</span>
           </button>
           <button type="button" class="choice-card" data-apply="direct">
             <span class="choice-card-title">Direct Contact</span>
@@ -509,20 +554,6 @@
         <input id="post-exturl" name="external_url" type="url" class="editorial-input-line" value="{{.Prefill.ExternalURL}}" placeholder="https://...">
       </div>
 
-      <div class="composer-footer">
-        <button type="button" class="composer-btn-ghost" data-prev="3">← Back</button>
-        <button type="button" class="btn-primary" data-next="5">Review &amp; Publish →</button>
-      </div>
-    </section>
-
-    <!-- STEP 5: PREVIEW & LAUNCH -->
-    <section class="composer-panel" data-step="5">
-      <div>
-        <span class="composer-kicker">Step 05 · Preview &amp; Publish</span>
-        <h2 class="composer-question">Here's how it'll look on The Billboard</h2>
-        <p class="composer-sub">Add your private email for your management link &amp; 30-day renewal reminder.</p>
-      </div>
-
       <div class="preview-card" aria-live="polite">
         <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
           <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">INTERNSHIPS</span>
@@ -533,18 +564,9 @@
         <p class="text-body-sm text-light-on-surface" id="prev-desc" style="opacity:0.9;">Your description will appear here.</p>
       </div>
 
-      <div>
-        <label for="post-email" class="prompt-label">Private organizer email (never shown publicly)</label>
-        <input id="post-email" name="organizer_email" type="email" required class="editorial-input-line" value="{{.Prefill.OrganizerEmail}}" placeholder="coordinator@org.org">
-      </div>
-
-      <p class="text-body-sm text-light-on-surface-variant">
-        Listings stay active for 30 days (events expire after their event date) and go live after coordinator review.
-      </p>
-
       <div class="composer-footer">
         <button type="button" class="composer-btn-ghost" data-prev="4">← Back</button>
-        <button type="submit" class="btn-primary">Submit Listing for Review →</button>
+        <button type="submit" class="btn-primary">Submit for Coordinator Review →</button>
       </div>
     </section>
   </form>
@@ -556,10 +578,45 @@
   var form = document.getElementById('post-composer-form');
   if (!form) return;
 
+  var EXTRA_QUESTIONS = {
+    'skill-development': [
+      { key: 'skill_level', label: 'Skill level', ph: 'e.g. Beginner-friendly', chips: ['Beginner-friendly', 'Intermediate', 'All Levels'] },
+      { key: 'batch_size', label: 'Cohort / batch size', ph: 'e.g. 25 learners max', chips: ['15–20 Seats', '30 Max', 'Open Cohort'] },
+      { key: 'prerequisites', label: 'Prerequisites (if any)', ph: 'e.g. None, just curiosity', chips: ['None', 'Basic English', '10th Pass+'] },
+      { key: 'tools_needed', label: 'Laptop / tools required?', ph: 'e.g. Bring smartphone or laptop', chips: ['No Laptop Needed', 'Bring Laptop', 'Lab Systems Provided'] }
+    ],
+    'vocational-training': [
+      { key: 'hands_on_split', label: 'Practical vs classroom split', ph: 'e.g. 80% Hands-on / 20% Theory', chips: ['80% Practical / 20% Theory', '70% Lab / 30% Class', '100% Workshop'] },
+      { key: 'equipment', label: 'Tools & safety gear provided?', ph: 'e.g. Toolkit & PPE provided', chips: ['Tools & Kit Provided', 'Lab Access Included', 'Bring Own Basic Kit'] },
+      { key: 'batch_size', label: 'Batch capacity', ph: 'e.g. 20 trainees per batch', chips: ['15 Trainees', '25 Trainees', 'Rolling Intake'] },
+      { key: 'placement_tieups', label: 'Job / apprenticeship tie-ups', ph: 'e.g. Connected to 12 local workshops', chips: ['Partner Placement', 'Apprenticeship Track', 'Self-Employment Support'] }
+    ],
+    'internships': [
+      { key: 'openings', label: 'How many intern openings?', ph: 'e.g. 3 positions', chips: ['1 Opening', '2–3 Openings', '5+ Openings'] },
+      { key: 'weekly_hours', label: 'Expected weekly commitment', ph: 'e.g. 20 hrs/week · Flexible with classes', chips: ['15–20 hrs/wk (Flexible)', '30 hrs/wk', 'Full-time (40 hrs/wk)'] },
+      { key: 'mentorship', label: 'Who mentors the intern?', ph: 'e.g. Weekly 1-on-1 with Design Lead', chips: ['Weekly 1-on-1 Mentor', 'Direct Founder Access', 'Team Lead Support'] },
+      { key: 'selection_process', label: 'Selection steps', ph: 'e.g. Short portfolio + 15-min call', chips: ['15-min Intro Call', 'Short Task + Call', 'Resume Review Only'] },
+      { key: 'ppo_chance', label: 'Full-time / PPO conversion?', ph: 'e.g. Yes, based on performance', chips: ['PPO Opportunity', 'Project-Only', 'Possible Extension'] }
+    ],
+    'employment': [
+      { key: 'openings', label: 'Number of vacancies', ph: 'e.g. 2 openings', chips: ['1 Vacancy', '2–5 Vacancies', 'Multiple Roles'] },
+      { key: 'work_days', label: 'Work week / days', ph: 'e.g. Mon–Sat (Sunday off)', chips: ['Mon–Fri', 'Mon–Sat', 'Rotational Shifts'] },
+      { key: 'min_qualification', label: 'Minimum qualification', ph: 'e.g. Any graduate or diploma', chips: ['10th / 12th Pass', 'Diploma / ITI', 'Graduate', 'Skills > Degree'] },
+      { key: 'interview_mode', label: 'Interview process', ph: 'e.g. Direct walk-in or phone screening', chips: ['Walk-in Interview', 'Phone + In-person', '1-Round Video Call'] },
+      { key: 'benefits', label: 'Benefits & perks', ph: 'e.g. PF, ESI, travel allowance', chips: ['PF / ESI', 'Travel Allowance', 'Paid Training + Bonus'] }
+    ],
+    'events': [
+      { key: 'event_type', label: 'Event format', ph: 'e.g. Career Fair / Hackathon / Drive', chips: ['Career Fair', 'Hackathon', 'Walk-in Drive', 'Workshop / Talk'] },
+      { key: 'capacity', label: 'Total seats / capacity', ph: 'e.g. 150 seats (first-come)', chips: ['50 Seats', '150 Seats', 'Open Walk-in'] },
+      { key: 'speakers_orgs', label: 'Featured speakers or companies', ph: 'e.g. 12 local startups & NGOs hiring', chips: ['Local Employers', 'Industry Mentors', 'Community Leaders'] },
+      { key: 'what_to_bring', label: 'What should attendees bring?', ph: 'e.g. 2 printed resumes & student ID', chips: ['Printed Resumes', 'Laptop + Charger', 'Student / Govt ID', 'Nothing Needed'] },
+      { key: 'rsvp_deadline', label: 'Registration / RSVP deadline', ph: 'e.g. Register 2 days before event', chips: ['Walk-in Allowed', 'RSVP 24h Prior', 'Limited Spots — Register Early'] }
+    ]
+  };
+
   var CAT_CONFIG = {
     'skill-development': {
       label: 'Skills',
-      hint: 'Tailors questions for workshops, cohorts & classes',
       qTitle: 'What skill will they walk away with?',
       subTitle: 'Name the specific craft, tool, or subject they will practice.',
       phTitle: 'e.g. Python & Data Literacy Cohort',
@@ -580,7 +637,6 @@
     },
     'vocational-training': {
       label: 'Vocational',
-      hint: 'Tailors questions for hands-on trades & certifications',
       qTitle: 'What trade or craft are you training for?',
       subTitle: 'Be clear about the practical skill or certification earned.',
       phTitle: 'e.g. Solar PV Technician Training',
@@ -601,7 +657,6 @@
     },
     'internships': {
       label: 'Internships',
-      hint: 'Tailors questions for student & fresher internships',
       qTitle: 'What role will the intern step into?',
       subTitle: 'Write it like a real headline — clear, specific, and jargon-free.',
       phTitle: 'e.g. Community Media & Design Intern',
@@ -622,7 +677,6 @@
     },
     'employment': {
       label: 'Jobs',
-      hint: 'Tailors questions for part-time, full-time & local jobs',
       qTitle: "What's the role you're hiring for?",
       subTitle: 'State the exact job title so local candidates recognize it immediately.',
       phTitle: 'e.g. Junior IT Support Technician',
@@ -643,7 +697,6 @@
     },
     'events': {
       label: 'Events',
-      hint: 'Tailors questions for drives, hackathons & meetups',
       qTitle: "What's the event called?",
       subTitle: 'Give it a punchy title that tells people why they should show up.',
       phTitle: 'e.g. Bengaluru Youth Tech & Career Fair',
@@ -651,9 +704,7 @@
       phOrg: 'e.g. Open Civic Network',
       lblDesc: "What's happening at this event?",
       phDesc: 'Speakers, stalls, spot interviews, activities, and what to bring...',
-      lblDur: '', phDur: '', lblCert: '', phCert: '',
       eligChips: ['Open to All', 'Students & Youth', 'RSVP Required', 'Bring Resume'],
-      durChips: [], certChips: [],
       evtimeChips: ['9:30 AM – 1:30 PM', '2:00 PM – 6:00 PM', '10:00 AM – 5:00 PM (Full Day)'],
       payLabels: ['Free Entry', 'Grant / Travel', 'Ticketed'],
       payDescs: ['Free registration / walk-in', 'Travel or meal support', 'Paid entry ticket'],
@@ -662,6 +713,10 @@
   };
 
   var curStep = 1;
+  var emailChecked = false;
+  var isKnownVerified = false;
+  var extraValues = {};
+
   var catInput = document.getElementById('post-cat');
   var modeInput = document.getElementById('post-mode');
   var payInput = document.getElementById('post-paytype');
@@ -686,6 +741,7 @@
       b.textContent = txt;
       b.addEventListener('click', function () {
         targetInput.value = txt;
+        extraValues[targetInput.name] = txt;
         box.querySelectorAll('.suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
         b.classList.add('is-picked');
         updatePreview();
@@ -694,11 +750,42 @@
     });
   }
 
+  function renderExtraQuestions(cat) {
+    var host = document.getElementById('dynamic-extra-questions');
+    if (!host) return;
+    host.innerHTML = '';
+    var qs = EXTRA_QUESTIONS[cat] || [];
+    qs.forEach(function (q) {
+      var wrap = document.createElement('div');
+      var lbl = document.createElement('label');
+      lbl.className = 'prompt-label';
+      var id = 'extra-' + q.key;
+      lbl.setAttribute('for', id);
+      lbl.textContent = q.label;
+
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.id = id;
+      inp.name = 'detail_' + q.key;
+      inp.className = 'editorial-input-line';
+      inp.placeholder = q.ph;
+      if (extraValues[inp.name]) inp.value = extraValues[inp.name];
+      inp.addEventListener('input', function () { extraValues[inp.name] = inp.value; });
+
+      var chips = document.createElement('div');
+      chips.className = 'chip-row';
+      chips.id = 'chips-' + q.key;
+
+      wrap.appendChild(lbl);
+      wrap.appendChild(inp);
+      wrap.appendChild(chips);
+      host.appendChild(wrap);
+      renderChips(chips.id, q.chips, inp);
+    });
+  }
+
   function applyCategoryConfig(cat) {
     var cfg = CAT_CONFIG[cat] || CAT_CONFIG['internships'];
-    var hint = document.getElementById('step1-hint');
-    if (hint) hint.textContent = cfg.hint;
-
     document.getElementById('q-title').textContent = cfg.qTitle;
     document.getElementById('sub-title').textContent = cfg.subTitle;
     document.getElementById('post-title').placeholder = cfg.phTitle;
@@ -722,6 +809,7 @@
     }
     renderChips('elig-chips', cfg.eligChips, document.getElementById('post-elig'));
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
+    renderExtraQuestions(cat);
 
     document.getElementById('pay-lbl-free').textContent = cfg.payLabels[0];
     document.getElementById('pay-lbl-stipend').textContent = cfg.payLabels[1];
@@ -771,16 +859,25 @@
 
   function validateStep(step) {
     showErr('');
-    if (step === 2) {
+    if (step === 1) {
+      var em = document.getElementById('post-email').value.trim();
+      if (!em || em.indexOf('@') < 1) { showErr('Enter a valid organizer email first.'); return false; }
+      if (emailChecked && !isKnownVerified) {
+        if (!document.getElementById('org-contact-name').value.trim()) {
+          showErr('Please enter your full name for coordinator verification.'); return false;
+        }
+      }
+    }
+    if (step === 3) {
       if (!document.getElementById('post-title').value.trim()) { showErr('Give your listing a title first.'); return false; }
       if (!document.getElementById('post-org').value.trim()) { showErr('Add the organizer or organization name.'); return false; }
       if (!document.getElementById('post-desc').value.trim()) { showErr('Add a short description so applicants know what to expect.'); return false; }
     }
-    if (step === 3) {
+    if (step === 4) {
       if (!document.getElementById('post-loc').value.trim()) { showErr('Add a location (or "Remote / Online").'); return false; }
       if (!document.getElementById('post-elig').value.trim()) { showErr('Specify who is eligible to apply.'); return false; }
     }
-    if (step === 4) {
+    if (step === 5) {
       if (applyInput.value === 'direct' && !document.getElementById('post-direct').value.trim()) {
         showErr('Add your WhatsApp, phone, or walk-in details.'); return false;
       }
@@ -810,11 +907,82 @@
     updatePreview();
   }
 
+  var emailInput = document.getElementById('post-email');
+  var checkBtn = document.getElementById('btn-check-email');
+  var vettingBox = document.getElementById('new-organizer-vetting');
+  var returningBadge = document.getElementById('returning-badge');
+  var step1Status = document.getElementById('step1-status');
+
+  if (emailInput) {
+    emailInput.addEventListener('input', function () {
+      emailChecked = false;
+      isKnownVerified = false;
+      if (vettingBox) vettingBox.hidden = true;
+      if (returningBadge) returningBadge.hidden = true;
+      if (checkBtn) checkBtn.textContent = 'Check & Continue →';
+      if (step1Status) step1Status.textContent = "We'll check if you're already registered";
+    });
+  }
+
+  if (checkBtn) {
+    checkBtn.addEventListener('click', function () {
+      var em = emailInput.value.trim();
+      if (!em || em.indexOf('@') < 1) {
+        showErr('Please enter a valid email address.');
+        return;
+      }
+      if (emailChecked) {
+        if (validateStep(1)) goToStep(2);
+        return;
+      }
+      checkBtn.disabled = true;
+      checkBtn.textContent = 'Checking...';
+      fetch('/api/check-organizer-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: em })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          emailChecked = true;
+          isKnownVerified = !!(data && data.known_verified);
+          if (isKnownVerified) {
+            if (returningBadge) returningBadge.hidden = false;
+            if (vettingBox) vettingBox.hidden = true;
+            goToStep(2);
+          } else {
+            if (returningBadge) returningBadge.hidden = true;
+            if (vettingBox) vettingBox.hidden = false;
+            if (step1Status) step1Status.textContent = 'New organizer — fill quick verification above';
+            checkBtn.textContent = 'Continue to Category →';
+          }
+        })
+        .catch(function () {
+          emailChecked = true;
+          isKnownVerified = false;
+          if (vettingBox) vettingBox.hidden = false;
+          checkBtn.textContent = 'Continue to Category →';
+        })
+        .finally(function () {
+          checkBtn.disabled = false;
+        });
+    });
+  }
+
+  // Pre-fill email from ?email=... query parameter if coming from Organizer Portal
+  try {
+    var qp = new URLSearchParams(window.location.search);
+    var qEmail = qp.get('email');
+    if (qEmail && emailInput && !emailInput.value) {
+      emailInput.value = qEmail;
+    }
+  } catch (e) {}
+
   document.querySelectorAll('#cat-cards .choice-card').forEach(function (c) {
     c.addEventListener('click', function () {
       catInput.value = c.getAttribute('data-cat');
       applyCategoryConfig(catInput.value);
-      goToStep(2);
+      goToStep(3);
     });
   });
 
@@ -860,23 +1028,18 @@
   document.querySelectorAll('.composer-step-pill').forEach(function (pill) {
     pill.addEventListener('click', function () {
       var target = parseInt(pill.getAttribute('data-goto'), 10);
-      if (target < curStep || validateStep(curStep)) goToStep(target);
+      if (target < curStep || (emailChecked && validateStep(curStep))) goToStep(target);
     });
   });
 
   form.addEventListener('input', updatePreview);
   form.addEventListener('submit', function (e) {
-    for (var s = 2; s <= 4; s++) {
+    for (var s = 1; s <= 5; s++) {
       if (!validateStep(s)) {
         e.preventDefault();
         goToStep(s);
         return;
       }
-    }
-    var em = document.getElementById('post-email').value.trim();
-    if (!em || em.indexOf('@') < 1) {
-      e.preventDefault();
-      showErr('Please enter a valid private email for your management link.');
     }
   });
 
