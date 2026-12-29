@@ -788,14 +788,28 @@
             </div>
           </div>
 
-          <div>
-            <label for="voc-split" class="prompt-label">Hands-on practical vs classroom theory split</label>
-            <input id="voc-split" name="detail_hands_on_split" type="text" class="editorial-input-line" placeholder="e.g. 80% Practical / 20% Theory">
-            <div class="chip-row" id="voc-split-chips">
-              <button type="button" class="suggest-chip" data-val="80% Practical / 20% Theory">80% Practical / 20% Theory</button>
-              <button type="button" class="suggest-chip" data-val="70% Lab / 30% Theory">70% Lab / 30% Theory</button>
-              <button type="button" class="suggest-chip" data-val="100% On-Site Workshop">100% On-Site Workshop</button>
+          </div>
+        </div>
+
+        <!-- Section 3b: Practical vs Theory Split (Slider + Two Separate Counters) -->
+        <div class="deep-section">
+          <span class="deep-section-title">3b · Practical vs Theory Split</span>
+          <input type="hidden" id="voc-split" name="detail_hands_on_split" value="80% Practical / 20% Theory">
+          <div class="grid grid-cols-2 gap-gutter-md">
+            <div class="level-slider-box" style="background: var(--surface-lowest); align-items: center;">
+              <span class="prompt-label" style="margin:0;">Hands-On Practical</span>
+              <strong class="font-headline text-headline-md" id="voc-prac-pct" style="color: var(--primary);">80%</strong>
             </div>
+            <div class="level-slider-box" style="background: var(--surface-lowest); align-items: center;">
+              <span class="prompt-label" style="margin:0;">Classroom Theory</span>
+              <strong class="font-headline text-headline-md" id="voc-theo-pct" style="color: var(--ink-muted);">20%</strong>
+            </div>
+          </div>
+          <input id="voc-split-range" type="range" min="0" max="100" step="5" value="80" class="level-slider" aria-label="Hands-on practical percentage">
+          <div class="level-ticks">
+            <span>0% Practical (All Theory)</span>
+            <span>50% / 50%</span>
+            <span>100% Hands-On</span>
           </div>
         </div>
 
@@ -862,7 +876,137 @@
         </div>
       </div>
 
-      <!-- Generic Non-Event Block (for Internships / Jobs) -->
+      <!-- INTERNSHIPS DEEP DIVE (dedicated sections, Skills & Vocational untouched) -->
+      <div id="internships-deep-block" hidden class="flex flex-col gap-gutter-md">
+        <!-- Section 3: Internship Schedule & Commitment -->
+        <div class="deep-section">
+          <span class="deep-section-title">3 · Internship Schedule &amp; Commitment</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div>
+              <label for="int-start" class="prompt-label">Start date</label>
+              <input id="int-start" name="detail_start_date" type="date" class="editorial-input-line">
+            </div>
+            <div>
+              <label for="int-end" class="prompt-label">End date</label>
+              <input id="int-end" name="detail_end_date" type="date" class="editorial-input-line">
+            </div>
+          </div>
+
+          <div class="level-slider-box" style="background: var(--surface-lowest);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="prompt-label" style="margin:0;">Weekly commitment</span>
+              <strong class="font-headline text-title-md" id="int-hours-label" style="color: var(--primary);">20 hrs / week</strong>
+            </div>
+            <input type="hidden" id="int-hours-val" name="detail_weekly_hours" value="20 hrs/week">
+            <input id="int-hours-range" type="range" min="5" max="45" step="5" value="20" class="level-slider">
+            <div class="level-ticks">
+              <span>5 hrs/wk</span>
+              <span>20 hrs (Part-time)</span>
+              <span>30 hrs</span>
+              <span>40+ hrs (Full-time)</span>
+            </div>
+          </div>
+
+          <div>
+            <span class="prompt-label">Working days each week</span>
+            <input type="hidden" id="int-days-val" name="detail_days_of_week" value="">
+            <div class="day-dots-row" id="int-day-dots">
+              <button type="button" class="day-dot" data-day="Mon">Mon</button>
+              <button type="button" class="day-dot" data-day="Tue">Tue</button>
+              <button type="button" class="day-dot" data-day="Wed">Wed</button>
+              <button type="button" class="day-dot" data-day="Thu">Thu</button>
+              <button type="button" class="day-dot" data-day="Fri">Fri</button>
+              <button type="button" class="day-dot" data-day="Sat">Sat</button>
+              <button type="button" class="day-dot" data-day="Sun">Sun</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="prompt-label" style="margin:0;">Shift / office hours (optional)</span>
+              <span class="font-mono text-mono-sm" id="int-timings-preview" style="color: var(--primary); font-weight: 700;"></span>
+            </div>
+            <input type="hidden" id="int-timings" name="detail_timings" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md mt-gutter-xs">
+              <div>
+                <label for="int-time-start" class="prompt-label">Start time</label>
+                <input id="int-time-start" type="time" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="int-time-end" class="prompt-label">End time</label>
+                <input id="int-time-end" type="time" class="editorial-input-line">
+              </div>
+            </div>
+            <div class="chip-row" id="int-timing-chips">
+              <button type="button" class="suggest-chip" data-start="10:00" data-end="14:00">10:00 AM – 2:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="14:00" data-end="18:00">2:00 PM – 6:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="10:00" data-end="18:00">10:00 AM – 6:00 PM (Full Day)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Openings, Mentorship & Selection -->
+        <div class="deep-section">
+          <span class="deep-section-title">4 · Openings, Mentorship &amp; Selection</span>
+          <div>
+            <label for="int-openings" class="prompt-label">Number of intern openings</label>
+            <input id="int-openings" name="detail_openings" type="number" min="1" max="500" class="editorial-input-line" placeholder="e.g. 2">
+          </div>
+
+          <div>
+            <label for="int-mentor-inp" class="prompt-label">Mentorship &amp; guidance (select or type &amp; press Enter)</label>
+            <input type="hidden" id="int-mentor-val" name="detail_mentorship" value="">
+            <input id="int-mentor-inp" type="text" class="editorial-input-line" placeholder="Type mentorship style &amp; press Enter (e.g. Bi-weekly code reviews)">
+            <div class="chip-row" id="int-mentor-bank"></div>
+          </div>
+
+          <div>
+            <label for="int-sel-inp" class="prompt-label">Selection process (select or type &amp; press Enter)</label>
+            <input type="hidden" id="int-sel-val" name="detail_selection_process" value="">
+            <input id="int-sel-inp" type="text" class="editorial-input-line" placeholder="Type selection step &amp; press Enter (e.g. Portfolio Review)">
+            <div class="chip-row" id="int-sel-bank"></div>
+          </div>
+
+          <div>
+            <label for="int-tools-inp" class="prompt-label">Tools / skills they'll work with (optional — type &amp; press Enter)</label>
+            <input type="hidden" id="int-tools-val" name="detail_tools_needed" value="">
+            <input id="int-tools-inp" type="text" class="editorial-input-line" placeholder="Type tool or skill &amp; press Enter (e.g. Canva, Excel, Python)">
+            <div class="chip-row" id="int-tools-bank"></div>
+          </div>
+        </div>
+
+        <!-- Section 5: Certificate, LOR & PPO -->
+        <div class="deep-section">
+          <span class="deep-section-title">5 · Certificate, LOR &amp; PPO</span>
+          <div id="int-cert-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Certificate / Letter of Recommendation?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="int-cert-desc">Yes — Internship Certificate + LOR</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <div id="int-cert-options">
+            <label for="int-cert-type" class="prompt-label">Credential provided</label>
+            <select id="int-cert-type" style="width:100%;">
+              <option value="Internship Certificate + LOR">Internship Certificate + Letter of Recommendation (LOR)</option>
+              <option value="Internship Completion Certificate">Internship Completion Certificate</option>
+              <option value="Academic Credit Letter">Academic Credit Letter</option>
+            </select>
+          </div>
+
+          <input type="hidden" id="int-ppo-val" name="detail_ppo_chance" value="No (Fixed-term)">
+          <div id="int-ppo-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">PPO (Full-Time Conversion) Opportunity?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="int-ppo-desc">Off — Fixed-term internship</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generic Non-Event Block (for Jobs) -->
       <div id="generic-nonevent-block" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div>
@@ -1705,14 +1849,142 @@
     });
   });
 
-  document.querySelectorAll('#voc-split-chips .suggest-chip').forEach(function (ch) {
-    ch.addEventListener('click', function () {
-      var inp = document.getElementById('voc-split');
-      if (inp) inp.value = ch.getAttribute('data-val');
-      document.querySelectorAll('#voc-split-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
-      ch.classList.add('is-picked');
+  var vocSplitRange = document.getElementById('voc-split-range');
+  var vocSplitHidden = document.getElementById('voc-split');
+  var vocPracPct = document.getElementById('voc-prac-pct');
+  var vocTheoPct = document.getElementById('voc-theo-pct');
+  if (vocSplitRange) {
+    vocSplitRange.addEventListener('input', function () {
+      var p = Math.max(0, Math.min(100, parseInt(vocSplitRange.value, 10) || 80));
+      var t = 100 - p;
+      if (vocPracPct) vocPracPct.textContent = p + '%';
+      if (vocTheoPct) vocTheoPct.textContent = t + '%';
+      if (vocSplitHidden) vocSplitHidden.value = p + '% Practical / ' + t + '% Theory';
+    });
+  }
+
+  // Internships Deep-Dive Wiring (Skills & Vocational untouched)
+  var intMentorBuilder = createTagBuilder('int-mentor-bank', 'int-mentor-inp', document.getElementById('int-mentor-val'),
+    ['Weekly 1-on-1 Mentor', 'Direct Founder Access', 'Senior Team Lead', 'Peer Cohort']);
+  var intSelBuilder = createTagBuilder('int-sel-bank', 'int-sel-inp', document.getElementById('int-sel-val'),
+    ['Resume / Portfolio Review', '15-min Intro Call', 'Short Take-Home Task', 'Technical / Skill Interview']);
+  var intToolsBuilder = createTagBuilder('int-tools-bank', 'int-tools-inp', document.getElementById('int-tools-val'),
+    ['Own Laptop Required', 'Canva / Figma', 'Google Workspace / Excel', 'No Prior Tool Exp Needed']);
+
+  var intSelectedDays = {};
+  function syncIntSchedule() {
+    if (catInput.value !== 'internships') return;
+    var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var picked = order.filter(function (d) { return !!intSelectedDays[d]; });
+    var dv = document.getElementById('int-days-val');
+    if (dv) dv.value = picked.join(', ');
+    var sd = document.getElementById('int-start') ? document.getElementById('int-start').value : '';
+    var ed = document.getElementById('int-end') ? document.getElementById('int-end').value : '';
+    var hrs = document.getElementById('int-hours-val') ? document.getElementById('int-hours-val').value : '';
+    var tv = document.getElementById('int-timings') ? document.getElementById('int-timings').value.trim() : '';
+    var parts = [];
+    if (hrs) parts.push(hrs);
+    if (picked.length) parts.push(picked.join('/'));
+    if (sd && ed) parts.push(sd + ' to ' + ed);
+    else if (sd) parts.push('Starts ' + sd);
+    if (tv) parts.push(tv);
+    document.getElementById('post-dur').value = parts.join(' · ');
+  }
+
+  var intHoursRange = document.getElementById('int-hours-range');
+  var intHoursLabel = document.getElementById('int-hours-label');
+  var intHoursVal = document.getElementById('int-hours-val');
+  if (intHoursRange) {
+    intHoursRange.addEventListener('input', function () {
+      var h = parseInt(intHoursRange.value, 10) || 20;
+      if (intHoursLabel) intHoursLabel.textContent = h + ' hrs / week';
+      if (intHoursVal) intHoursVal.value = h + ' hrs/week';
+      syncIntSchedule();
+    });
+  }
+
+  document.querySelectorAll('#int-day-dots .day-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var d = dot.getAttribute('data-day');
+      intSelectedDays[d] = !intSelectedDays[d];
+      dot.classList.toggle('is-picked', !!intSelectedDays[d]);
+      syncIntSchedule();
     });
   });
+  ['int-start', 'int-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', syncIntSchedule);
+  });
+
+  function syncIntTimingsFromPickers() {
+    var st = document.getElementById('int-time-start');
+    var en = document.getElementById('int-time-end');
+    var hid = document.getElementById('int-timings');
+    var prev = document.getElementById('int-timings-preview');
+    if (!st || !en || !hid) return;
+    var sTxt = fmt12h(st.value), eTxt = fmt12h(en.value);
+    var combined = (sTxt && eTxt) ? (sTxt + ' – ' + eTxt) : (sTxt ? ('Starts ' + sTxt) : (eTxt ? ('Ends ' + eTxt) : ''));
+    hid.value = combined;
+    if (prev) prev.textContent = combined;
+    syncIntSchedule();
+  }
+  document.querySelectorAll('#int-timing-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var st = document.getElementById('int-time-start');
+      var en = document.getElementById('int-time-end');
+      if (st) st.value = ch.getAttribute('data-start') || '';
+      if (en) en.value = ch.getAttribute('data-end') || '';
+      document.querySelectorAll('#int-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncIntTimingsFromPickers();
+    });
+  });
+  ['int-time-start', 'int-time-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () {
+      document.querySelectorAll('#int-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      syncIntTimingsFromPickers();
+    });
+  });
+
+  var intCertToggle = document.getElementById('int-cert-toggle');
+  var intCertOpts = document.getElementById('int-cert-options');
+  var intCertType = document.getElementById('int-cert-type');
+  var intCertDesc = document.getElementById('int-cert-desc');
+  function syncIntCert() {
+    if (catInput.value !== 'internships' || !intCertToggle) return;
+    var has = intCertToggle.classList.contains('is-on');
+    if (intCertOpts) intCertOpts.hidden = !has;
+    if (!has) {
+      certInput.value = 'No Certificate';
+      if (intCertDesc) intCertDesc.textContent = 'No certificate / LOR';
+      return;
+    }
+    certInput.value = intCertType ? intCertType.value : 'Internship Certificate + LOR';
+    if (intCertDesc) intCertDesc.textContent = 'Yes — ' + certInput.value;
+  }
+  if (intCertToggle) {
+    intCertToggle.addEventListener('click', function () {
+      var on = !intCertToggle.classList.contains('is-on');
+      intCertToggle.classList.toggle('is-on', on);
+      intCertToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      syncIntCert();
+    });
+  }
+  if (intCertType) intCertType.addEventListener('change', syncIntCert);
+
+  var intPpoToggle = document.getElementById('int-ppo-toggle');
+  var intPpoVal = document.getElementById('int-ppo-val');
+  var intPpoDesc = document.getElementById('int-ppo-desc');
+  if (intPpoToggle) {
+    intPpoToggle.addEventListener('click', function () {
+      var on = !intPpoToggle.classList.contains('is-on');
+      intPpoToggle.classList.toggle('is-on', on);
+      intPpoToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (intPpoVal) intPpoVal.value = on ? 'Yes — Performance-based PPO' : 'No (Fixed-term)';
+      if (intPpoDesc) intPpoDesc.textContent = on ? 'On — Performance-based full-time offer possible' : 'Off — Fixed-term internship';
+    });
+  }
 
   var vocCertToggle = document.getElementById('voc-cert-toggle');
   var vocCertOpts = document.getElementById('voc-cert-options');
@@ -1771,14 +2043,17 @@
 
     var isSkills = cat === 'skill-development';
     var isVoc = cat === 'vocational-training';
+    var isInt = cat === 'internships';
     var isEv = cat === 'events';
     document.getElementById('skills-deep-block').hidden = !isSkills;
     document.getElementById('vocational-deep-block').hidden = !isVoc;
+    document.getElementById('internships-deep-block').hidden = !isInt;
     document.getElementById('event-fields').hidden = !isEv;
-    document.getElementById('generic-nonevent-block').hidden = isSkills || isVoc || isEv;
+    document.getElementById('generic-nonevent-block').hidden = isSkills || isVoc || isInt || isEv;
 
     setBlockDisabled('skills-deep-block', !isSkills);
     setBlockDisabled('vocational-deep-block', !isVoc);
+    setBlockDisabled('internships-deep-block', !isInt);
     setBlockDisabled('event-fields', !isEv);
 
     if (isSkills) {
@@ -1787,6 +2062,9 @@
     } else if (isVoc) {
       syncVocCert();
       syncVocSchedule();
+    } else if (isInt) {
+      syncIntCert();
+      syncIntSchedule();
     } else if (!isEv) {
       document.getElementById('lbl-dur').textContent = cfg.lblDur;
       var genDur = document.getElementById('gen-dur');
@@ -1804,7 +2082,7 @@
 
     eligBuilder.setDefaults(cfg.eligChips);
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
-    if (isVoc) {
+    if (isVoc || isInt) {
       document.getElementById('dynamic-extra-questions').hidden = true;
       document.getElementById('dynamic-extra-questions').innerHTML = '';
     } else {
