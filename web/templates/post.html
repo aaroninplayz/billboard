@@ -1628,8 +1628,7 @@
 
   document.querySelectorAll('.composer-step-pill').forEach(function (pill) {
     pill.addEventListener('click', function () {
-      var target = parseInt(pill.getAttribute('data-goto'), 10);
-      if (target < curStep || (emailChecked && validateStep(curStep))) goToStep(target);
+      goToStep(parseInt(pill.getAttribute('data-goto'), 10));
     });
   });
 
