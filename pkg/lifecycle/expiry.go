@@ -28,18 +28,12 @@ func RunSweep(ctx context.Context, conn *sql.DB, mailer *notify.Mailer, cfg conf
 	isPG := db.IsPostgres(conn)
 
 	// 1a. 7-day reminders
-	if err := processReminders(ctx, conn, isPG, mailer, cfg, "reminded_7d", now.Add(7*24*time.Hour), now,
-		"Reminder: Your listing expires in 7 days — ",
-		"Your listing %q on The Billboard expires in 7 days.\n\nRenew or manage it here:\n%s\n",
-	); err != nil {
+	if err := processReminders(ctx, conn, isPG, mailer, cfg, "reminded_7d", now.Add(7*24*time.Hour), now, 7); err != nil {
 		return err
 	}
 
 	// 1b. 1-day reminders
-	if err := processReminders(ctx, conn, isPG, mailer, cfg, "reminded_1d", now.Add(24*time.Hour), now,
-		"Final Reminder: Your listing expires tomorrow — ",
-		"Your listing %q on The Billboard expires within 24 hours.\n\nRenew it for 30 more days here:\n%s\n",
-	); err != nil {
+	if err := processReminders(ctx, conn, isPG, mailer, cfg, "reminded_1d", now.Add(24*time.Hour), now, 1); err != nil {
 		return err
 	}
 
@@ -74,7 +68,7 @@ func processReminders(
 	cfg config.Config,
 	flagCol string,
 	upperBound, lowerBound time.Time,
-	subjectPrefix, bodyTmpl string,
+	daysLeft int,
 ) error {
 	query := db.Rebind(fmt.Sprintf(`
 		SELECT id, title, organizer_email, manage_token
@@ -106,7 +100,7 @@ func processReminders(
 	updateSQL := db.Rebind(fmt.Sprintf(`UPDATE opportunities SET %s = 1 WHERE id = ?`, flagCol), isPG)
 	for _, t := range targets {
 		link := fmt.Sprintf("%s/manage/%s", cfg.BaseURL, t.token)
-		_ = mailer.Send(t.email, subjectPrefix+t.title, fmt.Sprintf(bodyTmpl, t.title, link))
+		_ = mailer.SendExpiryReminder(t.email, t.title, link, daysLeft)
 		if _, err := conn.ExecContext(ctx, updateSQL, t.id); err != nil {
 			return err
 		}

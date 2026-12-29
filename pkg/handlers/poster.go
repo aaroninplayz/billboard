@@ -172,8 +172,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_ = a.Mailer.Send(opp.OrganizerEmail, "Received for review — "+opp.Title,
-		fmt.Sprintf("Thanks for submitting %q to The Billboard.\n\nAn admin will review your submission shortly. Once approved, we will email you a link to access your Coordinator Portal (or set your Coordinator password if this is your first listing).\n", opp.Title))
+	_ = a.Mailer.SendSubmissionReceived(opp.OrganizerEmail, opp.Title)
 
 	a.render(w, "post.html", http.StatusCreated, map[string]any{
 		"Title":       "Listing Submitted",
@@ -224,8 +223,7 @@ func (a *App) HandleManageResendSubmit(w http.ResponseWriter, r *http.Request) {
 			for _, o := range opps {
 				lines = append(lines, fmt.Sprintf("- %s (%s): %s/manage/%s", o.Title, o.Status, a.Config.BaseURL, o.ManageToken))
 			}
-			_ = a.Mailer.Send(email, "Your Manage Links — The Billboard",
-				"Here are the private management links for your listings on The Billboard:\n\n"+strings.Join(lines, "\n")+"\n")
+			_ = a.Mailer.SendManageLinks(email, lines, fmt.Sprintf("%s/coordinator/login", a.Config.BaseURL))
 		}
 	}
 	http.Redirect(w, r, "/manage/resend?sent=1", http.StatusSeeOther)
