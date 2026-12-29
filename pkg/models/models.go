@@ -265,6 +265,32 @@ func (o Opportunity) WhatsAppDigits() string {
 	return extractPhoneDigits(o.DirectContact)
 }
 
+// TargetExpiryDate returns the organizer-specified end/event date (YYYY-MM-DD) if present.
+func (o Opportunity) TargetExpiryDate() (time.Time, bool) {
+	candidates := []string{}
+	raw := strings.TrimSpace(o.CategoryDetails)
+	if raw != "" && raw != "{}" {
+		var m map[string]string
+		if err := json.Unmarshal([]byte(raw), &m); err == nil {
+			if v := strings.TrimSpace(m["end_date"]); v != "" {
+				candidates = append(candidates, v)
+			}
+			if v := strings.TrimSpace(m["start_date"]); v != "" {
+				candidates = append(candidates, v)
+			}
+		}
+	}
+	if strings.TrimSpace(o.EventDate) != "" {
+		candidates = append(candidates, strings.TrimSpace(o.EventDate))
+	}
+	for _, c := range candidates {
+		if t, err := time.Parse("2006-01-02", c); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
+}
+
 // CategoryLabel returns a human-readable label for a category slug.
 func (o Opportunity) CategoryLabel() string {
 	switch o.Category {
@@ -440,8 +466,10 @@ type TopListingMetric struct {
 
 // KeywordMetric holds aggregate search keyword counts.
 type KeywordMetric struct {
-	Query string
-	Count int
+	Category      string
+	CategoryLabel string
+	Query         string
+	Count         int
 }
 
 // AdminCoordinatorSummary holds a coordinator profile with zero-PII listing counts and their listings.

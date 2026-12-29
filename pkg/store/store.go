@@ -206,7 +206,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 		offset := (page - 1) * pageSize
 		query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s %s LIMIT ? OFFSET ?`, oppSelectCols, whereSQL, orderSQL)
 		queryArgs := append(append([]any{}, args...), patFull, patFull, patFull, patFull, pageSize, offset)
-		return s.execOppPageQuery(ctx, query, queryArgs, q, page, total)
+		return s.execOppPageQuery(ctx, query, queryArgs, q, f.Category, page, total)
 	}
 
 	whereSQL := strings.Join(where, " AND ")
@@ -236,7 +236,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s %s LIMIT ? OFFSET ?`,
 		oppSelectCols, whereSQL, orderSQL)
 	queryArgs := append(append([]any{}, args...), pageSize, offset)
-	list, total, err := s.execOppPageQuery(ctx, query, queryArgs, "", page, total)
+	list, total, err := s.execOppPageQuery(ctx, query, queryArgs, "", f.Category, page, total)
 	if err == nil {
 		s.cacheMu.Lock()
 		cp := make([]models.Opportunity, len(list))
@@ -247,7 +247,7 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	return list, total, err
 }
 
-func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []any, q string, page, total int) ([]models.Opportunity, int, error) {
+func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []any, q, category string, page, total int) ([]models.Opportunity, int, error) {
 	rows, err := s.query(ctx, query, queryArgs...)
 	if err != nil {
 		return nil, 0, err
@@ -267,7 +267,11 @@ func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []
 	}
 
 	if q != "" && page == 1 {
-		_, _ = s.exec(ctx, `INSERT INTO search_logs (query, results_count) VALUES (?, ?)`, strings.ToLower(q), total)
+		catLog := strings.TrimSpace(category)
+		if catLog == "" {
+			catLog = "all"
+		}
+		_, _ = s.exec(ctx, `INSERT INTO search_logs (query, category, results_count) VALUES (?, ?, ?)`, strings.ToLower(q), catLog, total)
 	}
 	return list, total, nil
 }
@@ -534,11 +538,37 @@ func (s *Store) UpdateOpportunityByToken(ctx context.Context, token string, titl
 
 // GetAdminModerationQueue returns pending and flagged listings (zero student PII).
 func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportunity, error) {
+	return s.GetAdminModerationQueueFiltered(ctx, "", "all", "all", "oldest")
+}
+
+// GetAdminModerationQueueFiltered returns filtered & sorted pending/flagged listings (zero student PII).
+func (s *Store) GetAdminModerationQueueFiltered(ctx context.Context, query, category, coordType, sortBy string) ([]models.Opportunity, error) {
+	where := []string{"status IN ('pending', 'flagged')"}
+	var args []any
+
+	if category != "" && category != "all" {
+		where = append(where, "category = ?")
+		args = append(args, category)
+	}
+	if q := strings.ToLower(strings.TrimSpace(query)); q != "" {
+		like := "%" + q + "%"
+		where = append(where, "(LOWER(title) LIKE ? OR LOWER(organizer_name) LIKE ? OR LOWER(organizer_email) LIKE ? OR LOWER(location) LIKE ?)")
+		args = append(args, like, like, like, like)
+	}
+
+	orderSQL := "created_at ASC, id ASC"
+	switch sortBy {
+	case "newest":
+		orderSQL = "created_at DESC, id DESC"
+	case "flagged":
+		orderSQL = "CASE WHEN status = 'flagged' THEN 0 ELSE 1 END, created_at ASC, id ASC"
+	}
+
 	rows, err := s.query(ctx, fmt.Sprintf(`
 		SELECT %s FROM opportunities
-		WHERE status IN ('pending', 'flagged')
-		ORDER BY created_at ASC, id ASC
-	`, oppSelectCols))
+		WHERE %s
+		ORDER BY %s
+	`, oppSelectCols, strings.Join(where, " AND "), orderSQL), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -556,12 +586,23 @@ func (s *Store) GetAdminModerationQueue(ctx context.Context) ([]models.Opportuni
 		return nil, err
 	}
 	rows.Close()
+
+	out := make([]models.Opportunity, 0, len(list))
 	for i := range list {
+		isVerified := false
 		if org, err := s.GetOrganizerByEmail(ctx, list[i].OrganizerEmail); err == nil {
 			list[i].OrganizerInfo = &org
+			isVerified = org.Verified
 		}
+		if coordType == "new" && isVerified {
+			continue
+		}
+		if coordType == "existing" && !isVerified {
+			continue
+		}
+		out = append(out, list[i])
 	}
-	return list, nil
+	return out, nil
 }
 
 // IsVerifiedOrganizerEmail reports whether email belongs to a verified organizer.
@@ -852,10 +893,12 @@ func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opport
 	}
 
 	now := time.Now().UTC()
-	exp := now.Add(30 * 24 * time.Hour)
-	if o.Category == models.CatEvents && o.EventDate != "" {
-		if t, err := time.Parse("2006-01-02", o.EventDate); err == nil {
-			exp = t.Add(24 * time.Hour)
+	maxExp := now.Add(30 * 24 * time.Hour)
+	exp := maxExp
+	if t, ok := o.TargetExpiryDate(); ok {
+		cand := t.Add(24 * time.Hour)
+		if cand.Before(maxExp) && cand.After(now) {
+			exp = cand
 		}
 	}
 	grace := exp.Add(48 * time.Hour)
@@ -893,8 +936,14 @@ func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) 
 	return o, nil
 }
 
-// GetAdminListings returns filtered listings for admin oversight (zero student PII).
-func (s *Store) GetAdminListings(ctx context.Context, statusFilter, query, category string) ([]models.Opportunity, error) {
+// GetAdminListingsPaginated returns filtered & paginated listings (10 per page) for admin oversight.
+func (s *Store) GetAdminListingsPaginated(ctx context.Context, statusFilter, query, category string, page, perPage int) ([]models.Opportunity, int, error) {
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 {
+		perPage = 10
+	}
 	var where []string
 	var args []any
 
@@ -902,6 +951,9 @@ func (s *Store) GetAdminListings(ctx context.Context, statusFilter, query, categ
 	case "live", "grace", "rejected", "closed", "pending", "flagged":
 		where = append(where, "status = ?")
 		args = append(args, statusFilter)
+	case "expiring":
+		where = append(where, "status = 'live' AND expires_at IS NOT NULL AND expires_at <= ?")
+		args = append(args, time.Now().UTC().Add(7*24*time.Hour))
 	default:
 		where = append(where, "status != 'deleted'")
 	}
@@ -915,16 +967,24 @@ func (s *Store) GetAdminListings(ctx context.Context, statusFilter, query, categ
 		args = append(args, like, like, like)
 	}
 
+	whereClause := strings.Join(where, " AND ")
+	var total int
+	if err := s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE `+whereClause, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * perPage
+	sqlArgs := append(append([]any{}, args...), perPage, offset)
 	sqlStr := fmt.Sprintf(`
 		SELECT %s FROM opportunities
 		WHERE %s
 		ORDER BY COALESCE(approved_at, created_at) DESC, id DESC
-		LIMIT 50
-	`, oppSelectCols, strings.Join(where, " AND "))
+		LIMIT ? OFFSET ?
+	`, oppSelectCols, whereClause)
 
-	rows, err := s.query(ctx, sqlStr, args...)
+	rows, err := s.query(ctx, sqlStr, sqlArgs...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
@@ -932,15 +992,15 @@ func (s *Store) GetAdminListings(ctx context.Context, statusFilter, query, categ
 	for rows.Next() {
 		o, err := scanOpp(rows)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		list = append(list, o)
 	}
-	return list, rows.Err()
+	return list, total, rows.Err()
 }
 
-// GetAdminCoordinators returns coordinator profiles for admin access-recovery & oversight (zero student PII).
-func (s *Store) GetAdminCoordinators(ctx context.Context, query string) ([]models.Organizer, error) {
+// GetAdminCoordinatorSummaries returns coordinators with their listing counts and non-deleted listings (zero student PII).
+func (s *Store) GetAdminCoordinatorSummaries(ctx context.Context, query string) ([]models.AdminCoordinatorSummary, error) {
 	var where string
 	var args []any
 	if q := strings.ToLower(strings.TrimSpace(query)); q != "" {
@@ -948,30 +1008,55 @@ func (s *Store) GetAdminCoordinators(ctx context.Context, query string) ([]model
 		where = "WHERE LOWER(email) LIKE ? OR LOWER(organization) LIKE ? OR LOWER(full_name) LIKE ?"
 		args = append(args, like, like, like)
 	}
-	rows, err := s.query(ctx, `SELECT `+orgSelectCols+` FROM organizers `+where+` ORDER BY created_at DESC, id DESC LIMIT 50`, args...)
+	rows, err := s.query(ctx, `SELECT `+orgSelectCols+` FROM organizers `+where+` ORDER BY created_at DESC, id DESC LIMIT 30`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var list []models.Organizer
+	var list []models.AdminCoordinatorSummary
 	for rows.Next() {
 		org, err := scanOrganizer(rows)
 		if err != nil {
 			return nil, err
 		}
-		list = append(list, org)
+		list = append(list, models.AdminCoordinatorSummary{Organizer: org})
 	}
-	return list, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+
+	for i := range list {
+		opps, err := s.listOpportunitiesByOrganizerEmail(ctx, list[i].Email)
+		if err != nil {
+			continue
+		}
+		list[i].Listings = opps
+		list[i].TotalListings = len(opps)
+		for _, o := range opps {
+			switch o.Status {
+			case models.StatusLive, models.StatusGrace:
+				list[i].ActiveListings++
+			case models.StatusPending, models.StatusFlagged:
+				list[i].PendingListings++
+			}
+		}
+	}
+	return list, nil
 }
 
-// AdminUpdateListing allows an admin to fix typos or update core listing fields.
-func (s *Store) AdminUpdateListing(ctx context.Context, id int64, title, location, payDisplay, duration, description string) error {
+// AdminUpdateListingFull updates all core creation fields on a listing from the Admin Dashboard.
+func (s *Store) AdminUpdateListingFull(ctx context.Context, id int64, o models.Opportunity) error {
 	res, err := s.exec(ctx, `
 		UPDATE opportunities
-		SET title = ?, location = ?, pay_display = ?, duration_or_shift = ?, description = ?
+		SET category = ?, title = ?, organizer_name = ?, mode = ?, location = ?, eligibility = ?,
+		    pay_type = ?, pay_display = ?, duration_or_shift = ?, certificate_support = ?,
+		    event_date = ?, event_time = ?, apply_mode = ?, external_url = ?, direct_contact = ?, description = ?
 		WHERE id = ? AND status != 'deleted'
-	`, title, location, payDisplay, duration, description, id)
+	`, o.Category, o.Title, o.OrganizerName, o.Mode, o.Location, o.Eligibility,
+		o.PayType, o.PayDisplay, o.DurationOrShift, o.CertificateSupport,
+		o.EventDate, o.EventTime, o.ApplyMode, o.ExternalURL, o.DirectContact, o.Description, id)
 	if err != nil {
 		return err
 	}
@@ -1007,9 +1092,10 @@ func (s *Store) GetAdminLiveListings(ctx context.Context) ([]models.Opportunity,
 	return list, rows.Err()
 }
 
-// AdminCloseListing unpublishes a live listing from the public board.
+// AdminCloseListing moves a live listing into a 2-day grace period before permanent deletion.
 func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
-	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'closed' WHERE id = ? AND status != 'deleted'`, id)
+	graceUntil := time.Now().UTC().Add(48 * time.Hour)
+	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'grace', grace_until = ? WHERE id = ? AND status != 'deleted'`, graceUntil, id)
 	if err != nil {
 		return err
 	}
@@ -1021,13 +1107,103 @@ func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
 	return nil
 }
 
-// GetAdminAnalytics computes aggregate, zero-PII metrics for the coordinator dashboard.
+// AdminDeleteListing permanently removes a listing and its applicant PII from the board.
+func (s *Store) AdminDeleteListing(ctx context.Context, id int64) error {
+	_, _ = s.exec(ctx, `DELETE FROM applications WHERE opportunity_id = ?`, id)
+	res, err := s.exec(ctx, `DELETE FROM opportunities WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	s.invalidateBoardCache()
+	return nil
+}
+
+// AdminDeleteCoordinator permanently deletes a coordinator, all their listings, and all associated applicant PII.
+func (s *Store) AdminDeleteCoordinator(ctx context.Context, id int64) error {
+	org, err := scanOrganizer(s.queryRow(ctx, `SELECT `+orgSelectCols+` FROM organizers WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	email := strings.ToLower(strings.TrimSpace(org.Email))
+	_, _ = s.exec(ctx, `
+		DELETE FROM applications
+		WHERE opportunity_id IN (SELECT id FROM opportunities WHERE LOWER(organizer_email) = ?)
+	`, email)
+	_, _ = s.exec(ctx, `DELETE FROM opportunities WHERE LOWER(organizer_email) = ?`, email)
+	_, err = s.exec(ctx, `DELETE FROM organizers WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	s.invalidateBoardCache()
+	return nil
+}
+
+// GetAdminCoordinatorDetail loads a single coordinator's summary, listings, and scoped analytics (zero student PII).
+func (s *Store) GetAdminCoordinatorDetail(ctx context.Context, id int64) (models.AdminCoordinatorSummary, models.AdminAnalytics, error) {
+	var sum models.AdminCoordinatorSummary
+	var a models.AdminAnalytics
+	org, err := scanOrganizer(s.queryRow(ctx, `SELECT `+orgSelectCols+` FROM organizers WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return sum, a, ErrNotFound
+	}
+	if err != nil {
+		return sum, a, err
+	}
+	sum.Organizer = org
+	opps, err := s.listOpportunitiesByOrganizerEmail(ctx, org.Email)
+	if err != nil {
+		return sum, a, err
+	}
+	sum.Listings = opps
+	sum.TotalListings = len(opps)
+
+	for _, o := range opps {
+		a.TotalViews += o.ViewsCount
+		a.TotalClicks += o.ClicksCount
+		a.TotalQuickApplies += o.ApplicationsCount
+		switch o.Status {
+		case models.StatusLive, models.StatusGrace:
+			sum.ActiveListings++
+			a.ActiveListings++
+		case models.StatusPending, models.StatusFlagged:
+			sum.PendingListings++
+			a.PendingApprovals++
+		}
+	}
+	a.TotalAppsClicks = a.TotalClicks + a.TotalQuickApplies
+	if a.TotalViews > 0 {
+		a.OverallConversion = fmt.Sprintf("%.1f%%", float64(a.TotalAppsClicks)*100.0/float64(a.TotalViews))
+	} else {
+		a.OverallConversion = "0.0%"
+	}
+	return sum, a, nil
+}
+
+// GetAdminAnalytics computes aggregate, zero-PII metrics for the admin dashboard.
 func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, error) {
 	var a models.AdminAnalytics
 
 	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live'`).Scan(&a.ActiveListings)
 	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status IN ('pending', 'flagged')`).Scan(&a.PendingApprovals)
-	_ = s.queryRow(ctx, `SELECT COALESCE(SUM(views_count), 0), COALESCE(SUM(clicks_count), 0) FROM opportunities WHERE status != 'deleted'`).Scan(&a.TotalViews, &a.TotalAppsClicks)
+	_ = s.queryRow(ctx, `SELECT COALESCE(SUM(views_count), 0), COALESCE(SUM(clicks_count), 0) FROM opportunities WHERE status != 'deleted'`).Scan(&a.TotalViews, &a.TotalClicks)
+	_ = s.queryRow(ctx, `
+		SELECT COUNT(*) FROM applications ap
+		JOIN opportunities o ON o.id = ap.opportunity_id
+		WHERE o.status != 'deleted'
+	`).Scan(&a.TotalQuickApplies)
+	a.TotalAppsClicks = a.TotalClicks + a.TotalQuickApplies
+	if a.TotalViews > 0 {
+		a.OverallConversion = fmt.Sprintf("%.1f%%", float64(a.TotalAppsClicks)*100.0/float64(a.TotalViews))
+	} else {
+		a.OverallConversion = "0.0%"
+	}
 	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'live' AND expires_at IS NOT NULL AND expires_at <= ?`, time.Now().UTC().Add(7*24*time.Hour)).Scan(&a.ExpiringSoonCount)
 	_ = s.queryRow(ctx, `SELECT COUNT(*) FROM opportunities WHERE status = 'grace'`).Scan(&a.GraceCount)
 
@@ -1042,51 +1218,141 @@ func (s *Store) GetAdminAnalytics(ctx context.Context) (models.AdminAnalytics, e
 	}
 
 	maxViews := 1
+	maxEng := 1
 	temp := make([]models.CategoryMetric, 0, len(catMeta))
 	for _, cm := range catMeta {
-		var v, c int
-		_ = s.queryRow(ctx, `SELECT COALESCE(SUM(views_count),0), COALESCE(SUM(clicks_count),0) FROM opportunities WHERE category = ? AND status != 'deleted'`, cm.slug).Scan(&v, &c)
+		var cnt, v, c, qa int
+		_ = s.queryRow(ctx, `
+			SELECT COUNT(*), COALESCE(SUM(views_count),0), COALESCE(SUM(clicks_count),0)
+			FROM opportunities WHERE category = ? AND status != 'deleted'
+		`, cm.slug).Scan(&cnt, &v, &c)
+		_ = s.queryRow(ctx, `
+			SELECT COUNT(*) FROM applications ap
+			JOIN opportunities o ON o.id = ap.opportunity_id
+			WHERE o.category = ? AND o.status != 'deleted'
+		`, cm.slug).Scan(&qa)
+		eng := c + qa
 		if v > maxViews {
 			maxViews = v
 		}
+		if eng > maxEng {
+			maxEng = eng
+		}
+		conv := "0.0%"
+		if v > 0 {
+			conv = fmt.Sprintf("%.1f%%", float64(eng)*100.0/float64(v))
+		}
 		temp = append(temp, models.CategoryMetric{
-			Category: cm.slug,
-			Label:    cm.label,
-			Views:    v,
-			Apps:     c,
-			BarClass: cm.barClass,
+			Category:       cm.slug,
+			Label:          cm.label,
+			ListingsCount:  cnt,
+			Views:          v,
+			Clicks:         c,
+			QuickApplies:   qa,
+			Apps:           eng,
+			ConversionRate: conv,
+			BarClass:       cm.barClass,
 		})
 	}
 	for i := range temp {
 		pct := (temp[i].Views * 100) / maxViews
-		if temp[i].Views > 0 && pct < 8 {
-			pct = 8
+		if temp[i].Views > 0 && pct < 4 {
+			pct = 4
 		}
 		temp[i].WidthPct = pct
+		// Use the exact same maxViews scale so Views and Engagement are visually proportional.
+		epct := (temp[i].Apps * 100) / maxViews
+		if temp[i].Apps > 0 && epct < 2 {
+			epct = 2
+		}
+		temp[i].EngagementWidthPct = epct
 	}
 	a.ByCategory = temp
 
-	topRows, err := s.query(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count > 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
-	if err == nil {
+	a.TopListings, _ = s.GetAdminTopListings(ctx, "engagement", "desc", "all")
+	a.TopKeywords, _ = s.GetAdminSearchDemand(ctx, "all", "desc")
+
+	return a, nil
+}
+
+// GetAdminTopListings returns top or bottom performing live listings by engagement, views, or conversion.
+func (s *Store) GetAdminTopListings(ctx context.Context, metric, order, category string) ([]models.TopListingMetric, error) {
+	where := "o.status = 'live'"
+	var args []any
+	if category != "" && category != "all" {
+		where += " AND o.category = ?"
+		args = append(args, category)
+	}
+	dir := "DESC"
+	if order == "asc" {
+		dir = "ASC"
+	}
+	orderExpr := fmt.Sprintf("eng %s, o.views_count %s", dir, dir)
+	switch metric {
+	case "views":
+		orderExpr = fmt.Sprintf("o.views_count %s, eng %s", dir, dir)
+	case "conversion":
+		orderExpr = fmt.Sprintf("CASE WHEN o.views_count > 0 THEN (CAST(o.clicks_count + COALESCE((SELECT COUNT(*) FROM applications ap WHERE ap.opportunity_id = o.id), 0) AS FLOAT) / o.views_count) ELSE 0 END %s, o.views_count %s", dir, dir)
+	}
+
+	sqlStr := fmt.Sprintf(`
+		SELECT o.id, o.title, o.category, o.organizer_name, o.views_count,
+		       o.clicks_count + COALESCE((SELECT COUNT(*) FROM applications ap WHERE ap.opportunity_id = o.id), 0) AS eng
+		FROM opportunities o
+		WHERE %s
+		ORDER BY %s
+		LIMIT 5
+	`, where, orderExpr)
+
+	rows, err := s.query(ctx, sqlStr, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.TopListingMetric
+	for rows.Next() {
+		var tm models.TopListingMetric
+		var catSlug string
+		if err := rows.Scan(&tm.ID, &tm.Title, &catSlug, &tm.OrganizerName, &tm.Views, &tm.Engagement); err == nil {
+			tm.CategoryLabel = models.Opportunity{Category: catSlug}.CategoryLabel()
+			if tm.Views > 0 {
+				tm.Conversion = fmt.Sprintf("%.1f%%", float64(tm.Engagement)*100.0/float64(tm.Views))
+			} else {
+				tm.Conversion = "0.0%"
+			}
+			list = append(list, tm)
+		}
+	}
+	return list, rows.Err()
+}
+
+// GetAdminSearchDemand returns top searched keywords filtered by category and sorted asc or desc.
+func (s *Store) GetAdminSearchDemand(ctx context.Context, category, order string) ([]models.KeywordMetric, error) {
+	dir := "DESC"
+	if order == "asc" {
+		dir = "ASC"
+	}
+	where := "results_count > 0"
+	var args []any
+	if category != "" && category != "all" {
+		where += " AND category = ?"
+		args = append(args, category)
+	}
+	var topKW []models.KeywordMetric
+	if topRows, err := s.query(ctx, fmt.Sprintf(`SELECT query, category, COUNT(*) AS cnt FROM search_logs WHERE %s GROUP BY query, category ORDER BY cnt %s LIMIT 8`, where, dir), args...); err == nil {
 		defer topRows.Close()
 		for topRows.Next() {
 			var km models.KeywordMetric
-			if err := topRows.Scan(&km.Query, &km.Count); err == nil {
-				a.TopKeywords = append(a.TopKeywords, km)
+			if err := topRows.Scan(&km.Query, &km.Category, &km.Count); err == nil {
+				if km.Category == "" || km.Category == "all" {
+					km.CategoryLabel = "All"
+				} else {
+					km.CategoryLabel = models.Opportunity{Category: km.Category}.CategoryLabel()
+				}
+				topKW = append(topKW, km)
 			}
 		}
 	}
-
-	zeroRows, err := s.query(ctx, `SELECT query, COUNT(*) AS cnt FROM search_logs WHERE results_count = 0 GROUP BY query ORDER BY cnt DESC LIMIT 5`)
-	if err == nil {
-		defer zeroRows.Close()
-		for zeroRows.Next() {
-			var km models.KeywordMetric
-			if err := zeroRows.Scan(&km.Query, &km.Count); err == nil {
-				a.ZeroResults = append(a.ZeroResults, km)
-			}
-		}
-	}
-
-	return a, nil
+	return topKW, nil
 }
