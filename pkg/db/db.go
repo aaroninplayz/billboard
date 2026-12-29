@@ -74,6 +74,13 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		conn.SetMaxOpenConns(5)
 		conn.SetMaxIdleConns(2)
 		conn.SetConnMaxLifetime(5 * time.Minute)
+		// Fast cold-start path: skip DDL + seed count if tables already exist.
+		var probe int
+		errOpp := conn.QueryRow(`SELECT 1 FROM opportunities LIMIT 1`).Scan(&probe)
+		errRL := conn.QueryRow(`SELECT 1 FROM rate_limits LIMIT 1`).Scan(&probe)
+		if errOpp == nil && errRL == nil {
+			return conn, nil
+		}
 		if _, err := conn.Exec(migrationsPGSQL); err != nil {
 			_ = conn.Close()
 			return nil, fmt.Errorf("run postgres migrations: %w", err)

@@ -49,6 +49,10 @@ func (a *App) HandleBoard(w http.ResponseWriter, r *http.Request) {
 		totalPages = 1
 	}
 
+	if f.Query == "" {
+		w.Header().Set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600")
+	}
+
 	a.render(w, "board.html", http.StatusOK, map[string]any{
 		"Title":         "Open Board",
 		"Filter":        f,
@@ -70,7 +74,12 @@ func (a *App) HandleDetail(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	opp, err := a.Store.GetPublicOpportunity(r.Context(), id)
+	var opp models.Opportunity
+	if r.Header.Get("X-Prefetch") == "1" {
+		opp, err = a.Store.GetPublicOpportunityReadOnly(r.Context(), id)
+	} else {
+		opp, err = a.Store.GetPublicOpportunity(r.Context(), id)
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -96,7 +105,12 @@ func (a *App) HandleQuickApplyPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	opp, err := a.Store.GetPublicOpportunity(r.Context(), id)
+	var opp models.Opportunity
+	if r.Header.Get("X-Prefetch") == "1" {
+		opp, err = a.Store.GetPublicOpportunityReadOnly(r.Context(), id)
+	} else {
+		opp, err = a.Store.GetPublicOpportunity(r.Context(), id)
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return
@@ -165,7 +179,12 @@ func (a *App) HandleExternalGo(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	opp, err := a.Store.GetPublicOpportunity(r.Context(), id)
+	var opp models.Opportunity
+	if r.Header.Get("X-Prefetch") == "1" {
+		opp, err = a.Store.GetPublicOpportunityReadOnly(r.Context(), id)
+	} else {
+		opp, err = a.Store.GetPublicOpportunity(r.Context(), id)
+	}
 	if errors.Is(err, store.ErrNotFound) || opp.ExternalURL == "" {
 		http.NotFound(w, r)
 		return
