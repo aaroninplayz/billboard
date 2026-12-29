@@ -710,6 +710,36 @@ func (s *Store) GetOrganizerByPortalToken(ctx context.Context, token string) (mo
 	return org, opps, nil
 }
 
+// ListApplicationsByPortalToken returns all decrypted Quick Apply submissions strictly belonging
+// to the coordinator identified by portal_token, sorted newest-first.
+func (s *Store) ListApplicationsByPortalToken(ctx context.Context, token string) ([]models.Application, error) {
+	rows, err := s.query(ctx, `
+		SELECT a.id, a.opportunity_id, o.title, o.category, a.full_name, a.contact, a.education_level, a.availability, a.note, a.created_at
+		FROM applications a
+		JOIN opportunities o ON o.id = a.opportunity_id
+		JOIN organizers org ON LOWER(org.email) = LOWER(o.organizer_email)
+		WHERE org.portal_token = ? AND o.status != 'deleted'
+		ORDER BY a.created_at DESC, a.id DESC
+	`, token)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var apps []models.Application
+	for rows.Next() {
+		var a models.Application
+		if err := rows.Scan(&a.ID, &a.OpportunityID, &a.ListingTitle, &a.ListingCategory, &a.FullName, &a.Contact, &a.EducationLevel, &a.Availability, &a.Note, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		a.FullName = security.DecryptPII(a.FullName, s.piiSecret)
+		a.Contact = security.DecryptPII(a.Contact, s.piiSecret)
+		a.Note = security.DecryptPII(a.Note, s.piiSecret)
+		apps = append(apps, a)
+	}
+	return apps, rows.Err()
+}
+
 // ApproveOpportunity approves a listing and sets its expiry window.
 func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opportunity, error) {
 	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ?`, oppSelectCols), id)

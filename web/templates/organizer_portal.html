@@ -3,41 +3,47 @@
   <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
     <div>
       <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
-      <h1 class="font-headline text-headline-md mt-gutter-xs">Organizer Portal</h1>
+      <h1 class="font-headline text-headline-md mt-gutter-xs">Coordinator Portal</h1>
       <p class="text-body-sm text-light-on-surface-variant">
         {{if .Organizer.Organization}}{{.Organizer.Organization}} · {{end}}{{.Organizer.Email}}
         {{if .Organizer.Verified}}
-        <span class="pill bg-badge-civic-bg text-badge-civic-ink" style="margin-left:6px;">Verified Organizer</span>
+        <span class="pill bg-badge-civic-bg text-badge-civic-ink" style="margin-left:6px;">Verified Coordinator</span>
         {{end}}
       </p>
     </div>
     <a href="/post?email={{.Organizer.Email}}" class="btn-primary">+ Post Another Opportunity</a>
   </div>
 
-  <section aria-label="Organizer tracking summary" class="grid grid-cols-2 lg:grid-cols-4 bg-light-surface-container-lowest border rounded-sm">
+  <!-- Isolated Per-Coordinator Analytics -->
+  <section aria-label="Coordinator analytics summary" class="grid grid-cols-2 lg:grid-cols-5 bg-light-surface-container-lowest border rounded-sm">
     <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
-      <span class="font-label text-label-sm text-light-on-surface-variant">Live Listings</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant">Live Events</span>
       <span class="font-headline text-headline-md tabular-nums">{{.LiveCount}}</span>
     </div>
     <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
-      <span class="font-label text-label-sm text-light-on-surface-variant">Pending Review</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant">Pending Admin</span>
       <span class="font-headline text-headline-md text-light-primary tabular-nums">{{.PendingCount}}</span>
     </div>
     <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
-      <span class="font-label text-label-sm text-light-on-surface-variant">Total Views</span>
+      <span class="font-label text-label-sm text-light-on-surface-variant">Your Total Views</span>
       <span class="font-headline text-headline-md tabular-nums">{{.TotalViews}}</span>
     </div>
-    <div class="p-gutter-lg flex flex-col gap-gutter-xs">
-      <span class="font-label text-label-sm text-light-on-surface-variant">Applications &amp; Clicks</span>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Quick Applies / Clicks</span>
       <span class="font-headline text-headline-md tabular-nums">{{.TotalApps}} / {{.TotalClicks}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Engagement</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.EngagementRate}}</span>
     </div>
   </section>
 
+  <!-- Per-Event Breakdown -->
   <section aria-label="Your listings" class="bg-light-surface-container-lowest border rounded-sm divide-y">
     <div class="p-gutter-lg flex items-center justify-between gap-gutter-sm">
       <div>
-        <h2 class="font-headline text-title-lg">Your Listings &amp; Tracking</h2>
-        <p class="text-body-sm text-light-on-surface-variant">Keep this link private — it gives access to all your listings and applicants.</p>
+        <h2 class="font-headline text-title-lg">Your Opportunities &amp; Per-Event Analytics</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Strictly isolated to your coordinator token — other coordinators cannot view your data.</p>
       </div>
       <span class="font-mono text-mono-sm text-light-primary">{{len .Listings}} TOTAL</span>
     </div>
@@ -53,14 +59,14 @@
           </div>
           <h3 class="font-headline text-title-md">{{.Title}}</h3>
           <p class="text-body-sm text-light-on-surface-variant">
-            {{.Location}} · {{.ModeLabel}} · Views: <strong>{{.ViewsCount}}</strong> · Clicks: <strong>{{.ClicksCount}}</strong> · Applicants: <strong>{{.ApplicationsCount}}</strong>
+            {{.Location}} · {{.ModeLabel}} · Views: <strong>{{.ViewsCount}}</strong> · Clicks: <strong>{{.ClicksCount}}</strong> · Quick Applies: <strong>{{.ApplicationsCount}}</strong>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
           {{if eq .Status "live"}}
           <a href="/opportunities/{{.ID}}" class="btn-secondary">View Public</a>
           {{end}}
-          <a href="/manage/{{.ManageToken}}" class="btn-primary">Manage &amp; Applicants →</a>
+          <a href="/manage/{{.ManageToken}}" class="btn-primary">Manage &amp; CSV →</a>
         </div>
       </article>
       {{end}}
@@ -71,5 +77,121 @@
       </div>
     {{end}}
   </section>
+
+  <!-- Unified, Sorted & Filterable Quick-Apply Inbox -->
+  <section aria-label="Quick Apply submissions" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <div class="p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-headline text-title-lg">Quick-Apply Submissions (Encrypted at Rest)</h2>
+          <p class="text-body-sm text-light-on-surface-variant">Filter, search, and sort all student responses across your events.</p>
+        </div>
+        <span class="font-mono text-mono-sm text-light-primary" id="cp-app-count">{{len .Applications}} SUBMISSIONS</span>
+      </div>
+
+      {{if .Applications}}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
+        <input id="cp-search" type="search" placeholder="Search name, contact, answers..." class="lg:col-span-2">
+        <select id="cp-filter-listing" aria-label="Filter by listing">
+          <option value="">All Events / Listings</option>
+          {{range .Listings}}
+          <option value="{{.ID}}">{{.Title}}</option>
+          {{end}}
+        </select>
+        <select id="cp-filter-avail" aria-label="Filter by availability">
+          <option value="">Any Availability</option>
+          <option value="Flexible">Flexible</option>
+          <option value="Weekdays">Weekdays</option>
+          <option value="Evenings">Evenings</option>
+          <option value="Weekends">Weekends</option>
+        </select>
+        <select id="cp-sort" aria-label="Sort submissions">
+          <option value="newest">Sort: Newest First</option>
+          <option value="oldest">Sort: Oldest First</option>
+          <option value="name">Sort: Name (A–Z)</option>
+          <option value="listing">Sort: Event Title</option>
+        </select>
+      </div>
+      {{end}}
+    </div>
+
+    <div id="cp-apps-list" class="divide-y">
+      {{if .Applications}}
+        {{range .Applications}}
+        <article class="p-gutter-lg flex flex-col gap-gutter-xs cp-app-row"
+          data-opp="{{.OpportunityID}}"
+          data-title="{{.ListingTitle}}"
+          data-name="{{.FullName}}"
+          data-avail="{{.Availability}}"
+          data-ts="{{.CreatedAt.Unix}}"
+          data-search="{{.FullName}} {{.Contact}} {{.EducationLevel}} {{.ListingTitle}} {{.Note}}">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <strong class="font-headline text-title-md">{{.FullName}}</strong>
+              <span class="font-mono text-mono-sm text-light-primary">{{.ListingTitle}}</span>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
+          </div>
+          <p class="text-body-sm text-light-on-surface-variant">
+            Contact: <strong>{{.Contact}}</strong> · Education: {{.EducationLevel}} · Availability: {{.Availability}}
+          </p>
+          {{if .Note}}
+          <div class="bg-light-surface-container-low border rounded-sm p-gutter-sm text-body-sm" style="white-space: pre-line;">{{.Note}}</div>
+          {{end}}
+        </article>
+        {{end}}
+      {{else}}
+        <div class="p-gutter-xl text-center">
+          <p class="font-headline text-title-md">No Quick-Apply submissions yet</p>
+          <p class="text-body-sm text-light-on-surface-variant">Responses submitted through your Quick Apply forms will appear here automatically.</p>
+        </div>
+      {{end}}
+    </div>
+  </section>
 </main>
+
+<script>
+(function () {
+  var list = document.getElementById('cp-apps-list');
+  var searchEl = document.getElementById('cp-search');
+  var listEl = document.getElementById('cp-filter-listing');
+  var availEl = document.getElementById('cp-filter-avail');
+  var sortEl = document.getElementById('cp-sort');
+  var countEl = document.getElementById('cp-app-count');
+  if (!list || !searchEl) return;
+
+  var rows = Array.prototype.slice.call(list.querySelectorAll('.cp-app-row'));
+
+  function applyFilterAndSort() {
+    var q = (searchEl.value || '').trim().toLowerCase();
+    var opp = listEl ? listEl.value : '';
+    var av = availEl ? availEl.value : '';
+    var mode = sortEl ? sortEl.value : 'newest';
+
+    var sorted = rows.slice().sort(function (a, b) {
+      if (mode === 'oldest') return parseInt(a.getAttribute('data-ts'), 10) - parseInt(b.getAttribute('data-ts'), 10);
+      if (mode === 'name') return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
+      if (mode === 'listing') return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '');
+      return parseInt(b.getAttribute('data-ts'), 10) - parseInt(a.getAttribute('data-ts'), 10);
+    });
+
+    var visible = 0;
+    sorted.forEach(function (r) {
+      var matchQ = !q || (r.getAttribute('data-search') || '').toLowerCase().indexOf(q) !== -1;
+      var matchOpp = !opp || r.getAttribute('data-opp') === opp;
+      var matchAv = !av || r.getAttribute('data-avail') === av;
+      var show = matchQ && matchOpp && matchAv;
+      r.hidden = !show;
+      if (show) visible++;
+      list.appendChild(r);
+    });
+    if (countEl) countEl.textContent = visible + ' SHOWN';
+  }
+
+  [searchEl, listEl, availEl, sortEl].forEach(function (el) {
+    if (el) el.addEventListener('input', applyFilterAndSort);
+    if (el) el.addEventListener('change', applyFilterAndSort);
+  });
+})();
+</script>
 {{end}}
