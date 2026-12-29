@@ -50,7 +50,7 @@ func NewApp(s *store.Store, m *notify.Mailer, cfg config.Config, webFS fs.FS) (*
 		Store:     s,
 		Mailer:    m,
 		Config:    cfg,
-		Limiter:   security.NewRateLimiter(15, time.Minute),
+		Limiter:   security.NewDBRateLimiter(s.DB(), s.IsPostgres(), 15, time.Minute),
 		Templates: tmpls,
 	}, nil
 }

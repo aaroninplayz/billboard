@@ -26,6 +26,12 @@ func New(conn *sql.DB) *Store {
 	return &Store{db: conn, isPG: db.IsPostgres(conn)}
 }
 
+// DB returns the underlying database handle.
+func (s *Store) DB() *sql.DB { return s.db }
+
+// IsPostgres reports whether this Store targets PostgreSQL.
+func (s *Store) IsPostgres() bool { return s.isPG }
+
 func (s *Store) query(ctx context.Context, q string, args ...any) (*sql.Rows, error) {
 	return s.db.QueryContext(ctx, db.Rebind(q, s.isPG), args...)
 }

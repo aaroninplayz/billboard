@@ -5,9 +5,11 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"database/sql"
 	"encoding/hex"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +25,16 @@ func NewToken(nBytes int) string {
 	b := make([]byte, nBytes)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+func isHTTPS(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	if r.TLS != nil {
+		return true
+	}
+	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
 
 // SignAdminSession creates an HMAC-signed admin session cookie value.
@@ -54,13 +66,14 @@ func VerifyAdminSession(r *http.Request, secret string) bool {
 	return subtle.ConstantTimeCompare([]byte(parts[1]), []byte(expected)) == 1
 }
 
-// SetAdminCookie writes an HttpOnly admin session cookie.
-func SetAdminCookie(w http.ResponseWriter, secret string) {
+// SetAdminCookie writes an HttpOnly admin session cookie (with Secure on HTTPS).
+func SetAdminCookie(w http.ResponseWriter, r *http.Request, secret string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     adminCookieName,
 		Value:    SignAdminSession(secret, 12*time.Hour),
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   12 * 3600,
 	})
@@ -93,13 +106,22 @@ func EnsureCSRFCookie(w http.ResponseWriter, r *http.Request) string {
 		Value:    tok,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   isHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 	return tok
 }
 
-// ValidateCSRF checks the submitted form field (or X-CSRF-Token header) against the cookie.
+// ValidateCSRF checks the submitted form field (or X-CSRF-Token header) against the cookie,
+// and verifies the Origin header matches Host when present.
 func ValidateCSRF(r *http.Request) bool {
+	if origin := r.Header.Get("Origin"); origin != "" && r.Host != "" {
+		if u, err := url.Parse(origin); err == nil && u.Host != "" {
+			if !strings.EqualFold(u.Host, r.Host) {
+				return false
+			}
+		}
+	}
 	c, err := r.Cookie(csrfCookieName)
 	if err != nil || c.Value == "" {
 		return false
@@ -111,15 +133,41 @@ func ValidateCSRF(r *http.Request) bool {
 	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(submitted)) == 1
 }
 
-// RateLimiter implements a simple per-IP sliding window limiter for public POST forms.
+func clientIP(r *http.Request) string {
+	for _, hdr := range []string{"X-Vercel-Forwarded-For", "X-Forwarded-For", "X-Real-IP"} {
+		if val := strings.TrimSpace(r.Header.Get(hdr)); val != "" {
+			if idx := strings.IndexByte(val, ','); idx != -1 {
+				val = strings.TrimSpace(val[:idx])
+			}
+			if val != "" {
+				return val
+			}
+		}
+	}
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return ip
+}
+
+func hashIP(ip string) string {
+	sum := sha256.Sum256([]byte("tb_rl|" + ip))
+	return hex.EncodeToString(sum[:16])
+}
+
+// RateLimiter implements per-IP rate limiting backed by PostgreSQL/SQLite (when configured)
+// with an in-memory fallback for zero-dependency resilience.
 type RateLimiter struct {
 	mu      sync.Mutex
 	buckets map[string][]time.Time
+	db      *sql.DB
+	isPG    bool
 	limit   int
 	window  time.Duration
 }
 
-// NewRateLimiter creates a RateLimiter allowing limit requests per window per IP.
+// NewRateLimiter creates an in-memory RateLimiter allowing limit requests per window per IP.
 func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 	return &RateLimiter{
 		buckets: make(map[string][]time.Time),
@@ -128,14 +176,60 @@ func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 	}
 }
 
+// NewDBRateLimiter creates a RateLimiter persisted in PostgreSQL/SQLite across serverless cold starts.
+func NewDBRateLimiter(conn *sql.DB, isPG bool, limit int, window time.Duration) *RateLimiter {
+	return &RateLimiter{
+		buckets: make(map[string][]time.Time),
+		db:      conn,
+		isPG:    isPG,
+		limit:   limit,
+		window:  window,
+	}
+}
+
 // Allow returns true if the client IP is within the rate limit.
 func (rl *RateLimiter) Allow(r *http.Request) bool {
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		ip = r.RemoteAddr
-	}
-	now := time.Now()
+	ip := clientIP(r)
+	now := time.Now().UTC()
 	cutoff := now.Add(-rl.window)
+
+	if rl.db != nil {
+		key := hashIP(ip)
+		q := `
+			INSERT INTO rate_limits (key_hash, window_start, hits)
+			VALUES (?, ?, 1)
+			ON CONFLICT (key_hash) DO UPDATE SET
+				hits = CASE
+					WHEN rate_limits.window_start <= ? THEN 1
+					ELSE rate_limits.hits + 1
+				END,
+				window_start = CASE
+					WHEN rate_limits.window_start <= ? THEN ?
+					ELSE rate_limits.window_start
+				END
+			RETURNING hits
+		`
+		if rl.isPG {
+			q = `
+				INSERT INTO rate_limits (key_hash, window_start, hits)
+				VALUES ($1, $2, 1)
+				ON CONFLICT (key_hash) DO UPDATE SET
+					hits = CASE
+						WHEN rate_limits.window_start <= $3 THEN 1
+						ELSE rate_limits.hits + 1
+					END,
+					window_start = CASE
+						WHEN rate_limits.window_start <= $4 THEN $5
+						ELSE rate_limits.window_start
+					END
+				RETURNING hits
+			`
+		}
+		var hits int
+		if err := rl.db.QueryRowContext(r.Context(), q, key, now, cutoff, cutoff, now).Scan(&hits); err == nil {
+			return hits <= rl.limit
+		}
+	}
 
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
