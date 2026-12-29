@@ -638,6 +638,16 @@
               </div>
             </div>
           </div>
+
+          <div>
+            <label for="skills-timings" class="prompt-label">Session timings</label>
+            <input id="skills-timings" name="detail_timings" type="text" class="editorial-input-line" placeholder="e.g. 10:00 AM – 1:00 PM">
+            <div class="chip-row" id="skills-timing-chips">
+              <button type="button" class="suggest-chip" data-time="10:00 AM – 1:00 PM">10:00 AM – 1:00 PM</button>
+              <button type="button" class="suggest-chip" data-time="2:00 PM – 5:00 PM">2:00 PM – 5:00 PM</button>
+              <button type="button" class="suggest-chip" data-time="6:00 PM – 8:00 PM">6:00 PM – 8:00 PM</button>
+            </div>
+          </div>
         </div>
 
         <!-- Section 4: Level, Capacity & Requirements -->
@@ -760,75 +770,87 @@
         <p class="composer-sub">Choose how students apply and optionally build custom questions.</p>
       </div>
 
-      <div class="choice-grid-3" id="pay-cards">
-        <button type="button" class="choice-card" data-pay="free">
-          <span class="choice-card-title" id="pay-lbl-free">Free to Attend</span>
-          <span class="choice-card-desc" id="pay-desc-free">Zero fee for learners</span>
-        </button>
-        <button type="button" class="choice-card" id="pay-card-stipend" data-pay="stipend">
-          <span class="choice-card-title" id="pay-lbl-stipend">Stipend</span>
-          <span class="choice-card-desc" id="pay-desc-stipend">Monthly or cohort stipend</span>
-        </button>
-        <button type="button" class="choice-card" data-pay="paid">
-          <span class="choice-card-title" id="pay-lbl-paid">Paid Course</span>
-          <span class="choice-card-desc" id="pay-desc-paid">Course or material fee</span>
-        </button>
-      </div>
+      <!-- Section 1: Cost / Compensation -->
+      <div class="deep-section">
+        <span class="deep-section-title">1 · Fee / Compensation</span>
+        <div class="choice-grid-3" id="pay-cards">
+          <button type="button" class="choice-card" data-pay="free">
+            <span class="choice-card-title" id="pay-lbl-free">Free to Attend</span>
+            <span class="choice-card-desc" id="pay-desc-free">Zero fee for learners</span>
+          </button>
+          <button type="button" class="choice-card" id="pay-card-stipend" data-pay="stipend">
+            <span class="choice-card-title" id="pay-lbl-stipend">Stipend</span>
+            <span class="choice-card-desc" id="pay-desc-stipend">Monthly or cohort stipend</span>
+          </button>
+          <button type="button" class="choice-card" data-pay="paid">
+            <span class="choice-card-title" id="pay-lbl-paid">Paid Course</span>
+            <span class="choice-card-desc" id="pay-desc-paid">Course or material fee</span>
+          </button>
+        </div>
 
-      <div id="pay-display-wrap">
-        <label for="post-paydisp" class="prompt-label" id="lbl-paydisp">Course fee / pay display</label>
-        <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. Free or ₹500 Fee">
-        <div class="chip-row" id="pay-chips"></div>
-      </div>
-
-      <div>
-        <span class="prompt-label">How should students apply?</span>
-        <div class="choice-grid-3" id="apply-cards">
-          <button type="button" class="choice-card" data-apply="quick">
-            <span class="choice-card-title">Quick Apply</span>
-            <span class="choice-card-desc">Built-in form saved to your Organizer Portal</span>
-          </button>
-          <button type="button" class="choice-card" data-apply="direct">
-            <span class="choice-card-title">Direct WhatsApp</span>
-            <span class="choice-card-desc">Student answers questions &amp; sends via WhatsApp</span>
-          </button>
-          <button type="button" class="choice-card" data-apply="external">
-            <span class="choice-card-title">External Link</span>
-            <span class="choice-card-desc">Redirect straight to your own form or site</span>
-          </button>
+        <div id="pay-display-wrap" hidden>
+          <label for="post-paydisp" class="prompt-label" id="lbl-paydisp">Course fee / pay display</label>
+          <input id="post-paydisp" name="pay_display" type="text" class="editorial-input-line" value="{{.Prefill.PayDisplay}}" placeholder="e.g. ₹500 Fee or ₹8,000/mo">
+          <div class="chip-row" id="pay-chips"></div>
         </div>
       </div>
 
-      <div id="reach-direct" hidden>
-        <label for="post-direct" class="prompt-label">Your WhatsApp number (student answers will be formatted &amp; sent here)</label>
-        <input id="post-direct" name="direct_contact" type="text" class="editorial-input-line" value="{{.Prefill.DirectContact}}" placeholder="e.g. WhatsApp +91 98450 11223">
-      </div>
-
-      <div id="reach-external" hidden>
-        <label for="post-exturl" class="prompt-label">Official application URL</label>
-        <input id="post-exturl" name="external_url" type="url" class="editorial-input-line" value="{{.Prefill.ExternalURL}}" placeholder="https://...">
-      </div>
-
-      <!-- Google-Form-Style Custom Question Builder (for Quick Apply & Direct WhatsApp) -->
-      <div id="custom-form-builder" class="fb-builder">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <strong class="font-headline text-title-md">Custom Application Questions</strong>
-            <p class="text-body-sm text-light-on-surface-variant" id="fb-subtitle">Students answer these before submitting (or sending to WhatsApp).</p>
+      <!-- Section 2: How Students Apply -->
+      <div class="deep-section">
+        <span class="deep-section-title">2 · How Students Apply</span>
+        <div>
+          <span class="prompt-label">Application channel</span>
+          <div class="choice-grid-3" id="apply-cards">
+            <button type="button" class="choice-card" data-apply="quick">
+              <span class="choice-card-title">Quick Apply</span>
+              <span class="choice-card-desc">Built-in form saved to your Organizer Portal</span>
+            </button>
+            <button type="button" class="choice-card" data-apply="direct">
+              <span class="choice-card-title">Direct WhatsApp</span>
+              <span class="choice-card-desc">Student answers questions &amp; sends via WhatsApp</span>
+            </button>
+            <button type="button" class="choice-card" data-apply="external">
+              <span class="choice-card-title">External Link</span>
+              <span class="choice-card-desc">Redirect straight to your own form or site</span>
+            </button>
           </div>
-          <button type="button" id="fb-add-q" class="composer-btn-ghost">+ Add Question</button>
         </div>
-        <div id="fb-questions-list" class="flex flex-col gap-gutter-sm"></div>
+
+        <div id="reach-direct" hidden>
+          <label for="post-direct" class="prompt-label">Your WhatsApp number (student answers will be formatted &amp; sent here)</label>
+          <input id="post-direct" name="direct_contact" type="text" class="editorial-input-line" value="{{.Prefill.DirectContact}}" placeholder="e.g. WhatsApp +91 98450 11223">
+        </div>
+
+        <div id="reach-external" hidden>
+          <label for="post-exturl" class="prompt-label">Official application URL</label>
+          <input id="post-exturl" name="external_url" type="url" class="editorial-input-line" value="{{.Prefill.ExternalURL}}" placeholder="https://...">
+        </div>
+
+        <!-- Google-Form-Style Custom Question Builder (for Quick Apply & Direct WhatsApp) -->
+        <div id="custom-form-builder" class="fb-builder" style="background: var(--surface-lowest);">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <strong class="font-headline text-title-md">Custom Application Questions</strong>
+              <p class="text-body-sm text-light-on-surface-variant" id="fb-subtitle">Students answer these before submitting (or sending to WhatsApp).</p>
+            </div>
+            <button type="button" id="fb-add-q" class="composer-btn-ghost">+ Add Question</button>
+          </div>
+          <div id="fb-questions-list" class="flex flex-col gap-gutter-sm"></div>
+        </div>
       </div>
 
-      <div class="preview-card" aria-live="polite">
-        <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
-          <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">SKILLS</span>
-          <span class="font-mono text-mono-sm text-light-on-surface-variant" id="prev-meta">In-Person · Free</span>
+      <!-- Section 3: Live Card Preview -->
+      <div class="deep-section">
+        <span class="deep-section-title">3 · Live Card Preview</span>
+        <div class="preview-card" aria-live="polite" style="background: var(--surface-lowest);">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+            <span class="font-mono text-mono-sm" id="prev-cat-badge" style="color: var(--primary); font-weight: 700;">SKILLS</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" id="prev-meta">In-Person · Free</span>
+          </div>
+          <h3 class="font-headline text-title-lg text-light-on-surface" id="prev-title">Untitled Opportunity</h3>
+          <p class="text-body-sm text-light-on-surface-variant" id="prev-org-loc">Organizer · Location</p>
+          <p class="text-body-sm text-light-on-surface" id="prev-desc" style="opacity:0.9;">Your description will appear here.</p>
         </div>
-        <h3 class="font-headline text-title-lg text-light-on-surface" id="prev-title">Untitled Opportunity</h3>
-        <p class="text-body-sm text-light-on-surface-variant" id="prev-org-loc">Organizer · Location</p>
-        <p class="text-body-sm text-light-on-surface" id="prev-desc" style="opacity:0.9;">Your description will appear here.</p>
       </div>
 
       <div class="composer-footer">
@@ -1081,13 +1103,17 @@
     var endInp = document.getElementById('skills-end');
     var singleInp = document.getElementById('skills-single-date');
     var daysVal = document.getElementById('skills-days-val');
+    var timInp = document.getElementById('skills-timings');
+    var tVal = timInp ? timInp.value.trim() : '';
 
     if (skillsSpan === 'single') {
       var d1 = singleInp ? singleInp.value : '';
       if (startInp) startInp.value = d1;
       if (endInp) endInp.value = '';
       if (daysVal) daysVal.value = '';
-      document.getElementById('post-dur').value = d1 ? ('Single-day · ' + d1) : 'Single-day session';
+      var sParts = [d1 ? ('Single-day · ' + d1) : 'Single-day session'];
+      if (tVal) sParts.push(tVal);
+      document.getElementById('post-dur').value = sParts.join(' · ');
       return;
     }
 
@@ -1101,8 +1127,21 @@
     if (pickedDays.length) parts.push(pickedDays.join('/'));
     if (sd && ed) parts.push(sd + ' to ' + ed);
     else if (sd) parts.push('Starts ' + sd);
+    if (tVal) parts.push(tVal);
     document.getElementById('post-dur').value = parts.join(' · ');
   }
+
+  document.querySelectorAll('#skills-timing-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var tInp = document.getElementById('skills-timings');
+      if (tInp) tInp.value = ch.getAttribute('data-time');
+      document.querySelectorAll('#skills-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncSkillsSchedule();
+    });
+  });
+  var timEl = document.getElementById('skills-timings');
+  if (timEl) timEl.addEventListener('input', syncSkillsSchedule);
 
   document.querySelectorAll('#skills-span-chips .suggest-chip').forEach(function (ch) {
     ch.addEventListener('click', function () {
@@ -1228,7 +1267,8 @@
         id: 'q' + (i + 1),
         label: (q.label || '').trim(),
         type: q.type || 'short',
-        options: q.type === 'choice' ? (q.optionsText || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [],
+        options: q.type === 'choice' ? (q.options || []) : [],
+        multi: q.type === 'choice' ? !!q.multi : false,
         required: !!q.required
       };
     }).filter(function (q) { return q.label.length > 0; }));
@@ -1242,33 +1282,20 @@
       card.className = 'fb-q-card';
 
       var topRow = document.createElement('div');
-      topRow.className = 'grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm items-center';
+      topRow.className = 'flex items-center justify-between gap-gutter-sm';
 
       var qInp = document.createElement('input');
       qInp.type = 'text';
-      qInp.className = 'editorial-input-line sm:col-span-7';
+      qInp.className = 'editorial-input-line flex-1';
       qInp.placeholder = 'Question ' + (idx + 1) + ' (e.g. Why do you want to join?)';
       qInp.value = q.label;
       qInp.addEventListener('input', function () { q.label = qInp.value; syncFormBuilder(); });
 
-      var typeSel = document.createElement('select');
-      typeSel.className = 'sm:col-span-3';
-      [['short', 'Short Answer'], ['long', 'Paragraph'], ['choice', 'Multiple Choice']].forEach(function (opt) {
-        var o = document.createElement('option');
-        o.value = opt[0]; o.textContent = opt[1];
-        if (q.type === opt[0]) o.selected = true;
-        typeSel.appendChild(o);
-      });
-      typeSel.addEventListener('change', function () {
-        q.type = typeSel.value;
-        syncFormBuilder();
-        renderFormBuilder();
-      });
-
       var rmBtn = document.createElement('button');
       rmBtn.type = 'button';
-      rmBtn.className = 'composer-btn-ghost sm:col-span-2';
-      rmBtn.style.minHeight = '36px';
+      rmBtn.className = 'composer-btn-ghost shrink-0';
+      rmBtn.style.minHeight = '34px';
+      rmBtn.style.padding = '0 12px';
       rmBtn.textContent = 'Remove';
       rmBtn.addEventListener('click', function () {
         fbQuestions.splice(idx, 1);
@@ -1277,18 +1304,84 @@
       });
 
       topRow.appendChild(qInp);
-      topRow.appendChild(typeSel);
       topRow.appendChild(rmBtn);
       card.appendChild(topRow);
 
+      // Premium pill-tab type selector
+      var typeRow = document.createElement('div');
+      typeRow.className = 'chip-row';
+      typeRow.style.marginTop = '2px';
+      [['short', 'Short Text'], ['long', 'Paragraph'], ['number', 'Number Only'], ['choice', 'Multiple Choice']].forEach(function (opt) {
+        var pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'suggest-chip' + (q.type === opt[0] ? ' is-picked' : '');
+        pill.style.minHeight = '32px';
+        pill.style.padding = '4px 12px';
+        pill.textContent = opt[1];
+        pill.addEventListener('click', function () {
+          q.type = opt[0];
+          if (q.type === 'choice' && !Array.isArray(q.options)) q.options = [];
+          syncFormBuilder();
+          renderFormBuilder();
+        });
+        typeRow.appendChild(pill);
+      });
+      card.appendChild(typeRow);
+
       if (q.type === 'choice') {
+        if (!Array.isArray(q.options)) q.options = [];
+        var optBox = document.createElement('div');
+        optBox.className = 'flex flex-col gap-gutter-xs pt-gutter-xs';
+
         var optInp = document.createElement('input');
         optInp.type = 'text';
         optInp.className = 'editorial-input-line';
-        optInp.placeholder = 'Comma-separated options (e.g. Morning, Evening, Weekend)';
-        optInp.value = q.optionsText || '';
-        optInp.addEventListener('input', function () { q.optionsText = optInp.value; syncFormBuilder(); });
-        card.appendChild(optInp);
+        optInp.placeholder = 'Type an option & press Enter (e.g. Morning Batch)';
+        optInp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            var val = optInp.value.trim();
+            if (!val) return;
+            if (q.options.indexOf(val) === -1) q.options.push(val);
+            optInp.value = '';
+            syncFormBuilder();
+            renderFormBuilder();
+          }
+        });
+        optBox.appendChild(optInp);
+
+        if (q.options.length > 0) {
+          var chipsWrap = document.createElement('div');
+          chipsWrap.className = 'chip-row';
+          q.options.forEach(function (optVal, oIdx) {
+            var ch = document.createElement('button');
+            ch.type = 'button';
+            ch.className = 'suggest-chip is-picked';
+            ch.style.minHeight = '30px';
+            ch.style.padding = '3px 10px';
+            ch.textContent = optVal + '  ×';
+            ch.title = 'Click to remove option';
+            ch.addEventListener('click', function () {
+              q.options.splice(oIdx, 1);
+              syncFormBuilder();
+              renderFormBuilder();
+            });
+            chipsWrap.appendChild(ch);
+          });
+          optBox.appendChild(chipsWrap);
+        }
+
+        var multiWrap = document.createElement('label');
+        multiWrap.className = 'inline-flex items-center gap-2 text-body-sm cursor-pointer pt-gutter-xs';
+        var multiChk = document.createElement('input');
+        multiChk.type = 'checkbox';
+        multiChk.checked = !!q.multi;
+        multiChk.addEventListener('change', function () { q.multi = multiChk.checked; syncFormBuilder(); });
+        multiWrap.appendChild(multiChk);
+        multiWrap.appendChild(document.createTextNode('Allow multiple selections'));
+        optBox.appendChild(multiWrap);
+
+        card.appendChild(optBox);
       }
 
       var reqWrap = document.createElement('label');
@@ -1434,6 +1527,16 @@
     document.querySelectorAll('#pay-cards .choice-card').forEach(function (c) {
       c.classList.toggle('is-selected', c.getAttribute('data-pay') === payInput.value);
     });
+    var payDispWrap = document.getElementById('pay-display-wrap');
+    if (payDispWrap) {
+      var isFree = payInput.value === 'free';
+      payDispWrap.hidden = isFree;
+      if (isFree) {
+        document.getElementById('post-paydisp').value = 'Free';
+      } else if (document.getElementById('post-paydisp').value === 'Free') {
+        document.getElementById('post-paydisp').value = '';
+      }
+    }
 
     var am = applyInput.value;
     document.querySelectorAll('#apply-cards .choice-card').forEach(function (c) {

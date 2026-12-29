@@ -111,6 +111,7 @@ var detailLabels = map[string]string{
 	"days_of_week":      "Days",
 	"start_date":        "Start Date",
 	"end_date":          "End Date",
+	"timings":           "Timings",
 	"hands_on_split":    "Practical vs Theory",
 	"equipment":         "Equipment Provided",
 	"placement_tieups":  "Placement Tie-Ups",
@@ -172,8 +173,9 @@ func (o Opportunity) DetailPairs() []DetailPair {
 type CustomQuestion struct {
 	ID       string   `json:"id"`
 	Label    string   `json:"label"`
-	Type     string   `json:"type"` // short | long | choice
+	Type     string   `json:"type"` // short | long | number | choice
 	Options  []string `json:"options"`
+	Multi    bool     `json:"multi"`
 	Required bool     `json:"required"`
 }
 
