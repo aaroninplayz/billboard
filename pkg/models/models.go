@@ -1,10 +1,12 @@
 package models
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -53,6 +55,7 @@ type Opportunity struct {
 	CertificateSupport string
 	EventDate          string // YYYY-MM-DD
 	EventTime          string
+	CategoryDetails    string // JSON map of category-specific Q&A
 	ApplyMode          string // quick | direct | external
 	ExternalURL        string
 	DirectContact      string
@@ -72,6 +75,79 @@ type Opportunity struct {
 
 	// Computed presentation fields
 	ApplicationsCount int
+	OrganizerInfo     *Organizer
+}
+
+// Organizer represents a verified or pending community poster profile.
+type Organizer struct {
+	ID           int64
+	Email        string
+	FullName     string
+	RoleTitle    string
+	Phone        string
+	Organization string
+	OrgWebsite   string
+	PortalToken  string
+	Verified     bool
+	CreatedAt    time.Time
+}
+
+// DetailPair is a labeled category-specific attribute for rendering in templates.
+type DetailPair struct {
+	Label string
+	Value string
+}
+
+var detailLabels = map[string]string{
+	"skill_level":       "Skill Level",
+	"batch_size":        "Batch Size",
+	"prerequisites":     "Prerequisites",
+	"tools_needed":      "Tools / Laptop Needed",
+	"hands_on_split":    "Practical vs Theory",
+	"equipment":         "Equipment Provided",
+	"placement_tieups":  "Placement Tie-Ups",
+	"openings":          "Open Positions",
+	"weekly_hours":      "Weekly Hours",
+	"mentorship":        "Mentorship",
+	"selection_process": "Selection Steps",
+	"ppo_chance":        "PPO Opportunity",
+	"work_days":         "Work Days",
+	"min_qualification": "Min Qualification",
+	"interview_mode":    "Interview Process",
+	"benefits":          "Benefits & Perks",
+	"event_type":        "Event Format",
+	"capacity":          "Seats / Capacity",
+	"speakers_orgs":     "Speakers / Companies",
+	"what_to_bring":     "What to Bring",
+	"rsvp_deadline":     "Registration Deadline",
+}
+
+// DetailPairs parses CategoryDetails JSON into ordered human-readable label/value pairs.
+func (o Opportunity) DetailPairs() []DetailPair {
+	raw := strings.TrimSpace(o.CategoryDetails)
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		return nil
+	}
+	keys := make([]string, 0, len(m))
+	for k, v := range m {
+		if strings.TrimSpace(v) != "" {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	out := make([]DetailPair, 0, len(keys))
+	for _, k := range keys {
+		lbl := detailLabels[k]
+		if lbl == "" {
+			lbl = strings.ReplaceAll(k, "_", " ")
+		}
+		out = append(out, DetailPair{Label: lbl, Value: m[k]})
+	}
+	return out
 }
 
 // CategoryLabel returns a human-readable label for a category slug.

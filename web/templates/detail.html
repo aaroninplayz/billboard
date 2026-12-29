@@ -56,6 +56,19 @@
         <p class="text-body-md text-light-on-surface">{{.CertificateSupport}}</p>
       </section>
       {{end}}
+      {{if .DetailPairs}}
+      <section class="flex flex-col gap-gutter-sm border-t pt-gutter-lg">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Program &amp; Role Highlights</h2>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          {{range .DetailPairs}}
+          <div class="bg-light-surface-container-low border rounded-sm p-gutter-md flex flex-col gap-gutter-xs">
+            <dt class="font-label text-label-sm text-light-on-surface-variant">{{.Label}}</dt>
+            <dd class="text-body-md text-light-on-surface font-bold">{{.Value}}</dd>
+          </div>
+          {{end}}
+        </dl>
+      </section>
+      {{end}}
     </div>
 
     <aside class="md:col-span-5 md:sticky md:top-20 bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">

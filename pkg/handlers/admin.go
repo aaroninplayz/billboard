@@ -157,9 +157,11 @@ func (a *App) HandleAdminApprove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	org, _ := a.Store.VerifyOrganizerByEmail(r.Context(), opp.OrganizerEmail, opp.OrganizerName, security.NewToken(24))
+	portalURL := fmt.Sprintf("%s/organizer/%s", a.Config.BaseURL, org.PortalToken)
 	manageURL := fmt.Sprintf("%s/manage/%s", a.Config.BaseURL, opp.ManageToken)
 	_ = a.Mailer.Send(opp.OrganizerEmail, "Approved: Your listing is live — "+opp.Title,
-		fmt.Sprintf("Your listing %q is now live on The Billboard!\n\nManage or view applicants anytime here:\n%s\n", opp.Title, manageURL))
+		fmt.Sprintf("Your listing %q has been verified and is now live on The Billboard!\n\nOpen your Organizer Portal (all listings, tracking & applicants):\n%s\n\nDirect manage link for this listing:\n%s\n", opp.Title, portalURL, manageURL))
 
 	http.Redirect(w, r, "/admin?msg=Listing+approved+and+published", http.StatusSeeOther)
 }

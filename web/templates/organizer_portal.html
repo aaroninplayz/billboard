@@ -1,0 +1,75 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-5xl mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+    <div>
+      <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+      <h1 class="font-headline text-headline-md mt-gutter-xs">Organizer Portal</h1>
+      <p class="text-body-sm text-light-on-surface-variant">
+        {{if .Organizer.Organization}}{{.Organizer.Organization}} · {{end}}{{.Organizer.Email}}
+        {{if .Organizer.Verified}}
+        <span class="pill bg-badge-civic-bg text-badge-civic-ink" style="margin-left:6px;">Verified Organizer</span>
+        {{end}}
+      </p>
+    </div>
+    <a href="/post?email={{.Organizer.Email}}" class="btn-primary">+ Post Another Opportunity</a>
+  </div>
+
+  <section aria-label="Organizer tracking summary" class="grid grid-cols-2 lg:grid-cols-4 bg-light-surface-container-lowest border rounded-sm">
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Live Listings</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.LiveCount}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Pending Review</span>
+      <span class="font-headline text-headline-md text-light-primary tabular-nums">{{.PendingCount}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs" style="border-right: 1px solid var(--outline-variant);">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Total Views</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.TotalViews}}</span>
+    </div>
+    <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Applications &amp; Clicks</span>
+      <span class="font-headline text-headline-md tabular-nums">{{.TotalApps}} / {{.TotalClicks}}</span>
+    </div>
+  </section>
+
+  <section aria-label="Your listings" class="bg-light-surface-container-lowest border rounded-sm divide-y">
+    <div class="p-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <div>
+        <h2 class="font-headline text-title-lg">Your Listings &amp; Tracking</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Keep this link private — it gives access to all your listings and applicants.</p>
+      </div>
+      <span class="font-mono text-mono-sm text-light-primary">{{len .Listings}} TOTAL</span>
+    </div>
+
+    {{if .Listings}}
+      {{range .Listings}}
+      <article class="p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="pill {{.BadgeClasses}}">{{.CategoryLabel}}</span>
+            <span class="font-mono text-mono-sm text-light-primary" style="text-transform: uppercase;">{{.Status}}</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.DeadlineLabel}}</span>
+          </div>
+          <h3 class="font-headline text-title-md">{{.Title}}</h3>
+          <p class="text-body-sm text-light-on-surface-variant">
+            {{.Location}} · {{.ModeLabel}} · Views: <strong>{{.ViewsCount}}</strong> · Clicks: <strong>{{.ClicksCount}}</strong> · Applicants: <strong>{{.ApplicationsCount}}</strong>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          {{if eq .Status "live"}}
+          <a href="/opportunities/{{.ID}}" class="btn-secondary">View Public</a>
+          {{end}}
+          <a href="/manage/{{.ManageToken}}" class="btn-primary">Manage &amp; Applicants →</a>
+        </div>
+      </article>
+      {{end}}
+    {{else}}
+      <div class="p-gutter-xl text-center">
+        <p class="font-headline text-title-md">No listings yet</p>
+        <p class="text-body-sm text-light-on-surface-variant">Post your first opportunity to start tracking views and applicants here.</p>
+      </div>
+    {{end}}
+  </section>
+</main>
+{{end}}
