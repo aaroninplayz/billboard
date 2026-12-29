@@ -66,38 +66,98 @@
   </section>
 
   <section class="bg-light-surface-container-lowest border rounded-sm divide-y">
-    <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm">
-      <div>
-        <h2 class="font-headline text-title-lg">Applicants</h2>
-        <p class="text-body-sm text-light-on-surface-variant">Visible only to you via this private link. Auto-purges after listing expiry.</p>
+    <div class="p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-headline text-title-lg">Applicants &amp; Form Responses</h2>
+          <p class="text-body-sm text-light-on-surface-variant">Filter by any question, search applicants, or step through one-by-one.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          {{if $.Applications}}
+          <a href="/manage/{{.ManageToken}}/export.csv" class="btn-secondary">Export CSV</a>
+          {{end}}
+        </div>
       </div>
+
       {{if $.Applications}}
-      <a href="/manage/{{.ManageToken}}/export.csv" class="btn-secondary">Export CSV</a>
+      <!-- View Mode Tabs: All / Individual (1-by-1) / Question Summary -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex flex-wrap gap-gutter-xs" id="resp-view-tabs">
+          <button type="button" class="btn-primary" data-rview="list" style="min-height:36px; padding:4px 12px;">All Responses</button>
+          <button type="button" class="btn-secondary" data-rview="individual" style="min-height:36px; padding:4px 12px;">Individual (1 by 1)</button>
+          <button type="button" class="btn-secondary" data-rview="summary" style="min-height:36px; padding:4px 12px;">Summary by Question</button>
+        </div>
+        <span class="font-mono text-mono-sm text-light-primary" id="resp-count-badge">{{len $.Applications}} TOTAL</span>
+      </div>
+
+      <!-- Search & Sort Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+        <input id="resp-search" type="search" placeholder="Search any applicant or answer..." class="sm:col-span-2">
+        <select id="resp-sort" aria-label="Sort responses">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="name">Name / First Answer (A–Z)</option>
+        </select>
+      </div>
+
+      <!-- Dynamic Per-Question Filters (built from actual questions) -->
+      <div id="resp-q-filters" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"></div>
       {{end}}
     </div>
 
     {{if $.Applications}}
-      {{range $.Applications}}
-      <article class="p-gutter-lg flex flex-col gap-gutter-md">
-        <div class="flex flex-wrap justify-between gap-gutter-sm">
-          <div>
-            <h3 class="font-headline text-title-md">{{.FullName}}</h3>
-            <span class="text-body-sm text-light-on-surface-variant">{{.EducationLevel}} · {{.Availability}}</span>
+      <!-- Individual 1-by-1 Stepper Bar (shown only in Individual mode) -->
+      <div id="resp-ind-bar" hidden class="p-gutter-md bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+        <button type="button" id="resp-ind-prev" class="btn-secondary" style="min-height:36px; padding:4px 12px;">← Prev</button>
+        <span class="font-mono text-mono-sm" id="resp-ind-pos">1 of {{len $.Applications}}</span>
+        <button type="button" id="resp-ind-next" class="btn-secondary" style="min-height:36px; padding:4px 12px;">Next →</button>
+      </div>
+
+      <!-- Summary by Question Container (shown only in Summary mode) -->
+      <div id="resp-summary-box" hidden class="p-gutter-lg flex flex-col gap-gutter-md"></div>
+
+      <!-- Responses List / Cards -->
+      <div id="resp-list-box" class="divide-y">
+        {{range $.Applications}}
+        <article class="p-gutter-lg flex flex-col gap-gutter-md resp-card"
+          data-ts="{{.CreatedAt.Unix}}"
+          data-name="{{.FullName}}">
+          <div class="flex flex-wrap justify-between gap-gutter-sm">
+            <div>
+              <h3 class="font-headline text-title-md">{{if ne .FullName "Custom Form Applicant"}}{{.FullName}}{{else}}Applicant #{{.ID}}{{end}}</h3>
+              {{if and (ne .EducationLevel "—") (ne .EducationLevel "")}}
+              <span class="text-body-sm text-light-on-surface-variant">{{.EducationLevel}} · {{.Availability}}</span>
+              {{end}}
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.CreatedAt.Format "02 Jan 2006 · 15:04"}}</span>
           </div>
-          <span class="font-mono text-mono-sm text-light-on-surface-variant">{{.CreatedAt.Format "02 Jan 2006"}}</span>
-        </div>
-        <div class="font-mono text-mono-sm text-light-on-surface">{{.Contact}}</div>
-        {{if .Note}}
-        <p class="text-body-md bg-light-surface-container-low border rounded-sm p-gutter-md">“{{.Note}}”</p>
+          {{if and (ne .Contact "See responses") (ne .Contact "")}}
+          <div class="font-mono text-mono-sm text-light-on-surface">{{.Contact}}</div>
+          {{end}}
+
+          {{if .ParsedAnswers}}
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            {{range .ParsedAnswers}}
+            <div class="bg-light-surface-container-low border rounded-sm p-gutter-sm flex flex-col gap-gutter-xs resp-qa"
+              data-q="{{.Question}}" data-a="{{.Answer}}">
+              <dt class="font-label text-label-sm text-light-on-surface-variant">{{.Question}}</dt>
+              <dd class="text-body-sm text-light-on-surface font-bold" style="white-space: pre-line;">{{.Answer}}</dd>
+            </div>
+            {{end}}
+          </dl>
+          {{else if .Note}}
+          <p class="text-body-md bg-light-surface-container-low border rounded-sm p-gutter-md">“{{.Note}}”</p>
+          {{end}}
+
+          <div class="flex justify-end">
+            <form method="POST" action="/manage/{{$.Opp.ManageToken}}/applicants/{{.ID}}/delete" onsubmit="return confirm('Delete this applicant permanently?');">
+              <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-danger">Delete Applicant</button>
+            </form>
+          </div>
+        </article>
         {{end}}
-        <div class="flex justify-end">
-          <form method="POST" action="/manage/{{$.Opp.ManageToken}}/applicants/{{.ID}}/delete" onsubmit="return confirm('Delete this applicant permanently?');">
-            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-danger">Delete Applicant</button>
-          </form>
-        </div>
-      </article>
-      {{end}}
+      </div>
     {{else}}
       <div class="p-gutter-xl text-center flex flex-col items-center gap-gutter-xs">
         <p class="font-headline text-title-md">No applications have arrived yet.</p>
@@ -107,4 +167,171 @@
   </section>
   {{end}}
 </main>
+<script>
+(function () {
+  var listBox = document.getElementById('resp-list-box');
+  var qFiltersBox = document.getElementById('resp-q-filters');
+  var searchEl = document.getElementById('resp-search');
+  var sortEl = document.getElementById('resp-sort');
+  var countBadge = document.getElementById('resp-count-badge');
+  var indBar = document.getElementById('resp-ind-bar');
+  var indPos = document.getElementById('resp-ind-pos');
+  var indPrev = document.getElementById('resp-ind-prev');
+  var indNext = document.getElementById('resp-ind-next');
+  var summaryBox = document.getElementById('resp-summary-box');
+  if (!listBox) return;
+
+  var cards = Array.prototype.slice.call(listBox.querySelectorAll('.resp-card'));
+  var viewMode = 'list';
+  var indIdx = 0;
+  var activeFilters = {}; // question -> selected answer
+
+  // Build per-question filter dropdowns from all parsed Q&A across cards
+  var qMap = {}; // question -> Set of answers
+  var qOrder = [];
+  cards.forEach(function (card) {
+    card.querySelectorAll('.resp-qa').forEach(function (qa) {
+      var q = qa.getAttribute('data-q');
+      var a = qa.getAttribute('data-a');
+      if (!q) return;
+      if (!qMap[q]) { qMap[q] = {}; qOrder.push(q); }
+      if (a) qMap[q][a] = true;
+    });
+  });
+
+  if (qFiltersBox) {
+    qOrder.forEach(function (q) {
+      var sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Filter by ' + q);
+      var optAll = document.createElement('option');
+      optAll.value = '';
+      optAll.textContent = q + ': All';
+      sel.appendChild(optAll);
+      Object.keys(qMap[q]).sort().forEach(function (ans) {
+        var o = document.createElement('option');
+        o.value = ans;
+        o.textContent = q + ': ' + ans;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', function () {
+        activeFilters[q] = sel.value;
+        indIdx = 0;
+        applyView();
+      });
+      qFiltersBox.appendChild(sel);
+    });
+  }
+
+  function cardMatches(card) {
+    var qText = (searchEl && searchEl.value || '').trim().toLowerCase();
+    if (qText && (card.textContent || '').toLowerCase().indexOf(qText) === -1) return false;
+    for (var qKey in activeFilters) {
+      if (!activeFilters[qKey]) continue;
+      var matched = false;
+      card.querySelectorAll('.resp-qa').forEach(function (qa) {
+        if (qa.getAttribute('data-q') === qKey && qa.getAttribute('data-a') === activeFilters[qKey]) {
+          matched = true;
+        }
+      });
+      if (!matched) return false;
+    }
+    return true;
+  }
+
+  function renderSummary(matchedCards) {
+    if (!summaryBox) return;
+    summaryBox.innerHTML = '';
+    if (!qOrder.length) {
+      summaryBox.innerHTML = '<p class="text-body-sm text-light-on-surface-variant">No structured question responses yet.</p>';
+      return;
+    }
+    qOrder.forEach(function (q) {
+      var counts = {};
+      var total = 0;
+      matchedCards.forEach(function (c) {
+        c.querySelectorAll('.resp-qa').forEach(function (qa) {
+          if (qa.getAttribute('data-q') === q) {
+            var a = qa.getAttribute('data-a') || '—';
+            counts[a] = (counts[a] || 0) + 1;
+            total++;
+          }
+        });
+      });
+      var sec = document.createElement('div');
+      sec.className = 'border rounded-sm p-gutter-md bg-light-surface-container-low flex flex-col gap-gutter-xs';
+      var h = document.createElement('strong');
+      h.className = 'font-headline text-title-md';
+      h.textContent = q + ' (' + total + ' responses)';
+      sec.appendChild(h);
+      Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).forEach(function (ans) {
+        var row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 text-body-sm';
+        var pct = total ? Math.round(counts[ans] * 100 / total) : 0;
+        row.innerHTML = '<span>' + ans.replace(/</g, '&lt;') + '</span><span class="font-mono text-mono-sm"><strong>' + counts[ans] + '</strong> (' + pct + '%)</span>';
+        sec.appendChild(row);
+      });
+      summaryBox.appendChild(sec);
+    });
+  }
+
+  function applyView() {
+    var mode = sortEl ? sortEl.value : 'newest';
+    var sorted = cards.slice().sort(function (a, b) {
+      if (mode === 'oldest') return parseInt(a.getAttribute('data-ts'), 10) - parseInt(b.getAttribute('data-ts'), 10);
+      if (mode === 'name') {
+        var na = (a.querySelector('dd') ? a.querySelector('dd').textContent : a.getAttribute('data-name')) || '';
+        var nb = (b.querySelector('dd') ? b.querySelector('dd').textContent : b.getAttribute('data-name')) || '';
+        return na.localeCompare(nb);
+      }
+      return parseInt(b.getAttribute('data-ts'), 10) - parseInt(a.getAttribute('data-ts'), 10);
+    });
+
+    var matched = sorted.filter(cardMatches);
+    if (countBadge) countBadge.textContent = matched.length + ' MATCHED';
+
+    if (viewMode === 'summary') {
+      listBox.hidden = true;
+      if (indBar) indBar.hidden = true;
+      if (summaryBox) summaryBox.hidden = false;
+      renderSummary(matched);
+      return;
+    }
+
+    if (summaryBox) summaryBox.hidden = true;
+    listBox.hidden = false;
+
+    if (viewMode === 'individual') {
+      if (indBar) indBar.hidden = false;
+      if (indIdx >= matched.length) indIdx = Math.max(0, matched.length - 1);
+      if (indPos) indPos.textContent = matched.length ? ((indIdx + 1) + ' of ' + matched.length) : '0 of 0';
+      sorted.forEach(function (c) { c.hidden = true; listBox.appendChild(c); });
+      if (matched[indIdx]) matched[indIdx].hidden = false;
+      return;
+    }
+
+    if (indBar) indBar.hidden = true;
+    sorted.forEach(function (c) {
+      c.hidden = (matched.indexOf(c) === -1);
+      listBox.appendChild(c);
+    });
+  }
+
+  document.querySelectorAll('#resp-view-tabs button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      viewMode = btn.getAttribute('data-rview');
+      document.querySelectorAll('#resp-view-tabs button').forEach(function (b) {
+        b.className = (b === btn) ? 'btn-primary' : 'btn-secondary';
+      });
+      applyView();
+    });
+  });
+
+  if (indPrev) indPrev.addEventListener('click', function () { if (indIdx > 0) { indIdx--; applyView(); } });
+  if (indNext) indNext.addEventListener('click', function () { indIdx++; applyView(); });
+  if (searchEl) searchEl.addEventListener('input', function () { indIdx = 0; applyView(); });
+  if (sortEl) sortEl.addEventListener('change', function () { indIdx = 0; applyView(); });
+
+  applyView();
+})();
+</script>
 {{end}}

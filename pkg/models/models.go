@@ -428,6 +428,38 @@ type Application struct {
 	CreatedAt       time.Time
 }
 
+// AnswerPair represents a single Question -> Answer entry from a custom Quick Apply form.
+type AnswerPair struct {
+	Question string
+	Answer   string
+}
+
+// ParsedAnswers splits Note lines ("Question: Answer") into structured pairs.
+func (a Application) ParsedAnswers() []AnswerPair {
+	raw := strings.TrimSpace(a.Note)
+	if raw == "" {
+		return nil
+	}
+	lines := strings.Split(raw, "\n")
+	var out []AnswerPair
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if idx := strings.Index(line, ":"); idx > 0 {
+			q := strings.TrimSpace(line[:idx])
+			ans := strings.TrimSpace(line[idx+1:])
+			out = append(out, AnswerPair{Question: q, Answer: ans})
+		} else if len(out) > 0 {
+			out[len(out)-1].Answer += "\n" + line
+		} else {
+			out = append(out, AnswerPair{Question: "Note", Answer: line})
+		}
+	}
+	return out
+}
+
 // OpportunityFilter holds query parameters for public board filtering.
 type OpportunityFilter struct {
 	Query    string
