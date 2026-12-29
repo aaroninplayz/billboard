@@ -103,6 +103,14 @@ var detailLabels = map[string]string{
 	"batch_size":        "Batch Size",
 	"prerequisites":     "Prerequisites",
 	"tools_needed":      "Tools / Laptop Needed",
+	"exact_address":     "Exact Address",
+	"maps_url":          "Google Maps",
+	"online_platform":   "Platform",
+	"meeting_link":      "Meeting Link",
+	"weeks":             "Duration (Weeks)",
+	"days_of_week":      "Days",
+	"start_date":        "Start Date",
+	"end_date":          "End Date",
 	"hands_on_split":    "Practical vs Theory",
 	"equipment":         "Equipment Provided",
 	"placement_tieups":  "Placement Tie-Ups",
@@ -132,8 +140,15 @@ func (o Opportunity) DetailPairs() []DetailPair {
 	if err := json.Unmarshal([]byte(raw), &m); err != nil {
 		return nil
 	}
+	regOnly := strings.EqualFold(m["link_registered_only"], "yes")
 	keys := make([]string, 0, len(m))
 	for k, v := range m {
+		if k == "custom_form" || k == "link_registered_only" {
+			continue
+		}
+		if k == "meeting_link" && regOnly {
+			continue
+		}
 		if strings.TrimSpace(v) != "" {
 			keys = append(keys, k)
 		}
@@ -147,7 +162,45 @@ func (o Opportunity) DetailPairs() []DetailPair {
 		}
 		out = append(out, DetailPair{Label: lbl, Value: m[k]})
 	}
+	if regOnly {
+		out = append(out, DetailPair{Label: "Meeting Link", Value: "Shared privately with registered learners"})
+	}
 	return out
+}
+
+// CustomQuestion represents an organizer-defined question in Quick Apply or Direct WhatsApp Apply.
+type CustomQuestion struct {
+	ID       string   `json:"id"`
+	Label    string   `json:"label"`
+	Type     string   `json:"type"` // short | long | choice
+	Options  []string `json:"options"`
+	Required bool     `json:"required"`
+}
+
+// CustomQuestions parses the organizer's custom form builder questions from CategoryDetails.
+func (o Opportunity) CustomQuestions() []CustomQuestion {
+	raw := strings.TrimSpace(o.CategoryDetails)
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		return nil
+	}
+	cf := strings.TrimSpace(m["custom_form"])
+	if cf == "" || cf == "[]" {
+		return nil
+	}
+	var qs []CustomQuestion
+	if err := json.Unmarshal([]byte(cf), &qs); err != nil {
+		return nil
+	}
+	return qs
+}
+
+// WhatsAppDigits returns normalized digits for building wa.me links.
+func (o Opportunity) WhatsAppDigits() string {
+	return extractPhoneDigits(o.DirectContact)
 }
 
 // CategoryLabel returns a human-readable label for a category slug.

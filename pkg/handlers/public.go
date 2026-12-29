@@ -144,6 +144,13 @@ func (a *App) HandleQuickApplySubmit(w http.ResponseWriter, r *http.Request) {
 	edu := strings.TrimSpace(r.FormValue("education_level"))
 	avail := strings.TrimSpace(r.FormValue("availability"))
 	note := strings.TrimSpace(r.FormValue("note"))
+	if customAns := strings.TrimSpace(r.FormValue("custom_answers")); customAns != "" {
+		if note != "" {
+			note = note + "\n\n" + customAns
+		} else {
+			note = customAns
+		}
+	}
 
 	if fullName == "" || contact == "" {
 		http.Error(w, "Full name and phone/email are required.", http.StatusBadRequest)
