@@ -735,7 +735,134 @@
         </div>
       </div>
 
-      <!-- Generic Non-Event Block (for Vocational / Internships / Jobs) -->
+      <!-- VOCATIONAL TRAINING DEEP DIVE (dedicated sections, Skills untouched) -->
+      <div id="vocational-deep-block" hidden class="flex flex-col gap-gutter-md">
+        <!-- Section 3: Schedule & Practical Split -->
+        <div class="deep-section">
+          <span class="deep-section-title">3 · Schedule &amp; Practical Split</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div>
+              <label for="voc-start" class="prompt-label">Batch start date</label>
+              <input id="voc-start" name="detail_start_date" type="date" class="editorial-input-line">
+            </div>
+            <div>
+              <label for="voc-end" class="prompt-label">Batch end date</label>
+              <input id="voc-end" name="detail_end_date" type="date" class="editorial-input-line">
+            </div>
+          </div>
+
+          <div>
+            <span class="prompt-label">Training days each week</span>
+            <input type="hidden" id="voc-days-val" name="detail_days_of_week" value="">
+            <div class="day-dots-row" id="voc-day-dots">
+              <button type="button" class="day-dot" data-day="Mon">Mon</button>
+              <button type="button" class="day-dot" data-day="Tue">Tue</button>
+              <button type="button" class="day-dot" data-day="Wed">Wed</button>
+              <button type="button" class="day-dot" data-day="Thu">Thu</button>
+              <button type="button" class="day-dot" data-day="Fri">Fri</button>
+              <button type="button" class="day-dot" data-day="Sat">Sat</button>
+              <button type="button" class="day-dot" data-day="Sun">Sun</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="prompt-label" style="margin:0;">Shift / workshop timings</span>
+              <span class="font-mono text-mono-sm" id="voc-timings-preview" style="color: var(--primary); font-weight: 700;"></span>
+            </div>
+            <input type="hidden" id="voc-timings" name="detail_timings" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md mt-gutter-xs">
+              <div>
+                <label for="voc-time-start" class="prompt-label">Start time</label>
+                <input id="voc-time-start" type="time" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="voc-time-end" class="prompt-label">End time</label>
+                <input id="voc-time-end" type="time" class="editorial-input-line">
+              </div>
+            </div>
+            <div class="chip-row" id="voc-timing-chips">
+              <button type="button" class="suggest-chip" data-start="09:00" data-end="13:00">9:00 AM – 1:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="14:00" data-end="18:00">2:00 PM – 6:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="09:30" data-end="17:00">9:30 AM – 5:00 PM (Full Day)</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="voc-split" class="prompt-label">Hands-on practical vs classroom theory split</label>
+            <input id="voc-split" name="detail_hands_on_split" type="text" class="editorial-input-line" placeholder="e.g. 80% Practical / 20% Theory">
+            <div class="chip-row" id="voc-split-chips">
+              <button type="button" class="suggest-chip" data-val="80% Practical / 20% Theory">80% Practical / 20% Theory</button>
+              <button type="button" class="suggest-chip" data-val="70% Lab / 30% Theory">70% Lab / 30% Theory</button>
+              <button type="button" class="suggest-chip" data-val="100% On-Site Workshop">100% On-Site Workshop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Trade Capacity, Equipment & Placement -->
+        <div class="deep-section">
+          <span class="deep-section-title">4 · Capacity, Equipment &amp; Placement</span>
+          <div>
+            <label for="voc-batch" class="prompt-label">Trainee batch capacity (max seats, optional)</label>
+            <input id="voc-batch" name="detail_batch_size" type="number" min="1" max="5000" class="editorial-input-line" placeholder="e.g. 20">
+          </div>
+
+          <div>
+            <label for="voc-prereq-inp" class="prompt-label">Minimum education / prerequisites (optional — type &amp; press Enter)</label>
+            <input type="hidden" id="voc-prereq-val" name="detail_prerequisites" value="">
+            <input id="voc-prereq-inp" type="text" class="editorial-input-line" placeholder="Type prerequisite &amp; press Enter (e.g. Basic Electrical Knowledge)">
+            <div class="chip-row" id="voc-prereq-bank"></div>
+          </div>
+
+          <div>
+            <label for="voc-equip-inp" class="prompt-label">Tools, lab machines &amp; safety gear (PPE) (type &amp; press Enter)</label>
+            <input type="hidden" id="voc-equip-val" name="detail_equipment" value="">
+            <input id="voc-equip-inp" type="text" class="editorial-input-line" placeholder="Type equipment &amp; press Enter (e.g. Multimeter &amp; Gloves Provided)">
+            <div class="chip-row" id="voc-equip-bank"></div>
+          </div>
+
+          <div>
+            <label for="voc-place-inp" class="prompt-label">Job placement &amp; apprenticeship support (type &amp; press Enter)</label>
+            <input type="hidden" id="voc-place-val" name="detail_placement_tieups" value="">
+            <input id="voc-place-inp" type="text" class="editorial-input-line" placeholder="Type placement support &amp; press Enter (e.g. NAPS Apprenticeship)">
+            <div class="chip-row" id="voc-place-bank"></div>
+          </div>
+        </div>
+
+        <!-- Section 5: Trade Certification & Accreditation -->
+        <div class="deep-section">
+          <span class="deep-section-title">5 · Trade Certification</span>
+          <div id="voc-cert-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Trade Certificate awarded?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="voc-cert-desc">Yes — NSDC / Skill India (NSQF)</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <div id="voc-cert-options" class="flex flex-col gap-gutter-md">
+            <div>
+              <label for="voc-cert-type" class="prompt-label">Certification body / type</label>
+              <select id="voc-cert-type" style="width:100%;">
+                <option value="NSDC / Skill India (NSQF)">NSDC / Skill India (NSQF)</option>
+                <option value="NCVT / SCVT (ITI)">NCVT / SCVT (ITI)</option>
+                <option value="Sector Skill Council (SSC)">Sector Skill Council (SSC)</option>
+                <option value="Industry Partner Certified">Industry Partner Certified</option>
+                <option value="Institute Completion Certificate">Institute Completion Certificate</option>
+              </select>
+            </div>
+            <div id="voc-cert-verified-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+              <div>
+                <div class="font-bold text-body-sm">Government / NSQF Accredited?</div>
+                <div class="text-body-sm text-light-on-surface-variant">Recognized by NSDC, ITI, or state skill mission</div>
+              </div>
+              <div class="toggle-switch" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generic Non-Event Block (for Internships / Jobs) -->
       <div id="generic-nonevent-block" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <div>
@@ -1508,6 +1635,130 @@
     });
   }
 
+  // Vocational Deep-Dive Wiring (completely separate from Skills)
+  var vocPrereqBuilder = createTagBuilder('voc-prereq-bank', 'voc-prereq-inp', document.getElementById('voc-prereq-val'),
+    ['No Prior Experience', '8th Pass+', '10th Pass', '12th Pass', 'ITI / Polytechnic']);
+  var vocEquipBuilder = createTagBuilder('voc-equip-bank', 'voc-equip-inp', document.getElementById('voc-equip-val'),
+    ['Toolkit Provided', 'Safety Gear (PPE) Included', 'Lab Machines Provided', 'Bring Own Notebook']);
+  var vocPlaceBuilder = createTagBuilder('voc-place-bank', 'voc-place-inp', document.getElementById('voc-place-val'),
+    ['Partner Job Placement', 'NAPS Apprenticeship Track', 'Self-Employment Guidance', 'Resume & Interview Prep']);
+
+  var vocSelectedDays = {};
+  function syncVocSchedule() {
+    if (catInput.value !== 'vocational-training') return;
+    var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var picked = order.filter(function (d) { return !!vocSelectedDays[d]; });
+    var dv = document.getElementById('voc-days-val');
+    if (dv) dv.value = picked.join(', ');
+    var sd = document.getElementById('voc-start') ? document.getElementById('voc-start').value : '';
+    var ed = document.getElementById('voc-end') ? document.getElementById('voc-end').value : '';
+    var tv = document.getElementById('voc-timings') ? document.getElementById('voc-timings').value.trim() : '';
+    var parts = [];
+    if (picked.length) parts.push(picked.join('/'));
+    if (sd && ed) parts.push(sd + ' to ' + ed);
+    else if (sd) parts.push('Starts ' + sd);
+    if (tv) parts.push(tv);
+    document.getElementById('post-dur').value = parts.join(' · ');
+  }
+
+  document.querySelectorAll('#voc-day-dots .day-dot').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var d = dot.getAttribute('data-day');
+      vocSelectedDays[d] = !vocSelectedDays[d];
+      dot.classList.toggle('is-picked', !!vocSelectedDays[d]);
+      syncVocSchedule();
+    });
+  });
+  ['voc-start', 'voc-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', syncVocSchedule);
+  });
+
+  function syncVocTimingsFromPickers() {
+    var st = document.getElementById('voc-time-start');
+    var en = document.getElementById('voc-time-end');
+    var hid = document.getElementById('voc-timings');
+    var prev = document.getElementById('voc-timings-preview');
+    if (!st || !en || !hid) return;
+    var sTxt = fmt12h(st.value), eTxt = fmt12h(en.value);
+    var combined = (sTxt && eTxt) ? (sTxt + ' – ' + eTxt) : (sTxt ? ('Starts ' + sTxt) : (eTxt ? ('Ends ' + eTxt) : ''));
+    hid.value = combined;
+    if (prev) prev.textContent = combined;
+    syncVocSchedule();
+  }
+  document.querySelectorAll('#voc-timing-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var st = document.getElementById('voc-time-start');
+      var en = document.getElementById('voc-time-end');
+      if (st) st.value = ch.getAttribute('data-start') || '';
+      if (en) en.value = ch.getAttribute('data-end') || '';
+      document.querySelectorAll('#voc-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncVocTimingsFromPickers();
+    });
+  });
+  ['voc-time-start', 'voc-time-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () {
+      document.querySelectorAll('#voc-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      syncVocTimingsFromPickers();
+    });
+  });
+
+  document.querySelectorAll('#voc-split-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var inp = document.getElementById('voc-split');
+      if (inp) inp.value = ch.getAttribute('data-val');
+      document.querySelectorAll('#voc-split-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+    });
+  });
+
+  var vocCertToggle = document.getElementById('voc-cert-toggle');
+  var vocCertOpts = document.getElementById('voc-cert-options');
+  var vocCertType = document.getElementById('voc-cert-type');
+  var vocCertVer = document.getElementById('voc-cert-verified-toggle');
+  var vocCertDesc = document.getElementById('voc-cert-desc');
+  function syncVocCert() {
+    if (catInput.value !== 'vocational-training' || !vocCertToggle) return;
+    var has = vocCertToggle.classList.contains('is-on');
+    if (vocCertOpts) vocCertOpts.hidden = !has;
+    if (!has) {
+      certInput.value = 'No Certificate';
+      if (vocCertDesc) vocCertDesc.textContent = 'No certificate awarded';
+      return;
+    }
+    var cType = vocCertType ? vocCertType.value : 'NSDC / Skill India (NSQF)';
+    var isVer = vocCertVer && vocCertVer.classList.contains('is-on');
+    certInput.value = isVer ? (cType + ' (Govt/NSQF Accredited)') : cType;
+    if (vocCertDesc) vocCertDesc.textContent = 'Yes — ' + certInput.value;
+  }
+  if (vocCertToggle) {
+    vocCertToggle.addEventListener('click', function () {
+      var on = !vocCertToggle.classList.contains('is-on');
+      vocCertToggle.classList.toggle('is-on', on);
+      vocCertToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      syncVocCert();
+    });
+  }
+  if (vocCertType) vocCertType.addEventListener('change', syncVocCert);
+  if (vocCertVer) {
+    vocCertVer.addEventListener('click', function () {
+      var on = !vocCertVer.classList.contains('is-on');
+      vocCertVer.classList.toggle('is-on', on);
+      vocCertVer.setAttribute('aria-checked', on ? 'true' : 'false');
+      syncVocCert();
+    });
+  }
+
+  function setBlockDisabled(id, disabled) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.querySelectorAll('input, select, textarea').forEach(function (inp) {
+      inp.disabled = !!disabled;
+    });
+  }
+
   function applyCategoryConfig(cat) {
     var cfg = CAT_CONFIG[cat] || CAT_CONFIG['skill-development'];
     document.getElementById('q-title').textContent = cfg.qTitle;
@@ -1519,12 +1770,24 @@
     document.getElementById('post-desc').placeholder = cfg.phDesc;
 
     var isSkills = cat === 'skill-development';
+    var isVoc = cat === 'vocational-training';
     var isEv = cat === 'events';
     document.getElementById('skills-deep-block').hidden = !isSkills;
+    document.getElementById('vocational-deep-block').hidden = !isVoc;
     document.getElementById('event-fields').hidden = !isEv;
-    document.getElementById('generic-nonevent-block').hidden = isSkills || isEv;
+    document.getElementById('generic-nonevent-block').hidden = isSkills || isVoc || isEv;
 
-    if (!isSkills && !isEv) {
+    setBlockDisabled('skills-deep-block', !isSkills);
+    setBlockDisabled('vocational-deep-block', !isVoc);
+    setBlockDisabled('event-fields', !isEv);
+
+    if (isSkills) {
+      syncCertificate();
+      syncSkillsSchedule();
+    } else if (isVoc) {
+      syncVocCert();
+      syncVocSchedule();
+    } else if (!isEv) {
       document.getElementById('lbl-dur').textContent = cfg.lblDur;
       var genDur = document.getElementById('gen-dur');
       var genCert = document.getElementById('gen-cert');
@@ -1541,7 +1804,12 @@
 
     eligBuilder.setDefaults(cfg.eligChips);
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
-    renderExtraQuestions(cat);
+    if (isVoc) {
+      document.getElementById('dynamic-extra-questions').hidden = true;
+      document.getElementById('dynamic-extra-questions').innerHTML = '';
+    } else {
+      renderExtraQuestions(cat);
+    }
 
     // Skills: no Stipend card (Free vs Paid Course only)
     var stipCard = document.getElementById('pay-card-stipend');

@@ -578,20 +578,27 @@ func (s *Store) IsVerifiedOrganizerEmail(ctx context.Context, email string) (boo
 	return verified, err
 }
 
+const orgSelectCols = `id, email, full_name, role_title, phone, organization, org_website, portal_token, verified, password_hash, setup_token_hash, setup_token_expires_at, created_at`
+
+func scanOrganizer(s interface {
+	Scan(dest ...any) error
+}) (models.Organizer, error) {
+	var org models.Organizer
+	err := s.Scan(
+		&org.ID, &org.Email, &org.FullName, &org.RoleTitle, &org.Phone,
+		&org.Organization, &org.OrgWebsite, &org.PortalToken, &org.Verified,
+		&org.PasswordHash, &org.SetupTokenHash, &org.SetupTokenExpiresAt, &org.CreatedAt,
+	)
+	return org, err
+}
+
 // GetOrganizerByEmail fetches an organizer profile by email.
 func (s *Store) GetOrganizerByEmail(ctx context.Context, email string) (models.Organizer, error) {
-	var org models.Organizer
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" {
-		return org, ErrNotFound
+		return models.Organizer{}, ErrNotFound
 	}
-	err := s.queryRow(ctx, `
-		SELECT id, email, full_name, role_title, phone, organization, org_website, portal_token, verified, created_at
-		FROM organizers WHERE LOWER(email) = ?
-	`, email).Scan(
-		&org.ID, &org.Email, &org.FullName, &org.RoleTitle, &org.Phone,
-		&org.Organization, &org.OrgWebsite, &org.PortalToken, &org.Verified, &org.CreatedAt,
-	)
+	org, err := scanOrganizer(s.queryRow(ctx, `SELECT `+orgSelectCols+` FROM organizers WHERE LOWER(email) = ?`, email))
 	if errors.Is(err, sql.ErrNoRows) {
 		return org, ErrNotFound
 	}
@@ -667,47 +674,140 @@ func (s *Store) VerifyOrganizerByEmail(ctx context.Context, email, orgName, fall
 	return org, err
 }
 
+// SetOrganizerSetupToken stores a hashed one-time password setup/reset token for a coordinator.
+func (s *Store) SetOrganizerSetupToken(ctx context.Context, email, tokenHash string, expiresAt time.Time) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	res, err := s.exec(ctx, `
+		UPDATE organizers
+		SET setup_token_hash = ?, setup_token_expires_at = ?
+		WHERE LOWER(email) = ?
+	`, tokenHash, expiresAt.UTC(), email)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetOrganizerBySetupTokenHash looks up a coordinator by a hashed one-time setup/reset token.
+func (s *Store) GetOrganizerBySetupTokenHash(ctx context.Context, tokenHash string) (models.Organizer, error) {
+	if tokenHash == "" {
+		return models.Organizer{}, ErrNotFound
+	}
+	org, err := scanOrganizer(s.queryRow(ctx, `SELECT `+orgSelectCols+` FROM organizers WHERE setup_token_hash = ?`, tokenHash))
+	if errors.Is(err, sql.ErrNoRows) {
+		return org, ErrNotFound
+	}
+	return org, err
+}
+
+// SetOrganizerPassword saves a bcrypt password hash and invalidates any one-time setup token.
+func (s *Store) SetOrganizerPassword(ctx context.Context, orgID int64, passwordHash string) error {
+	res, err := s.exec(ctx, `
+		UPDATE organizers
+		SET password_hash = ?, setup_token_hash = '', setup_token_expires_at = NULL
+		WHERE id = ?
+	`, passwordHash, orgID)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // GetOrganizerByPortalToken loads a verified organizer and all of their listings with application counts.
 func (s *Store) GetOrganizerByPortalToken(ctx context.Context, token string) (models.Organizer, []models.Opportunity, error) {
-	var org models.Organizer
-	err := s.queryRow(ctx, `
-		SELECT id, email, full_name, role_title, phone, organization, org_website, portal_token, verified, created_at
-		FROM organizers WHERE portal_token = ?
-	`, token).Scan(
-		&org.ID, &org.Email, &org.FullName, &org.RoleTitle, &org.Phone,
-		&org.Organization, &org.OrgWebsite, &org.PortalToken, &org.Verified, &org.CreatedAt,
-	)
+	org, err := scanOrganizer(s.queryRow(ctx, `SELECT `+orgSelectCols+` FROM organizers WHERE portal_token = ?`, token))
 	if errors.Is(err, sql.ErrNoRows) {
 		return org, nil, ErrNotFound
 	}
 	if err != nil {
 		return org, nil, err
 	}
+	opps, err := s.listOpportunitiesByOrganizerEmail(ctx, org.Email)
+	if err != nil {
+		return org, nil, err
+	}
+	return org, opps, nil
+}
+
+// GetCoordinatorPortalByEmail loads a coordinator profile, their listings, and decrypted applications.
+func (s *Store) GetCoordinatorPortalByEmail(ctx context.Context, email string) (models.Organizer, []models.Opportunity, []models.Application, error) {
+	org, err := s.GetOrganizerByEmail(ctx, email)
+	if err != nil {
+		return org, nil, nil, err
+	}
+	opps, err := s.listOpportunitiesByOrganizerEmail(ctx, org.Email)
+	if err != nil {
+		return org, nil, nil, err
+	}
+	apps, err := s.ListApplicationsByOrganizerEmail(ctx, org.Email)
+	if err != nil {
+		return org, nil, nil, err
+	}
+	return org, opps, apps, nil
+}
+
+func (s *Store) listOpportunitiesByOrganizerEmail(ctx context.Context, email string) ([]models.Opportunity, error) {
 	rows, err := s.query(ctx, fmt.Sprintf(`
 		SELECT %s FROM opportunities
 		WHERE LOWER(organizer_email) = ? AND status != 'deleted'
 		ORDER BY created_at DESC, id DESC
-	`, oppSelectCols), strings.ToLower(org.Email))
+	`, oppSelectCols), strings.ToLower(strings.TrimSpace(email)))
 	if err != nil {
-		return org, nil, err
+		return nil, err
 	}
 	defer rows.Close()
 	var opps []models.Opportunity
 	for rows.Next() {
 		o, err := scanOpp(rows)
 		if err != nil {
-			return org, nil, err
+			return nil, err
 		}
 		opps = append(opps, o)
 	}
 	if err := rows.Err(); err != nil {
-		return org, nil, err
+		return nil, err
 	}
 	rows.Close()
 	for i := range opps {
 		_ = s.queryRow(ctx, `SELECT COUNT(*) FROM applications WHERE opportunity_id = ?`, opps[i].ID).Scan(&opps[i].ApplicationsCount)
 	}
-	return org, opps, nil
+	return opps, nil
+}
+
+// ListApplicationsByOrganizerEmail returns decrypted Quick Apply submissions belonging to an organizer email.
+func (s *Store) ListApplicationsByOrganizerEmail(ctx context.Context, email string) ([]models.Application, error) {
+	rows, err := s.query(ctx, `
+		SELECT a.id, a.opportunity_id, o.title, o.category, a.full_name, a.contact, a.education_level, a.availability, a.note, a.created_at
+		FROM applications a
+		JOIN opportunities o ON o.id = a.opportunity_id
+		WHERE LOWER(o.organizer_email) = ? AND o.status != 'deleted'
+		ORDER BY a.created_at DESC, a.id DESC
+	`, strings.ToLower(strings.TrimSpace(email)))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var apps []models.Application
+	for rows.Next() {
+		var a models.Application
+		if err := rows.Scan(&a.ID, &a.OpportunityID, &a.ListingTitle, &a.ListingCategory, &a.FullName, &a.Contact, &a.EducationLevel, &a.Availability, &a.Note, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		a.FullName = security.DecryptPII(a.FullName, s.piiSecret)
+		a.Contact = security.DecryptPII(a.Contact, s.piiSecret)
+		a.Note = security.DecryptPII(a.Note, s.piiSecret)
+		apps = append(apps, a)
+	}
+	return apps, rows.Err()
 }
 
 // ListApplicationsByPortalToken returns all decrypted Quick Apply submissions strictly belonging
@@ -774,9 +874,104 @@ func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opport
 	return o, nil
 }
 
-// RejectOpportunity marks a listing rejected with a reason.
-func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) error {
-	res, err := s.exec(ctx, `UPDATE opportunities SET status = 'rejected', rejection_reason = ? WHERE id = ?`, reason, id)
+// RejectOpportunity marks a listing rejected with a reason and returns it.
+func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) (models.Opportunity, error) {
+	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ?`, oppSelectCols), id)
+	o, err := scanOpp(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	if err != nil {
+		return o, err
+	}
+	if _, err := s.exec(ctx, `UPDATE opportunities SET status = 'rejected', rejection_reason = ? WHERE id = ?`, reason, id); err != nil {
+		return o, err
+	}
+	o.Status = models.StatusRejected
+	o.RejectionReason = reason
+	s.invalidateBoardCache()
+	return o, nil
+}
+
+// GetAdminListings returns filtered listings for admin oversight (zero student PII).
+func (s *Store) GetAdminListings(ctx context.Context, statusFilter, query, category string) ([]models.Opportunity, error) {
+	var where []string
+	var args []any
+
+	switch statusFilter {
+	case "live", "grace", "rejected", "closed", "pending", "flagged":
+		where = append(where, "status = ?")
+		args = append(args, statusFilter)
+	default:
+		where = append(where, "status != 'deleted'")
+	}
+	if category != "" && category != "all" {
+		where = append(where, "category = ?")
+		args = append(args, category)
+	}
+	if q := strings.ToLower(strings.TrimSpace(query)); q != "" {
+		like := "%" + q + "%"
+		where = append(where, "(LOWER(title) LIKE ? OR LOWER(organizer_name) LIKE ? OR LOWER(location) LIKE ?)")
+		args = append(args, like, like, like)
+	}
+
+	sqlStr := fmt.Sprintf(`
+		SELECT %s FROM opportunities
+		WHERE %s
+		ORDER BY COALESCE(approved_at, created_at) DESC, id DESC
+		LIMIT 50
+	`, oppSelectCols, strings.Join(where, " AND "))
+
+	rows, err := s.query(ctx, sqlStr, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Opportunity
+	for rows.Next() {
+		o, err := scanOpp(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, o)
+	}
+	return list, rows.Err()
+}
+
+// GetAdminCoordinators returns coordinator profiles for admin access-recovery & oversight (zero student PII).
+func (s *Store) GetAdminCoordinators(ctx context.Context, query string) ([]models.Organizer, error) {
+	var where string
+	var args []any
+	if q := strings.ToLower(strings.TrimSpace(query)); q != "" {
+		like := "%" + q + "%"
+		where = "WHERE LOWER(email) LIKE ? OR LOWER(organization) LIKE ? OR LOWER(full_name) LIKE ?"
+		args = append(args, like, like, like)
+	}
+	rows, err := s.query(ctx, `SELECT `+orgSelectCols+` FROM organizers `+where+` ORDER BY created_at DESC, id DESC LIMIT 50`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Organizer
+	for rows.Next() {
+		org, err := scanOrganizer(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, org)
+	}
+	return list, rows.Err()
+}
+
+// AdminUpdateListing allows an admin to fix typos or update core listing fields.
+func (s *Store) AdminUpdateListing(ctx context.Context, id int64, title, location, payDisplay, duration, description string) error {
+	res, err := s.exec(ctx, `
+		UPDATE opportunities
+		SET title = ?, location = ?, pay_display = ?, duration_or_shift = ?, description = ?
+		WHERE id = ? AND status != 'deleted'
+	`, title, location, payDisplay, duration, description, id)
 	if err != nil {
 		return err
 	}
