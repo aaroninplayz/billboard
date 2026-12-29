@@ -173,7 +173,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleOrganizerPortal renders the verified organizer's multi-listing dashboard.
+// HandleOrganizerPortal renders the verified coordinator's isolated multi-listing dashboard & applicant inbox.
 func (a *App) HandleOrganizerPortal(w http.ResponseWriter, r *http.Request) {
 	token := r.PathValue("token")
 	org, opps, err := a.Store.GetOrganizerByPortalToken(r.Context(), token)
@@ -182,7 +182,12 @@ func (a *App) HandleOrganizerPortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "failed to load organizer portal", http.StatusInternalServerError)
+		http.Error(w, "failed to load coordinator portal", http.StatusInternalServerError)
+		return
+	}
+	apps, err := a.Store.ListApplicationsByPortalToken(r.Context(), token)
+	if err != nil {
+		http.Error(w, "failed to load coordinator applications", http.StatusInternalServerError)
 		return
 	}
 	var totalViews, totalClicks, totalApps, liveCount, pendingCount int
@@ -196,15 +201,21 @@ func (a *App) HandleOrganizerPortal(w http.ResponseWriter, r *http.Request) {
 			pendingCount++
 		}
 	}
+	engRate := "0%"
+	if totalViews > 0 {
+		engRate = fmt.Sprintf("%.1f%%", float64(totalClicks+totalApps)*100.0/float64(totalViews))
+	}
 	a.render(w, "organizer_portal.html", http.StatusOK, map[string]any{
-		"Title":        "Organizer Portal",
-		"Organizer":    org,
-		"Listings":     opps,
-		"TotalViews":   totalViews,
-		"TotalClicks":  totalClicks,
-		"TotalApps":    totalApps,
-		"LiveCount":    liveCount,
-		"PendingCount": pendingCount,
+		"Title":          "Coordinator Portal",
+		"Organizer":      org,
+		"Listings":       opps,
+		"Applications":   apps,
+		"TotalViews":     totalViews,
+		"TotalClicks":    totalClicks,
+		"TotalApps":      totalApps,
+		"LiveCount":      liveCount,
+		"PendingCount":   pendingCount,
+		"EngagementRate": engRate,
 	})
 }
 

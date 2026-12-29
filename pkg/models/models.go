@@ -330,14 +330,16 @@ func (o Opportunity) PhoneHref() template.URL {
 // Application represents a student's built-in Quick Apply submission.
 // Strictly visible only to the listing's poster via ManageToken.
 type Application struct {
-	ID             int64
-	OpportunityID  int64
-	FullName       string
-	Contact        string
-	EducationLevel string
-	Availability   string
-	Note           string
-	CreatedAt      time.Time
+	ID              int64
+	OpportunityID   int64
+	ListingTitle    string
+	ListingCategory string
+	FullName        string
+	Contact         string
+	EducationLevel  string
+	Availability    string
+	Note            string
+	CreatedAt       time.Time
 }
 
 // OpportunityFilter holds query parameters for public board filtering.
