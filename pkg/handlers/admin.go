@@ -50,7 +50,7 @@ func (a *App) HandleAdminLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	security.SetAdminCookie(w, a.Config.SessionSecret)
+	security.SetAdminCookie(w, r, a.Config.SessionSecret)
 	http.Redirect(w, r, "/admin", http.StatusSeeOther)
 }
 
