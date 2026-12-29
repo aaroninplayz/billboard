@@ -1177,15 +1177,30 @@
           </div>
         </div>
 
-        <!-- Section 5: Interview Mode -->
+        <!-- Section 5: Interview & Hiring Process -->
         <div class="deep-section">
-          <span class="deep-section-title">5 · Interview Mode</span>
-          <input type="hidden" id="job-intmode-val" name="detail_interview_mode" value="Walk-in / Direct Call">
-          <div class="chip-row" id="job-intmode-chips" style="margin-top:0;">
-            <button type="button" class="suggest-chip is-picked" data-im="Walk-in / Direct Call">Walk-in / Direct Call</button>
-            <button type="button" class="suggest-chip" data-im="Phone + In-Person">Phone + In-Person</button>
-            <button type="button" class="suggest-chip" data-im="1-Round Video Call">1-Round Video Call</button>
-            <button type="button" class="suggest-chip" data-im="Resume + Short Interview">Resume + Short Interview</button>
+          <span class="deep-section-title">5 · Interview &amp; Hiring Process</span>
+          <div>
+            <label for="job-intmode-inp" class="prompt-label">Interview rounds (select all that apply or type &amp; press Enter)</label>
+            <input type="hidden" id="job-intmode-val" name="detail_interview_mode" value="">
+            <input id="job-intmode-inp" type="text" class="editorial-input-line" placeholder="Type round &amp; press Enter (e.g. Portfolio Walkthrough)">
+            <div class="chip-row" id="job-intmode-bank"></div>
+          </div>
+
+          <div>
+            <label for="job-docs-inp" class="prompt-label">Documents to bring / keep ready (type &amp; press Enter)</label>
+            <input type="hidden" id="job-docs-val" name="detail_docs_required" value="">
+            <input id="job-docs-inp" type="text" class="editorial-input-line" placeholder="Type document &amp; press Enter (e.g. Driving License)">
+            <div class="chip-row" id="job-docs-bank"></div>
+          </div>
+
+          <input type="hidden" id="job-fast-val" name="detail_fast_track" value="Standard 1–2 week process">
+          <div id="job-fast-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Same-day offer / fast-track hiring?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="job-fast-desc">Off — Standard 1–2 week hiring timeline</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
           </div>
         </div>
       </div>
@@ -1206,19 +1221,135 @@
         </div>
       </div>
 
-      <!-- Event Block -->
-      <div id="event-fields" hidden class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-          <div>
-            <label for="post-evdate" class="prompt-label">Event date</label>
+      <!-- EVENTS DEEP DIVE (dedicated structured sections) -->
+      <div id="event-fields" hidden class="flex flex-col gap-gutter-md">
+        <!-- Section 3: Event Date & Timings -->
+        <div class="deep-section">
+          <span class="deep-section-title">3 · Event Date &amp; Timings</span>
+          <div class="chip-row" id="ev-span-chips" style="margin-top:0;">
+            <button type="button" class="suggest-chip is-picked" data-span="single">Single-Day Event</button>
+            <button type="button" class="suggest-chip" data-span="multi">Multi-Day Event</button>
+          </div>
+
+          <div id="ev-single-date-wrap">
+            <label for="post-evdate" class="prompt-label">Event date *</label>
             <input id="post-evdate" name="event_date" type="date" class="editorial-input-line" value="{{.Prefill.EventDate}}">
           </div>
+
+          <div id="ev-multi-date-wrap" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div>
+              <label for="ev-start" class="prompt-label">Start date</label>
+              <input id="ev-start" name="detail_start_date" type="date" class="editorial-input-line">
+            </div>
+            <div>
+              <label for="ev-end" class="prompt-label">End date</label>
+              <input id="ev-end" name="detail_end_date" type="date" class="editorial-input-line">
+            </div>
+          </div>
+
           <div>
-            <label for="post-evtime" class="prompt-label">Time window</label>
-            <input id="post-evtime" name="event_time" type="text" class="editorial-input-line" value="{{.Prefill.EventTime}}" placeholder="e.g. 10:00 AM – 2:00 PM">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="prompt-label" style="margin:0;">Event timings</span>
+              <span class="font-mono text-mono-sm" id="ev-timings-preview" style="color: var(--primary); font-weight: 700;"></span>
+            </div>
+            <input type="hidden" id="post-evtime" name="event_time" value="{{.Prefill.EventTime}}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md mt-gutter-xs">
+              <div>
+                <label for="ev-time-start" class="prompt-label">Start time</label>
+                <input id="ev-time-start" type="time" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="ev-time-end" class="prompt-label">End time</label>
+                <input id="ev-time-end" type="time" class="editorial-input-line">
+              </div>
+            </div>
+            <div class="chip-row" id="ev-timing-chips">
+              <button type="button" class="suggest-chip" data-start="09:30" data-end="13:30">9:30 AM – 1:30 PM</button>
+              <button type="button" class="suggest-chip" data-start="14:00" data-end="18:00">2:00 PM – 6:00 PM</button>
+              <button type="button" class="suggest-chip" data-start="10:00" data-end="17:00">10:00 AM – 5:00 PM (Full Day)</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="ev-walkin-val" name="detail_walkin_allowed" value="Yes — Walk-ins welcome">
+          <div id="ev-walkin-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Walk-in entry allowed without prior RSVP?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="ev-walkin-desc">Yes — Anyone can walk in</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <div id="ev-rsvp-wrap" hidden>
+            <label for="ev-rsvp-date" class="prompt-label">Registration / RSVP deadline</label>
+            <input id="ev-rsvp-date" name="detail_rsvp_deadline" type="date" class="editorial-input-line">
           </div>
         </div>
-        <div class="chip-row" id="evtime-chips"></div>
+
+        <!-- Section 4: Format, Capacity & Lineup -->
+        <div class="deep-section">
+          <span class="deep-section-title">4 · Event Format, Capacity &amp; Lineup</span>
+          <div>
+            <span class="prompt-label">Event format</span>
+            <input type="hidden" id="ev-format-val" name="detail_event_type" value="Career Fair">
+            <div class="chip-row" id="ev-format-chips">
+              <button type="button" class="suggest-chip is-picked" data-ef="Career Fair">Career Fair</button>
+              <button type="button" class="suggest-chip" data-ef="Hackathon">Hackathon</button>
+              <button type="button" class="suggest-chip" data-ef="Walk-in Drive">Walk-in Drive</button>
+              <button type="button" class="suggest-chip" data-ef="Workshop / Seminar">Workshop / Seminar</button>
+              <button type="button" class="suggest-chip" data-ef="Networking Meetup">Networking Meetup</button>
+              <button type="button" class="suggest-chip" data-ef="Competition">Competition</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="ev-capacity" class="prompt-label">Total seats / capacity (optional — leave blank for open)</label>
+            <input id="ev-capacity" name="detail_capacity" type="number" min="1" max="50000" class="editorial-input-line" placeholder="e.g. 150">
+          </div>
+
+          <div>
+            <label for="ev-speakers-inp" class="prompt-label">Featured speakers, hosts, or hiring companies (type &amp; press Enter)</label>
+            <input type="hidden" id="ev-speakers-val" name="detail_speakers_orgs" value="">
+            <input id="ev-speakers-inp" type="text" class="editorial-input-line" placeholder="Type guest or company &amp; press Enter">
+            <div class="chip-row" id="ev-speakers-bank"></div>
+          </div>
+
+          <div>
+            <label for="ev-bring-inp" class="prompt-label">What should attendees bring? (type &amp; press Enter)</label>
+            <input type="hidden" id="ev-bring-val" name="detail_what_to_bring" value="">
+            <input id="ev-bring-inp" type="text" class="editorial-input-line" placeholder="Type item &amp; press Enter (e.g. Portfolio Folder)">
+            <div class="chip-row" id="ev-bring-bank"></div>
+          </div>
+        </div>
+
+        <!-- Section 5: Perks & Outcomes -->
+        <div class="deep-section">
+          <span class="deep-section-title">5 · Perks &amp; Outcomes</span>
+          <div id="ev-cert-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Participation certificate / e-badge awarded?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="ev-cert-desc">Off — No certificate</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="ev-food-val" name="detail_refreshments" value="No">
+          <div id="ev-food-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Refreshments / lunch provided?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="ev-food-desc">Off — Attendees arrange own meals</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+
+          <input type="hidden" id="ev-spot-val" name="detail_spot_offers" value="No">
+          <div id="ev-spot-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">On-spot interviews / prizes?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="ev-spot-desc">Off — Informational / networking only</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Dynamic Category-Specific Extra Questions (for non-Skills categories) -->
@@ -2105,13 +2236,107 @@
       syncJobSchedule();
     });
   });
-  document.querySelectorAll('#job-intmode-chips .suggest-chip').forEach(function (ch) {
+  var jobIntModeBuilder = createTagBuilder('job-intmode-bank', 'job-intmode-inp', document.getElementById('job-intmode-val'),
+    ['Walk-in Screening', 'Phone Screening', 'Practical / Skill Test', 'Technical Interview', 'HR / Manager Round', 'Trial Shift']);
+  var jobDocsBuilder = createTagBuilder('job-docs-bank', 'job-docs-inp', document.getElementById('job-docs-val'),
+    ['Resume / CV', 'Gov ID (Aadhaar / PAN)', 'Portfolio / Work Samples', 'Educational Certificates', 'No Documents Needed']);
+  bindSimpleToggle('job-fast-toggle', 'job-fast-val', 'job-fast-desc',
+    'Yes — Same-day / 48hr decision', 'Standard 1–2 week process',
+    'Yes — Fast-track / same-day offer possible', 'Off — Standard 1–2 week hiring timeline');
+
+  // Events Deep-Dive Wiring
+  var evSpeakersBuilder = createTagBuilder('ev-speakers-bank', 'ev-speakers-inp', document.getElementById('ev-speakers-val'),
+    ['Local Startups Hiring', 'Industry Mentors', 'Community Leaders', 'HR & Talent Teams']);
+  var evBringBuilder = createTagBuilder('ev-bring-bank', 'ev-bring-inp', document.getElementById('ev-bring-val'),
+    ['Printed Resumes', 'Laptop + Charger', 'College / Govt ID', 'Nothing Needed']);
+
+  var evSpan = 'single';
+  document.querySelectorAll('#ev-span-chips .suggest-chip').forEach(function (ch) {
     ch.addEventListener('click', function () {
-      document.getElementById('job-intmode-val').value = ch.getAttribute('data-im');
-      document.querySelectorAll('#job-intmode-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      evSpan = ch.getAttribute('data-span');
+      document.querySelectorAll('#ev-span-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      document.getElementById('ev-single-date-wrap').hidden = (evSpan !== 'single');
+      document.getElementById('ev-multi-date-wrap').hidden = (evSpan !== 'multi');
+    });
+  });
+  var evStartEl = document.getElementById('ev-start');
+  if (evStartEl) {
+    evStartEl.addEventListener('input', function () {
+      if (evSpan === 'multi') document.getElementById('post-evdate').value = evStartEl.value;
+    });
+  }
+
+  function syncEvTimingsFromPickers() {
+    var st = document.getElementById('ev-time-start');
+    var en = document.getElementById('ev-time-end');
+    var hid = document.getElementById('post-evtime');
+    var prev = document.getElementById('ev-timings-preview');
+    if (!st || !en || !hid) return;
+    var sTxt = fmt12h(st.value), eTxt = fmt12h(en.value);
+    var combined = (sTxt && eTxt) ? (sTxt + ' – ' + eTxt) : (sTxt ? ('Starts ' + sTxt) : (eTxt ? ('Ends ' + eTxt) : ''));
+    hid.value = combined;
+    if (prev) prev.textContent = combined;
+  }
+  document.querySelectorAll('#ev-timing-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var st = document.getElementById('ev-time-start');
+      var en = document.getElementById('ev-time-end');
+      if (st) st.value = ch.getAttribute('data-start') || '';
+      if (en) en.value = ch.getAttribute('data-end') || '';
+      document.querySelectorAll('#ev-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      syncEvTimingsFromPickers();
+    });
+  });
+  ['ev-time-start', 'ev-time-end'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () {
+      document.querySelectorAll('#ev-timing-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      syncEvTimingsFromPickers();
+    });
+  });
+
+  var evWalkinToggle = document.getElementById('ev-walkin-toggle');
+  var evWalkinVal = document.getElementById('ev-walkin-val');
+  var evWalkinDesc = document.getElementById('ev-walkin-desc');
+  var evRsvpWrap = document.getElementById('ev-rsvp-wrap');
+  if (evWalkinToggle) {
+    evWalkinToggle.addEventListener('click', function () {
+      var on = !evWalkinToggle.classList.contains('is-on');
+      evWalkinToggle.classList.toggle('is-on', on);
+      evWalkinToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (evWalkinVal) evWalkinVal.value = on ? 'Yes — Walk-ins welcome' : 'RSVP / Registration required';
+      if (evWalkinDesc) evWalkinDesc.textContent = on ? 'Yes — Anyone can walk in' : 'Off — Prior RSVP required (set deadline below)';
+      if (evRsvpWrap) evRsvpWrap.hidden = on;
+    });
+  }
+
+  document.querySelectorAll('#ev-format-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      document.getElementById('ev-format-val').value = ch.getAttribute('data-ef');
+      document.querySelectorAll('#ev-format-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
       ch.classList.add('is-picked');
     });
   });
+
+  var evCertToggle = document.getElementById('ev-cert-toggle');
+  var evCertDesc = document.getElementById('ev-cert-desc');
+  if (evCertToggle) {
+    evCertToggle.addEventListener('click', function () {
+      var on = !evCertToggle.classList.contains('is-on');
+      evCertToggle.classList.toggle('is-on', on);
+      evCertToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      certInput.value = on ? 'Participation Certificate / E-Badge' : '';
+      if (evCertDesc) evCertDesc.textContent = on ? 'Yes — Participation certificate / e-badge' : 'Off — No certificate';
+    });
+  }
+  bindSimpleToggle('ev-food-toggle', 'ev-food-val', 'ev-food-desc',
+    'Yes — Refreshments / lunch provided', 'No',
+    'Yes — Refreshments or lunch provided', 'Off — Attendees arrange own meals');
+  bindSimpleToggle('ev-spot-toggle', 'ev-spot-val', 'ev-spot-desc',
+    'Yes — On-spot interviews / prizes', 'No',
+    'Yes — On-spot interviews, offers, or prizes', 'Off — Informational / networking only');
 
   var jobSelectedDays = {};
   function syncJobSchedule() {
@@ -2371,17 +2596,13 @@
       certInput.value = '';
       syncJobSchedule();
     } else if (isEv) {
-      renderChips('evtime-chips', cfg.evtimeChips, document.getElementById('post-evtime'));
+      certInput.value = (evCertToggle && evCertToggle.classList.contains('is-on')) ? 'Participation Certificate / E-Badge' : '';
     }
 
     eligBuilder.setDefaults(cfg.eligChips);
     renderChips('pay-chips', cfg.payChips, document.getElementById('post-paydisp'));
-    if (isVoc || isInt || isJob) {
-      document.getElementById('dynamic-extra-questions').hidden = true;
-      document.getElementById('dynamic-extra-questions').innerHTML = '';
-    } else {
-      renderExtraQuestions(cat);
-    }
+    document.getElementById('dynamic-extra-questions').hidden = true;
+    document.getElementById('dynamic-extra-questions').innerHTML = '';
 
     // Skills: no Stipend card (Free vs Paid Course only)
     var stipCard = document.getElementById('pay-card-stipend');
