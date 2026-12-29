@@ -555,6 +555,14 @@
             <label for="detail-addr" class="prompt-label">Detailed exact address (building, floor, landmark)</label>
             <input id="detail-addr" name="detail_exact_address" type="text" class="editorial-input-line" placeholder="e.g. 2nd Floor, Community Innovation Hub, 100 Feet Rd">
           </div>
+          <input type="hidden" id="detail-venue-regonly" name="detail_venue_registered_only" value="no">
+          <div id="venue-regonly-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Share exact address &amp; map link only after registration?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="venue-regonly-desc">Off — Exact address &amp; map shown publicly</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
         </div>
 
         <!-- Remote Work Note (for Internships / Jobs when mode = online/remote) -->
@@ -1889,6 +1897,26 @@
     });
   }
 
+  var venueRegToggle = document.getElementById('venue-regonly-toggle');
+  var venueRegVal = document.getElementById('detail-venue-regonly');
+  var venueRegDesc = document.getElementById('venue-regonly-desc');
+  function setVenueRegOnly(on) {
+    if (!venueRegToggle) return;
+    venueRegToggle.classList.toggle('is-on', !!on);
+    venueRegToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (venueRegVal) venueRegVal.value = on ? 'yes' : 'no';
+    if (venueRegDesc) {
+      venueRegDesc.textContent = on
+        ? 'On — Exact address & map hidden until student registers'
+        : 'Off — Exact address & map shown publicly';
+    }
+  }
+  if (venueRegToggle) {
+    venueRegToggle.addEventListener('click', function () {
+      setVenueRegOnly(!venueRegToggle.classList.contains('is-on'));
+    });
+  }
+
   // Google-Form-Style Custom Form Builder
   var fbQuestions = [];
   var fbHidden = document.getElementById('detail-custom-form');
@@ -2307,8 +2335,9 @@
       evWalkinToggle.classList.toggle('is-on', on);
       evWalkinToggle.setAttribute('aria-checked', on ? 'true' : 'false');
       if (evWalkinVal) evWalkinVal.value = on ? 'Yes — Walk-ins welcome' : 'RSVP / Registration required';
-      if (evWalkinDesc) evWalkinDesc.textContent = on ? 'Yes — Anyone can walk in' : 'Off — Prior RSVP required (set deadline below)';
+      if (evWalkinDesc) evWalkinDesc.textContent = on ? 'Yes — Anyone can walk in' : 'Off — Prior RSVP required (address gated until registration)';
       if (evRsvpWrap) evRsvpWrap.hidden = on;
+      if (!on && modeInput.value !== 'online') setVenueRegOnly(true);
     });
   }
 
