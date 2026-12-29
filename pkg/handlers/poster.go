@@ -64,7 +64,7 @@ func (a *App) HandlePostSubmit(w http.ResponseWriter, r *http.Request) {
 	detailKeys := []string{
 		"skill_level", "batch_size", "prerequisites", "tools_needed",
 		"exact_address", "maps_url", "online_platform", "meeting_link", "link_registered_only",
-		"weeks", "days_of_week", "start_date", "end_date", "custom_form",
+		"weeks", "days_of_week", "start_date", "end_date", "timings", "custom_form",
 		"hands_on_split", "equipment", "placement_tieups",
 		"openings", "weekly_hours", "mentorship", "selection_process", "ppo_chance",
 		"work_days", "min_qualification", "interview_mode", "benefits",
