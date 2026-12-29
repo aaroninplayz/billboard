@@ -23,22 +23,34 @@
     border-radius: 999px;
     transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .composer-steps-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .composer-steps-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
   .composer-step-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 6px 8px;
     min-height: 36px;
     border-radius: 999px;
     border: 1px solid var(--outline-variant);
     background: var(--surface-lowest);
     color: var(--ink-muted);
     font-family: "Lato", sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  @media (max-width: 640px) {
+    .composer-step-pill { font-size: 11px; padding: 6px 4px; }
   }
   .composer-step-pill:hover { border-color: var(--primary); color: var(--ink); }
   .composer-step-pill.is-active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
@@ -370,10 +382,7 @@
   <div class="composer-inline-err">{{.Error}}</div>
   {{end}}
 
-  <div class="flex flex-col gap-gutter-sm">
-    <div class="composer-progress-track" aria-hidden="true">
-      <div id="composer-progress" class="composer-progress-fill"></div>
-    </div>
+  <div class="flex flex-col gap-gutter-xs">
     <nav class="composer-steps-nav" aria-label="Composer steps">
       <button type="button" class="composer-step-pill is-active" data-goto="1">1. Organizer</button>
       <button type="button" class="composer-step-pill" data-goto="2">2. Category</button>
@@ -381,6 +390,9 @@
       <button type="button" class="composer-step-pill" data-goto="4">4. Deep Dive</button>
       <button type="button" class="composer-step-pill" data-goto="5">5. Terms &amp; Launch</button>
     </nav>
+    <div class="composer-progress-track" aria-hidden="true">
+      <div id="composer-progress" class="composer-progress-fill"></div>
+    </div>
   </div>
 
   <form id="post-composer-form" method="POST" action="/post" class="composer-stage" novalidate>
@@ -1686,9 +1698,11 @@
     render();
     return {
       setDefaults: function (newTags) {
+        var next = tags.filter(function (t) { return !!selected[t]; });
         newTags.forEach(function (nt) {
-          if (tags.indexOf(nt) === -1) tags.push(nt);
+          if (next.indexOf(nt) === -1) next.push(nt);
         });
+        tags = next;
         render();
       }
     };
@@ -2341,11 +2355,14 @@
     });
   }
 
+  var evFormats = { 'Career Fair': true };
   document.querySelectorAll('#ev-format-chips .suggest-chip').forEach(function (ch) {
     ch.addEventListener('click', function () {
-      document.getElementById('ev-format-val').value = ch.getAttribute('data-ef');
-      document.querySelectorAll('#ev-format-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
-      ch.classList.add('is-picked');
+      var ef = ch.getAttribute('data-ef');
+      evFormats[ef] = !evFormats[ef];
+      ch.classList.toggle('is-picked', !!evFormats[ef]);
+      var picked = Object.keys(evFormats).filter(function (k) { return !!evFormats[k]; });
+      document.getElementById('ev-format-val').value = picked.join(', ');
     });
   });
 
@@ -2803,6 +2820,51 @@
     return true;
   }
 
+  function getStepCompletion(step) {
+    var filled = 0, total = 1;
+    if (step === 1) {
+      var em = document.getElementById('post-email').value.trim();
+      if (emailChecked && !isKnownVerified) {
+        total = 3;
+        if (em.indexOf('@') > 0) filled++;
+        if (document.getElementById('org-contact-name').value.trim()) filled++;
+        if (document.getElementById('org-phone').value.trim() || document.getElementById('org-role').value.trim()) filled++;
+      } else {
+        total = 1;
+        if (em.indexOf('@') > 0) filled = 1;
+      }
+    } else if (step === 2) {
+      total = 1;
+      if (catInput.value) filled = 1;
+    } else if (step === 3) {
+      total = 3;
+      if (document.getElementById('post-title').value.trim()) filled++;
+      if (document.getElementById('post-org').value.trim()) filled++;
+      if (document.getElementById('post-desc').value.trim()) filled++;
+    } else if (step === 4) {
+      total = 3;
+      if (modeInput.value === 'online' || document.getElementById('post-loc').value.trim()) filled++;
+      if (document.getElementById('post-elig').value.trim()) filled++;
+      if (document.getElementById('post-dur').value.trim() || document.getElementById('post-evdate').value.trim()) filled++;
+    } else if (step === 5) {
+      total = 2;
+      if (payInput.value === 'free' || document.getElementById('post-paydisp').value.trim()) filled++;
+      if (applyInput.value === 'quick' ||
+          (applyInput.value === 'direct' && document.getElementById('post-direct').value.trim()) ||
+          (applyInput.value === 'external' && document.getElementById('post-exturl').value.trim())) filled++;
+    }
+    return Math.max(0, Math.min(1, filled / total));
+  }
+
+  function updateProgressBar() {
+    var bar = document.getElementById('composer-progress');
+    if (!bar) return;
+    var baseMid = (curStep - 1) * 20 + 10; // Middle of the active pill
+    var spanToEnd = (curStep === 5) ? 10 : 9;
+    var pct = baseMid + getStepCompletion(curStep) * spanToEnd;
+    bar.style.width = pct.toFixed(1) + '%';
+  }
+
   function goToStep(step) {
     curStep = Math.max(1, Math.min(5, step));
     showErr('');
@@ -2814,8 +2876,7 @@
       pill.classList.toggle('is-active', s === curStep);
       pill.classList.toggle('is-done', s < curStep);
     });
-    var bar = document.getElementById('composer-progress');
-    if (bar) bar.style.width = (curStep * 20) + '%';
+    updateProgressBar();
     updatePreview();
   }
 
@@ -2926,11 +2987,24 @@
 
   document.querySelectorAll('.composer-step-pill').forEach(function (pill) {
     pill.addEventListener('click', function () {
-      goToStep(parseInt(pill.getAttribute('data-goto'), 10));
+      var target = parseInt(pill.getAttribute('data-goto'), 10);
+      if (target < curStep) {
+        goToStep(target);
+        return;
+      }
+      if (!emailChecked) {
+        showErr('Please verify your organizer email in Step 1 first.');
+        return;
+      }
+      for (var s = curStep; s < target; s++) {
+        if (!validateStep(s)) return;
+      }
+      goToStep(target);
     });
   });
 
-  form.addEventListener('input', updatePreview);
+  form.addEventListener('input', function () { updatePreview(); updateProgressBar(); });
+  form.addEventListener('click', function () { setTimeout(updateProgressBar, 0); });
   form.addEventListener('submit', function (e) {
     syncSkillsSchedule();
     syncFormBuilder();
