@@ -111,7 +111,7 @@
       for (var ci = 0; ci < CORD_NODES; ci++) {
         cordNodes.push({ x: 17.5, y: 11.5 + ci * CORD_SEG_LEN, ox: 17.5, oy: 11.5 + ci * CORD_SEG_LEN });
       }
-      var cordSim = { ax: 17.5, ay: 11.5, prevTilt: 0, raf: 0, active: false };
+      var cordSim = { ax: 17.5, ay: 11.5, targetAx: 17.5, targetAy: 11.5, prevTilt: 0, swingImpulse: 0, raf: 0 };
 
       function getCordAnchor(tiltDeg) {
         var rad = tiltDeg * Math.PI / 180;
@@ -141,25 +141,39 @@
         cordSim.raf = 0;
         if (!cordPath || !cordBead) return;
 
+        // Smooth ease-in of anchor position so rapid cursor sweeps never snap
+        cordSim.ax += (cordSim.targetAx - cordSim.ax) * 0.35;
+        cordSim.ay += (cordSim.targetAy - cordSim.ay) * 0.35;
         var ax = cordSim.ax;
         var ay = cordSim.ay;
-        var damping = 0.965;
-        var gravity = 0.18;
 
-        // 1. Verlet integration (inertia + gravity) for free nodes
+        // Smoothly distribute capped swing impulse into nodes
+        var imp = cordSim.swingImpulse * 0.45;
+        cordSim.swingImpulse *= 0.55;
+
+        var damping = 0.91;
+        var gravity = 0.14;
+
+        // 1. Verlet integration with velocity limits (prevents snapping on fast moves)
         var maxEnergy = 0;
         for (var i = 1; i < CORD_NODES; i++) {
           var n = cordNodes[i];
-          var vx = (n.x - n.ox) * damping;
+          var factor = i / (CORD_NODES - 1);
+          var vx = (n.x - n.ox) * damping - imp * factor;
           var vy = (n.y - n.oy) * damping;
+          vx = Math.max(-0.45, Math.min(0.45, vx));
+          vy = Math.max(-0.35, Math.min(0.35, vy));
           n.ox = n.x;
           n.oy = n.y;
           n.x += vx;
           n.y += vy + gravity;
         }
 
-        // 2. Iterative distance constraints + base clearance guard
-        var iters = 6;
+        // 2. Anisotropic elastic constraints: softer horizontally (more horizontal stretch/flex),
+        //    firmer vertically (slight vertical stretch), plus excursion & base limits.
+        var iters = 4;
+        var kX = 0.38;
+        var kY = 0.72;
         for (var k = 0; k < iters; k++) {
           cordNodes[0].x = ax;
           cordNodes[0].y = ay;
@@ -170,18 +184,24 @@
             var dy = p2.y - p1.y;
             var dist = Math.hypot(dx, dy) || 0.0001;
             var diff = (CORD_SEG_LEN - dist) / dist;
+            var corrX = dx * diff * kX;
+            var corrY = dy * diff * kY;
             if (j === 0) {
-              p2.x += dx * diff;
-              p2.y += dy * diff;
+              p2.x += corrX;
+              p2.y += corrY;
             } else {
-              p1.x -= dx * diff * 0.5;
-              p1.y -= dy * diff * 0.5;
-              p2.x += dx * diff * 0.5;
-              p2.y += dy * diff * 0.5;
+              p1.x -= corrX * 0.5;
+              p1.y -= corrY * 0.5;
+              p2.x += corrX * 0.5;
+              p2.y += corrY * 0.5;
             }
           }
-          // Keep cord clear of lamp base (y=24)
+          // Horizontal swing limit & vertical base clearance (base is at y=24)
           for (var c = 1; c < CORD_NODES; c++) {
+            var maxDx = 3.6 * (c / (CORD_NODES - 1));
+            var offX = cordNodes[c].x - ax;
+            if (offX > maxDx) cordNodes[c].x = ax + maxDx;
+            else if (offX < -maxDx) cordNodes[c].x = ax - maxDx;
             if (cordNodes[c].y > 21.8) cordNodes[c].y = 21.8;
           }
         }
@@ -192,9 +212,9 @@
           var nd = cordNodes[m];
           maxEnergy = Math.max(maxEnergy, Math.abs(nd.x - nd.ox) + Math.abs(nd.y - nd.oy));
         }
-        // Also keep running while any node hasn't settled vertically under anchor
+        var anchorGap = Math.abs(cordSim.targetAx - cordSim.ax) + Math.abs(cordSim.targetAy - cordSim.ay);
         var tipOffset = Math.abs(cordNodes[CORD_NODES - 1].x - ax);
-        if (maxEnergy > 0.004 || tipOffset > 0.02) {
+        if (maxEnergy > 0.004 || tipOffset > 0.02 || anchorGap > 0.01 || Math.abs(cordSim.swingImpulse) > 0.002) {
           cordSim.raf = requestAnimationFrame(stepCordPhysics);
         }
       }
@@ -204,25 +224,19 @@
         var anchor = getCordAnchor(tiltDeg);
         var dTilt = tiltDeg - cordSim.prevTilt;
         cordSim.prevTilt = tiltDeg;
-        cordSim.ax = anchor.x;
-        cordSim.ay = anchor.y;
+        cordSim.targetAx = anchor.x;
+        cordSim.targetAy = anchor.y;
 
-        // Impart subtle tangential whip from shade rotation + optional pull-cord tug
-        if (Math.abs(dTilt) > 0.01 || tugY) {
+        // Capped ease-in swing impulse so rapid mouse moves never cause sudden snapping
+        if (Math.abs(dTilt) > 0.01) {
+          var cappedDTilt = Math.max(-3.5, Math.min(3.5, dTilt));
+          cordSim.swingImpulse = Math.max(-0.5, Math.min(0.5, cordSim.swingImpulse + cappedDTilt * 0.035));
+        }
+        if (tugY) {
           for (var i = 1; i < CORD_NODES; i++) {
-            var factor = i / (CORD_NODES - 1);
-            if (Math.abs(dTilt) > 0.01) {
-              cordNodes[i].ox += dTilt * 0.022 * factor;
-            }
-            if (tugY) {
-              cordNodes[i].oy -= tugY * factor;
-            }
+            cordNodes[i].oy -= tugY * 0.6 * (i / (CORD_NODES - 1));
           }
         }
-
-        cordNodes[0].x = anchor.x;
-        cordNodes[0].y = anchor.y;
-        renderCord();
 
         if (!cordSim.raf) {
           cordSim.raf = requestAnimationFrame(stepCordPhysics);
