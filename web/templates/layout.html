@@ -748,7 +748,7 @@
         navigateWithTransition(window.location.pathname + window.location.search, false);
       });
 
-      // Interactive cursor-following spotlight on /post, /manage/resend, /terms, /privacy, and /admin*:
+      // Interactive cursor-following spotlight on every page except the home page ('/'):
       // Lamp head turns first, light trails with a slight delay, beam always reaches docH,
       // and distance from lamp controls focus (closer = narrower angle, further = wider angle).
       var cursorTarget = null;
@@ -757,7 +757,7 @@
 
       function isCursorSpotlightPage() {
         var p = window.location.pathname;
-        return p === '/post' || p === '/manage/resend' || p === '/terms' || p === '/privacy' || p.indexOf('/coordinator') === 0 || p.indexOf('/admin') === 0;
+        return p !== '/' && p !== '';
       }
 
       function runCursorSpotlight() {
