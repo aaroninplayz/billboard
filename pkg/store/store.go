@@ -11,6 +11,7 @@ import (
 
 	"thebillboard/pkg/db"
 	"thebillboard/pkg/models"
+	"thebillboard/pkg/security"
 )
 
 var ErrNotFound = errors.New("not found")
@@ -24,10 +25,16 @@ type boardCacheEntry struct {
 
 // Store wraps database queries for The Billboard (PostgreSQL or SQLite).
 type Store struct {
-	db      *sql.DB
-	isPG    bool
-	cacheMu sync.RWMutex
-	cache   map[string]boardCacheEntry
+	db        *sql.DB
+	isPG      bool
+	piiSecret string
+	cacheMu   sync.RWMutex
+	cache     map[string]boardCacheEntry
+}
+
+// SetPIISecret configures the AES-256-GCM key used to encrypt/decrypt applicant PII at rest.
+func (s *Store) SetPIISecret(secret string) {
+	s.piiSecret = secret
 }
 
 // New creates a Store backed by conn.
@@ -372,11 +379,14 @@ func (s *Store) CreateApplication(ctx context.Context, app *models.Application) 
 	}
 
 	var id int64
+	encName := security.EncryptPII(app.FullName, s.piiSecret)
+	encContact := security.EncryptPII(app.Contact, s.piiSecret)
+	encNote := security.EncryptPII(app.Note, s.piiSecret)
 	err = s.queryRow(ctx, `
 		INSERT INTO applications (opportunity_id, full_name, contact, education_level, availability, note)
 		VALUES (?, ?, ?, ?, ?, ?)
 		RETURNING id
-	`, app.OpportunityID, app.FullName, app.Contact, app.EducationLevel, app.Availability, app.Note).Scan(&id)
+	`, app.OpportunityID, encName, encContact, app.EducationLevel, app.Availability, encNote).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -442,6 +452,9 @@ func (s *Store) ListApplicationsByToken(ctx context.Context, token string) ([]mo
 		if err := rows.Scan(&a.ID, &a.OpportunityID, &a.FullName, &a.Contact, &a.EducationLevel, &a.Availability, &a.Note, &a.CreatedAt); err != nil {
 			return nil, err
 		}
+		a.FullName = security.DecryptPII(a.FullName, s.piiSecret)
+		a.Contact = security.DecryptPII(a.Contact, s.piiSecret)
+		a.Note = security.DecryptPII(a.Note, s.piiSecret)
 		apps = append(apps, a)
 	}
 	return apps, rows.Err()

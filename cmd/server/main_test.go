@@ -31,6 +31,7 @@ func setupTestServer(t *testing.T) (http.Handler, *store.Store) {
 		SessionSecret: "test-session-signing-key-32bytes!",
 	}
 	st := store.New(conn)
+	st.SetPIISecret(cfg.SessionSecret)
 	app, err := handlers.NewApp(st, notify.New(cfg), cfg, web.Assets)
 	if err != nil {
 		t.Fatalf("new app: %v", err)

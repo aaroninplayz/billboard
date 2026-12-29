@@ -38,6 +38,7 @@ func initHandler() {
 
 	mailer := notify.New(cfg)
 	st := store.New(conn)
+	st.SetPIISecret(cfg.SessionSecret)
 
 	app, err := handlers.NewApp(st, mailer, cfg, web.Assets)
 	if err != nil {
