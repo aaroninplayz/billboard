@@ -5,6 +5,7 @@ import "time"
 type seedItem struct {
 	cat, title, org, email, mode, loc, elig, desc  string
 	payType, payDisp, dur, cert, evDate, evTime    string
+	catDetails                                     string
 	applyMode, extURL, direct, status, flag, token string
 	views, clicks                                  int
 	exp                                            time.Time
@@ -685,6 +686,98 @@ func buildSeedItems(now time.Time) []seedItem {
 			desc: "Flagship annual technology summit featuring AI, deeptech, semiconductor, and student startup showcases.",
 			payType: "paid", payDisp: "Student Pass / Subsidized", evDate: "2027-11-17", evTime: "9:30 AM – 6:00 PM",
 			applyMode: "external", extURL: "https://www.bengalurutechsummit.com", status: "live", token: "tok-ev-16", views: 440, clicks: 93, exp: ev("2027-11-17"),
+		},
+
+		// --- RESEARCHED OPPORTUNITIES (All 5 Categories with full category_details) ---
+		{
+			cat: "skill-development", title: "NIELIT Virtual Academy — Agentic AI & Generative AI",
+			org: "NIELIT (MeitY, Govt. of India)", email: "nva@nielit.gov.in",
+			mode: "online", loc: "Remote · India", elig: "Engineering, BCA/MCA & Science students",
+			desc: "MeitY-backed online training batch covering Generative AI, Agentic AI workflows, prompt engineering, and hands-on virtual lab exercises.",
+			payType: "free", payDisp: "Free / Govt Subsidized", dur: "6 Weeks", cert: "NIELIT Verified Certificate",
+			catDetails: `{"skill_level":"Intermediate","batch_size":"100","prerequisites":"Basic Python & logic","tools_needed":"Laptop with browser & Python 3.10+","online_platform":"NIELIT Virtual Academy (lms.nielit.gov.in)","weeks":"6","days_of_week":"Mon–Fri (Self-paced + Weekend Live Lab)","timings":"Flexible"}`,
+			applyMode: "external", extURL: "https://lms.nielit.gov.in", status: "live", token: "res-skill-001", views: 190, clicks: 34, exp: exp30,
+		},
+		{
+			cat: "skill-development", title: "IndiaAI Skilling Portal — AI Fluency for Youth",
+			org: "IndiaAI Mission / NeGD (MeitY)", email: "support@indiaai.gov.in",
+			mode: "online", loc: "Remote · India", elig: "College students & youth 16+",
+			desc: "National AI literacy and practical machine learning foundations program designed to prepare students for AI-enabled careers.",
+			payType: "free", payDisp: "Free", dur: "4 Weeks", cert: "IndiaAI Completion Badge",
+			catDetails: `{"skill_level":"Beginner","batch_size":"Open","prerequisites":"None","tools_needed":"Smartphone or Laptop","online_platform":"IndiaAI Skilling Portal","weeks":"4","days_of_week":"Self-paced","timings":"Anytime"}`,
+			applyMode: "external", extURL: "https://indiaai.gov.in", status: "live", token: "res-skill-002", views: 215, clicks: 41, exp: exp30,
+		},
+		{
+			cat: "vocational-training", title: "NSTI Bengaluru — IBM Advanced Diploma in IT, Networking & Cloud",
+			org: "National Skill Training Institute (DGT / MSDE)", email: "nsti-bengaluru@dgt.gov.in",
+			mode: "in-person", loc: "Yeswanthpur · Bengaluru", elig: "12th / ITI / Diploma holders",
+			desc: "Central Government vocational diploma co-designed with IBM covering Linux, networking, cloud administration, and full-stack web labs.",
+			payType: "free", payDisp: "Govt Subsidized", dur: "2 Years", cert: "DGT + IBM Advanced Diploma",
+			catDetails: `{"exact_address":"Outer Ring Road, Yeswanthpur, Bengaluru 560022","hands_on_split":"70% Practical Labs / 30% Theory","equipment":"Enterprise servers, networking racks & lab PCs provided","placement_tieups":"IBM & DGT Regional Placement Cell","timings":"9:00 AM – 5:00 PM (Mon–Fri)"}`,
+			applyMode: "external", extURL: "https://www.nstibengaluru.dgt.gov.in", status: "live", token: "res-voc-001", views: 165, clicks: 29, exp: exp30,
+		},
+		{
+			cat: "vocational-training", title: "NSTI for Women Bengaluru — Computer Software & IT Applications",
+			org: "NSTI-W Bengaluru (MSDE, Govt. of India)", email: "nstiw-bengaluru@dgt.gov.in",
+			mode: "in-person", loc: "Lakkasandra · Bengaluru", elig: "Women candidates (10th / 12th / Graduates)",
+			desc: "Dedicated Central Government vocational training center for women offering CTS/CITS hands-on IT, desktop publishing, and software applications.",
+			payType: "free", payDisp: "Free / Minimal Govt Fee", dur: "1 Year", cert: "NCVT / DGT National Certificate",
+			catDetails: `{"exact_address":"Hosur Road, Lakkasandra, Hombegowda Nagar, Bengaluru 560029","hands_on_split":"75% Practical / 25% Theory","equipment":"Dedicated workstations & licensed software provided","placement_tieups":"MSDE Women Placement Drives","timings":"9:00 AM – 4:30 PM (Mon–Fri)"}`,
+			applyMode: "external", extURL: "https://www.nstiwbengaluru.dgt.gov.in", status: "live", token: "res-voc-002", views: 142, clicks: 24, exp: exp30,
+		},
+		{
+			cat: "internships", title: "NIELIT Virtual Academy — Cyber Security Online Internship",
+			org: "NIELIT (MeitY)", email: "cyber-intern@nielit.gov.in",
+			mode: "online", loc: "Remote · India", elig: "B.E./B.Tech, BCA, MCA & B.Sc CS students",
+			desc: "Structured virtual internship covering network defense, OWASP web security, threat analysis, and digital forensics labs.",
+			payType: "free", payDisp: "Unpaid (Govt Certified)", dur: "6–8 Weeks", cert: "NIELIT Internship Certificate",
+			catDetails: `{"openings":"50+","weekly_hours":"15–20 hrs/week","mentorship":"Guided by NIELIT Cybersecurity Faculty","selection_process":"Online registration & baseline quiz","ppo_chance":"No (Academic Credit Eligible)"}`,
+			applyMode: "external", extURL: "https://lms.nielit.gov.in", status: "live", token: "res-int-001", views: 260, clicks: 58, exp: exp30,
+		},
+		{
+			cat: "internships", title: "NATS — Graduate & Diploma Apprentice Roles (Bengaluru)",
+			org: "Board of Apprenticeship Training (Ministry of Education)", email: "support@nats.education.gov.in",
+			mode: "in-person", loc: "Bengaluru · Karnataka", elig: "Engineering / Diploma graduates (within 3–5 yrs)",
+			desc: "Government-backed 1-year paid apprenticeship program placing engineering and diploma holders into manufacturing, automotive, and IT teams across Bengaluru.",
+			payType: "stipend", payDisp: "₹9,000–₹25,000/mo", dur: "12 Months", cert: "Govt of India CoP Certificate",
+			catDetails: `{"openings":"100+","weekly_hours":"40 hrs/week","mentorship":"Assigned Industry Supervisor","selection_process":"NATS portal profile & employer interview","ppo_chance":"Yes — full-time conversion based on performance"}`,
+			applyMode: "external", extURL: "https://nats.education.gov.in", status: "live", token: "res-int-002", views: 310, clicks: 67, exp: exp30,
+		},
+		{
+			cat: "employment", title: "East West College Mega Job Fair 2027 (90+ Companies)",
+			org: "FreshersJobFair & East West Group of Institutions", email: "placements@freshersjobfair.in",
+			mode: "in-person", loc: "Bedarahalli · Bengaluru", elig: "BE / B.Tech / Diploma / ITI / Any Graduate (Freshers)",
+			desc: "Mega Bengaluru walk-in recruitment drive featuring 90+ hiring companies across IT software, testing, core engineering, finance, and operations.",
+			payType: "paid", payDisp: "₹18,000–₹42,000/mo", dur: "Full-time", cert: "Spot Offer Letters",
+			catDetails: `{"exact_address":"BEL Layout, Phase-2, Off-Magadi Main Road, Bedarahalli, Bengaluru","work_days":"Mon–Fri / Mon–Sat (varies by employer)","min_qualification":"ITI / Diploma / Any Graduate (2027 & recent batches)","interview_mode":"In-person Walk-in (bring 8–10 printed resumes)","benefits":"Direct HR interviews & spot offers"}`,
+			applyMode: "external", extURL: "https://freshersjobfair.in", status: "live", token: "res-emp-001", views: 275, clicks: 62, exp: ev("2027-01-30"),
+		},
+		{
+			cat: "employment", title: "Bengaluru Graduate Trainee Pipeline — IT & Operations",
+			org: "National Career Service (NCS) Verified Employers", email: "support@ncs.gov.in",
+			mode: "hybrid", loc: "Bengaluru · Karnataka", elig: "Fresh Graduates (BE / B.Com / BBA / MBA)",
+			desc: "Entry-level Graduate Engineer Trainee (GET) and Business Operations Associate openings across Bengaluru product and shared-service teams.",
+			payType: "paid", payDisp: "₹22,000–₹40,000/mo", dur: "Full-time",
+			catDetails: `{"work_days":"Mon–Fri","min_qualification":"Any Graduate / B.E. / B.Tech","interview_mode":"Online aptitude test + technical/HR panel","benefits":"Structured rotational training & health insurance"}`,
+			applyMode: "external", extURL: "https://www.ncs.gov.in", status: "live", token: "res-emp-002", views: 230, clicks: 49, exp: exp30,
+		},
+		{
+			cat: "events", title: "Hack With Bangalore 5.0 — 8-Hour In-Person Hackathon",
+			org: "Devnovate & Hack With India", email: "hello@hackwithindia.in",
+			mode: "in-person", loc: "Microsoft Office · Bengaluru", elig: "College students & developers",
+			desc: "8-hour in-person builder hackathon at Microsoft Office Bangalore with mentorship, networking, and PPO/perk opportunities.",
+			payType: "free", payDisp: "Free Entry", evDate: "2027-01-05", evTime: "9:00 AM – 5:00 PM",
+			catDetails: `{"event_type":"Hackathon","capacity":"200+ Builders","speakers_orgs":"Devnovate & Hack With India","what_to_bring":"Laptop, charger & College ID","rsvp_deadline":"2027-01-03"}`,
+			applyMode: "external", extURL: "https://internshala.com", status: "live", token: "res-evt-001", views: 340, clicks: 84, exp: ev("2027-01-05"),
+		},
+		{
+			cat: "events", title: "Tech Talks & Networking — MariaDB Foundation (Bengaluru)",
+			org: "MariaDB Foundation (Monty & Anna Widenius)", email: "events@mariadb.org",
+			mode: "in-person", loc: "Bengaluru · Karnataka", elig: "Developers, CS students & database builders",
+			desc: "Evening IRL builder event featuring MySQL/MariaDB creator Monty Widenius and CEO Anna Widenius with production database talks and Q&A.",
+			payType: "free", payDisp: "Free RSVP", evDate: "2027-01-07", evTime: "7:30 PM – 10:00 PM",
+			catDetails: `{"event_type":"Tech Talk & Networking","capacity":"100 Seats","speakers_orgs":"Monty Widenius & Anna Widenius (MariaDB Foundation)","what_to_bring":"Photo ID for venue check-in","rsvp_deadline":"2027-01-06"}`,
+			applyMode: "external", extURL: "https://lu.ma", status: "live", token: "res-evt-002", views: 210, clicks: 47, exp: ev("2027-01-07"),
 		},
 	}
 

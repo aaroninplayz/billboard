@@ -83,7 +83,8 @@ func Open(dsnOrPath string) (*sql.DB, error) {
 		errCol := conn.QueryRow(`SELECT category_details FROM opportunities LIMIT 1`).Scan(&probeStr)
 		errPwd := conn.QueryRow(`SELECT password_hash FROM organizers LIMIT 1`).Scan(&probeStr)
 		errSL := conn.QueryRow(`SELECT category FROM search_logs LIMIT 1`).Scan(&probeStr)
-		if errOpp == nil && errRL == nil && errOrg == nil && errCol == nil && errPwd == nil && errSL == nil {
+		errRes := conn.QueryRow(`SELECT 1 FROM opportunities WHERE manage_token = 'res-evt-002' LIMIT 1`).Scan(&probe)
+		if errOpp == nil && errRL == nil && errOrg == nil && errCol == nil && errPwd == nil && errSL == nil && errRes == nil {
 			return conn, nil
 		}
 		if _, err := conn.Exec(migrationsPGSQL); err != nil {
@@ -142,9 +143,9 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 		INSERT INTO opportunities (
 			category, title, organizer_name, organizer_email, mode, location, eligibility, description,
 			pay_type, pay_display, duration_or_shift, certificate_support, event_date, event_time,
-			apply_mode, external_url, direct_contact, status, flag_reason, manage_token,
+			category_details, apply_mode, external_url, direct_contact, status, flag_reason, manage_token,
 			views_count, clicks_count, approved_at, expires_at, grace_until
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (manage_token) DO NOTHING
 	`, isPG)
 
@@ -163,10 +164,14 @@ func seedIfEmpty(conn *sql.DB, isPG bool) error {
 			expiresAt = s.exp
 			graceUntil = s.exp.Add(48 * time.Hour)
 		}
+		catDetails := s.catDetails
+		if catDetails == "" {
+			catDetails = "{}"
+		}
 		if _, err := tx.Exec(insertSQL,
 			s.cat, s.title, s.org, s.email, s.mode, s.loc, s.elig, s.desc,
 			s.payType, s.payDisp, s.dur, s.cert, s.evDate, s.evTime,
-			s.applyMode, s.extURL, s.direct, s.status, s.flag, s.token,
+			catDetails, s.applyMode, s.extURL, s.direct, s.status, s.flag, s.token,
 			s.views, s.clicks, approvedAt, expiresAt, graceUntil,
 		); err != nil {
 			return err
