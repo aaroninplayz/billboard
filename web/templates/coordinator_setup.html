@@ -1,0 +1,40 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-md mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to board</a>
+  </div>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <h1 class="font-headline text-headline-md">Set Coordinator Password</h1>
+
+    {{if .InvalidToken}}
+      <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-md text-body-sm">
+        This password setup link is invalid or has expired. Please request a new one below.
+      </div>
+      <a href="/coordinator/forgot-password" class="btn-primary w-full text-center">Request New Setup Link</a>
+    {{else}}
+      <p class="text-body-sm text-light-on-surface-variant">
+        Create a password for <strong>{{.Email}}</strong>{{if .OrgName}} ({{.OrgName}}){{end}} to access your Coordinator Portal.
+      </p>
+
+      {{if .Error}}
+      <div class="bg-light-error-container text-light-on-error-container border rounded-sm p-gutter-sm text-body-sm">{{.Error}}</div>
+      {{end}}
+
+      <form method="POST" action="/coordinator/setup" class="flex flex-col gap-gutter-md">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="token" value="{{.Token}}">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="setup-pw" class="font-label text-label-sm">New Password (min 8 characters)</label>
+          <input id="setup-pw" name="password" type="password" required minlength="8" placeholder="At least 8 characters">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="setup-confirm" class="font-label text-label-sm">Confirm Password</label>
+          <input id="setup-confirm" name="confirm_password" type="password" required minlength="8" placeholder="Re-enter password">
+        </div>
+        <button type="submit" class="btn-primary w-full">Save Password &amp; Open Portal</button>
+      </form>
+    {{end}}
+  </section>
+</main>
+{{end}}

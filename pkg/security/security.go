@@ -17,10 +17,13 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
 	adminCookieName = "tb_admin_session"
+	coordCookieName = "tb_coord_session"
 	csrfCookieName  = "tb_csrf"
 
 	RolePublic    = "public"
@@ -88,10 +91,102 @@ func ResolveRole(r *http.Request, secret string) string {
 	if VerifyAdminSession(r, secret) {
 		return RoleAdmin
 	}
+	if _, ok := VerifyCoordinatorSession(r, secret); ok {
+		return RoleOrganizer
+	}
 	if r != nil && (strings.HasPrefix(r.URL.Path, "/manage/") || strings.HasPrefix(r.URL.Path, "/organizer/")) {
 		return RoleOrganizer
 	}
 	return RolePublic
+}
+
+// HashToken returns the SHA-256 hex digest of a raw secret token for safe DB storage.
+func HashToken(raw string) string {
+	sum := sha256.Sum256([]byte(raw))
+	return hex.EncodeToString(sum[:])
+}
+
+// HashPassword hashes a coordinator password using bcrypt.
+func HashPassword(password string) (string, error) {
+	b, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+// VerifyPasswordHash compares a plaintext password against a stored bcrypt hash.
+func VerifyPasswordHash(password, hash string) bool {
+	if password == "" || hash == "" {
+		return false
+	}
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+}
+
+// SignCoordinatorSession creates an HMAC-signed coordinator session cookie value.
+func SignCoordinatorSession(email, secret string, ttl time.Duration) string {
+	email = strings.ToLower(strings.TrimSpace(email))
+	exp := time.Now().Add(ttl).UTC().Format(time.RFC3339)
+	payload := "coord|" + email + "|" + exp
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(payload))
+	sig := hex.EncodeToString(mac.Sum(nil))
+	return base64.RawURLEncoding.EncodeToString([]byte(email)) + "|" + exp + "|" + sig
+}
+
+// VerifyCoordinatorSession checks whether the request has a valid, unexpired coordinator cookie.
+func VerifyCoordinatorSession(r *http.Request, secret string) (string, bool) {
+	if r == nil {
+		return "", false
+	}
+	c, err := r.Cookie(coordCookieName)
+	if err != nil || c.Value == "" {
+		return "", false
+	}
+	parts := strings.SplitN(c.Value, "|", 3)
+	if len(parts) != 3 {
+		return "", false
+	}
+	emailBytes, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil {
+		return "", false
+	}
+	email := strings.ToLower(strings.TrimSpace(string(emailBytes)))
+	exp, err := time.Parse(time.RFC3339, parts[1])
+	if err != nil || time.Now().After(exp) {
+		return "", false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte("coord|" + email + "|" + parts[1]))
+	expected := hex.EncodeToString(mac.Sum(nil))
+	if subtle.ConstantTimeCompare([]byte(parts[2]), []byte(expected)) != 1 {
+		return "", false
+	}
+	return email, true
+}
+
+// SetCoordinatorCookie writes an HttpOnly coordinator session cookie (with Secure on HTTPS).
+func SetCoordinatorCookie(w http.ResponseWriter, r *http.Request, email, secret string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     coordCookieName,
+		Value:    SignCoordinatorSession(email, secret, 7*24*time.Hour),
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   isHTTPS(r),
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   7 * 24 * 3600,
+	})
+}
+
+// ClearCoordinatorCookie expires the coordinator session cookie.
+func ClearCoordinatorCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     coordCookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   -1,
+	})
 }
 
 // NewToken returns a cryptographically random hex token of nBytes length.

@@ -55,6 +55,7 @@ CREATE INDEX IF NOT EXISTS idx_applications_opp ON applications(opportunity_id, 
 CREATE TABLE IF NOT EXISTS search_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     query TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'all',
     results_count INTEGER NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -77,5 +78,8 @@ CREATE TABLE IF NOT EXISTS organizers (
     org_website TEXT NOT NULL DEFAULT '',
     portal_token TEXT NOT NULL UNIQUE,
     verified INTEGER NOT NULL DEFAULT 0,
+    password_hash TEXT NOT NULL DEFAULT '',
+    setup_token_hash TEXT NOT NULL DEFAULT '',
+    setup_token_expires_at DATETIME,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

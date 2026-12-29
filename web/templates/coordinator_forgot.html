@@ -1,0 +1,36 @@
+{{define "content"}}
+<main class="flex-1 w-full max-w-md mx-auto px-page-margin py-section-sm flex flex-col gap-gutter-lg">
+  <div>
+    <a href="/coordinator/login" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary">← Back to Coordinator Login</a>
+  </div>
+
+  <section class="bg-light-surface-container-lowest border rounded-sm p-gutter-lg flex flex-col gap-gutter-md">
+    <h1 class="font-headline text-headline-md">Reset Coordinator Password</h1>
+    <p class="text-body-sm text-light-on-surface-variant">
+      Enter the email address you used when posting an opportunity. If your account is verified, we'll send a 1-hour one-time link to set or reset your password.
+    </p>
+
+    {{if not .SMTPConfigured}}
+    <div class="bg-badge-local-bg text-badge-local-ink border rounded-sm p-gutter-md text-body-sm">
+      <strong>Note:</strong> Live email delivery is currently in dev/offline mode on this server. If you don't receive an email, ask the board Admin to generate a one-time setup link for you from the Admin Dashboard.
+    </div>
+    {{end}}
+
+    {{if .Sent}}
+    <div class="bg-badge-civic-bg text-badge-civic-ink border rounded-sm p-gutter-md text-body-sm">
+      If a verified coordinator account matches that email, a one-time password setup link has been sent.
+    </div>
+    {{end}}
+
+    <form method="POST" action="/coordinator/forgot-password" class="flex flex-col gap-gutter-md">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="text" name="website" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="forgot-email" class="font-label text-label-sm">Coordinator Email</label>
+        <input id="forgot-email" name="email" type="email" required placeholder="you@organization.org">
+      </div>
+      <button type="submit" class="btn-primary w-full">Send Password Reset Link</button>
+    </form>
+  </section>
+</main>
+{{end}}

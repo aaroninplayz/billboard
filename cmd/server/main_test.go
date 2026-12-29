@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -372,5 +373,139 @@ func TestDirectContactCSVExportRecreateAndAutoFlag(t *testing.T) {
 	srv.ServeHTTP(closedCheck, httptest.NewRequest("GET", "/opportunities/1", nil))
 	if closedCheck.Code != http.StatusNotFound {
 		t.Errorf("unpublished listing returned %d, want 404", closedCheck.Code)
+	}
+}
+
+func TestCoordinatorPasswordSetupLoginAndAdminDashboard(t *testing.T) {
+	srv, st := setupTestServer(t)
+
+	// 1. Coordinator submits a new pending listing
+	opp := &models.Opportunity{
+		Category:       "internships",
+		Title:          "Campus Cloud Engineering Intern",
+		OrganizerName:  "Campus Cloud Labs",
+		OrganizerEmail: "lead@campuscloud.org",
+		Mode:           "hybrid",
+		Location:       "Bengaluru",
+		Eligibility:    "B.E./B.Tech CSE",
+		Description:    "Build Go & Postgres microservices.",
+		PayType:        "stipend",
+		PayDisplay:     "₹15,000/mo",
+		ApplyMode:      "quick",
+		ManageToken:    "tok-campus-cloud",
+	}
+	if err := st.CreateOpportunity(t.Context(), opp); err != nil {
+		t.Fatal(err)
+	}
+
+	// 2. Admin logs in at /admin/login
+	loginGet := httptest.NewRecorder()
+	srv.ServeHTTP(loginGet, httptest.NewRequest("GET", "/admin/login", nil))
+	if loginGet.Code != http.StatusOK || !strings.Contains(loginGet.Body.String(), "Admin Login") {
+		t.Fatalf("GET /admin/login = %d, missing Admin Login", loginGet.Code)
+	}
+	adminCookies := loginGet.Result().Cookies()
+	adminCSRF := extractCSRF(adminCookies)
+
+	loginForm := url.Values{"csrf_token": {adminCSRF}, "password": {"test-secret-password"}}
+	loginPost := httptest.NewRequest("POST", "/admin/login", strings.NewReader(loginForm.Encode()))
+	loginPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range adminCookies {
+		loginPost.AddCookie(c)
+	}
+	loginRes := httptest.NewRecorder()
+	srv.ServeHTTP(loginRes, loginPost)
+	if loginRes.Code != http.StatusSeeOther {
+		t.Fatalf("POST /admin/login = %d, want 303", loginRes.Code)
+	}
+	adminSessionCookies := append(adminCookies, loginRes.Result().Cookies()...)
+
+	// 3. Admin approves listing -> redirects with one-time setup_link
+	approveForm := url.Values{"csrf_token": {adminCSRF}}
+	approveReq := httptest.NewRequest("POST", "/admin/listings/"+strconv.FormatInt(opp.ID, 10)+"/approve", strings.NewReader(approveForm.Encode()))
+	approveReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range adminSessionCookies {
+		approveReq.AddCookie(c)
+	}
+	approveRes := httptest.NewRecorder()
+	srv.ServeHTTP(approveRes, approveReq)
+	if approveRes.Code != http.StatusSeeOther {
+		t.Fatalf("POST /admin/listings/{id}/approve = %d, want 303", approveRes.Code)
+	}
+	loc := approveRes.Header().Get("Location")
+	parsedLoc, err := url.Parse(loc)
+	if err != nil {
+		t.Fatalf("parse redirect %q: %v", loc, err)
+	}
+	setupURLStr := parsedLoc.Query().Get("setup_link")
+	if !strings.Contains(setupURLStr, "/coordinator/setup?token=") {
+		t.Fatalf("expected setup_link in redirect, got %q", loc)
+	}
+	setupParsed, _ := url.Parse(setupURLStr)
+	rawToken := setupParsed.Query().Get("token")
+
+	// 4. Coordinator opens /coordinator/setup?token=... and sets password
+	setupGet := httptest.NewRecorder()
+	srv.ServeHTTP(setupGet, httptest.NewRequest("GET", "/coordinator/setup?token="+rawToken, nil))
+	if setupGet.Code != http.StatusOK || !strings.Contains(setupGet.Body.String(), "lead@campuscloud.org") {
+		t.Fatalf("GET /coordinator/setup = %d", setupGet.Code)
+	}
+	coordCookies := setupGet.Result().Cookies()
+	coordCSRF := extractCSRF(coordCookies)
+
+	setupForm := url.Values{
+		"csrf_token":       {coordCSRF},
+		"token":            {rawToken},
+		"password":         {"SecurePass123"},
+		"confirm_password": {"SecurePass123"},
+	}
+	setupPost := httptest.NewRequest("POST", "/coordinator/setup", strings.NewReader(setupForm.Encode()))
+	setupPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range coordCookies {
+		setupPost.AddCookie(c)
+	}
+	setupRes := httptest.NewRecorder()
+	srv.ServeHTTP(setupRes, setupPost)
+	if setupRes.Code != http.StatusSeeOther || setupRes.Header().Get("Location") != "/coordinator" {
+		t.Fatalf("POST /coordinator/setup = %d loc=%q, want 303 -> /coordinator", setupRes.Code, setupRes.Header().Get("Location"))
+	}
+
+	// 5. Reusing the same one-time setup token must fail
+	reuseGet := httptest.NewRecorder()
+	srv.ServeHTTP(reuseGet, httptest.NewRequest("GET", "/coordinator/setup?token="+rawToken, nil))
+	if reuseGet.Code != http.StatusBadRequest {
+		t.Fatalf("reusing one-time setup token returned %d, want 400", reuseGet.Code)
+	}
+
+	// 6. Coordinator can sign in with email + password and view /coordinator
+	cLoginGet := httptest.NewRecorder()
+	srv.ServeHTTP(cLoginGet, httptest.NewRequest("GET", "/coordinator/login", nil))
+	cCookies := cLoginGet.Result().Cookies()
+	cCSRF := extractCSRF(cCookies)
+
+	cLoginForm := url.Values{
+		"csrf_token": {cCSRF},
+		"email":      {"lead@campuscloud.org"},
+		"password":   {"SecurePass123"},
+	}
+	cLoginPost := httptest.NewRequest("POST", "/coordinator/login", strings.NewReader(cLoginForm.Encode()))
+	cLoginPost.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range cCookies {
+		cLoginPost.AddCookie(c)
+	}
+	cLoginRes := httptest.NewRecorder()
+	srv.ServeHTTP(cLoginRes, cLoginPost)
+	if cLoginRes.Code != http.StatusSeeOther || cLoginRes.Header().Get("Location") != "/coordinator" {
+		t.Fatalf("POST /coordinator/login = %d loc=%q", cLoginRes.Code, cLoginRes.Header().Get("Location"))
+	}
+
+	dashReq := httptest.NewRequest("GET", "/coordinator", nil)
+	for _, c := range append(cCookies, cLoginRes.Result().Cookies()...) {
+		dashReq.AddCookie(c)
+	}
+	dashRes := httptest.NewRecorder()
+	srv.ServeHTTP(dashRes, dashReq)
+	if dashRes.Code != http.StatusOK || !strings.Contains(dashRes.Body.String(), "Campus Cloud Engineering Intern") {
+		t.Fatalf("GET /coordinator = %d, missing listing", dashRes.Code)
 	}
 }
