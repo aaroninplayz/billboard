@@ -187,8 +187,9 @@
   }
   .day-dots-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .day-dot {
-    width: 38px;
-    height: 38px;
+    min-width: 46px;
+    height: 36px;
+    padding: 0 10px;
     border-radius: 999px;
     border: 1.5px solid var(--outline-variant);
     background: var(--surface-low);
@@ -204,6 +205,23 @@
   }
   .day-dot:hover { border-color: #1B4332; transform: translateY(-1px); }
   .day-dot.is-picked { background: #1B4332; color: #FFFFFF; border-color: #1B4332; }
+  .deep-section {
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 16px;
+    background: var(--surface-low);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .deep-section-title {
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
 
   .toggle-row {
     display: flex;
@@ -500,157 +518,197 @@
         <p class="composer-sub">Press Enter inside any tag box to add a custom tag — it never submits early.</p>
       </div>
 
-      <!-- Attendance Mode -->
-      <div>
-        <span class="prompt-label">How do people attend?</span>
-        <div class="choice-grid-3" id="mode-cards">
-          <button type="button" class="choice-card" data-mode="in-person">
-            <span class="choice-card-title">In-Person</span>
-            <span class="choice-card-desc">On-site / campus / workshop</span>
-          </button>
-          <button type="button" class="choice-card" data-mode="online">
-            <span class="choice-card-title">Online</span>
-            <span class="choice-card-desc">Zoom, Meet, Teams, etc.</span>
-          </button>
-          <button type="button" class="choice-card" data-mode="hybrid">
-            <span class="choice-card-title">Hybrid</span>
-            <span class="choice-card-desc">Both physical venue &amp; online</span>
-          </button>
+      <!-- Section 1: Format & Venue -->
+      <div class="deep-section">
+        <span class="deep-section-title">1 · Format &amp; Venue</span>
+        <div>
+          <span class="prompt-label">How do people attend? *</span>
+          <div class="choice-grid-3" id="mode-cards">
+            <button type="button" class="choice-card" data-mode="in-person">
+              <span class="choice-card-title">In-Person</span>
+              <span class="choice-card-desc">On-site / campus / workshop</span>
+            </button>
+            <button type="button" class="choice-card" data-mode="online">
+              <span class="choice-card-title">Online</span>
+              <span class="choice-card-desc">Zoom, Meet, Teams, etc.</span>
+            </button>
+            <button type="button" class="choice-card" data-mode="hybrid">
+              <span class="choice-card-title">Hybrid</span>
+              <span class="choice-card-desc">Both physical venue &amp; online</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- In-Person Venue Block -->
+        <div id="inperson-block" class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div>
+              <label for="post-loc" class="prompt-label">Neighborhood, campus, or city *</label>
+              <input id="post-loc" name="location" type="text" class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
+            </div>
+            <div>
+              <label for="detail-maps" class="prompt-label">Google Maps link (optional)</label>
+              <input id="detail-maps" name="detail_maps_url" type="url" class="editorial-input-line" placeholder="https://maps.google.com/...">
+            </div>
+          </div>
+          <div>
+            <label for="detail-addr" class="prompt-label">Detailed exact address (building, floor, landmark)</label>
+            <input id="detail-addr" name="detail_exact_address" type="text" class="editorial-input-line" placeholder="e.g. 2nd Floor, Community Innovation Hub, 100 Feet Rd">
+          </div>
+        </div>
+
+        <!-- Online Platform Block -->
+        <div id="online-block" hidden class="flex flex-col gap-gutter-md">
+          <div>
+            <span class="prompt-label">Which platform are you using?</span>
+            <input type="hidden" id="detail-platform" name="detail_online_platform" value="Zoom">
+            <div class="chip-row" id="platform-chips">
+              <button type="button" class="suggest-chip is-picked" data-plat="Zoom">Zoom</button>
+              <button type="button" class="suggest-chip" data-plat="Google Meet">Google Meet</button>
+              <button type="button" class="suggest-chip" data-plat="Microsoft Teams">Microsoft Teams</button>
+              <button type="button" class="suggest-chip" data-plat="Discord">Discord</button>
+              <button type="button" class="suggest-chip" data-plat="Other">Other</button>
+            </div>
+            <div id="platform-other-wrap" hidden class="mt-gutter-sm">
+              <input id="platform-other-input" type="text" class="editorial-input-line" placeholder="Type platform name (e.g. Jitsi, Webex)">
+            </div>
+          </div>
+          <div>
+            <label for="detail-meetlink" class="prompt-label">Session / meeting link (optional if shared later)</label>
+            <input id="detail-meetlink" name="detail_meeting_link" type="url" class="editorial-input-line" placeholder="https://zoom.us/j/... or https://meet.google.com/...">
+          </div>
+          <input type="hidden" id="detail-regonly" name="detail_link_registered_only" value="yes">
+          <div id="regonly-toggle" class="toggle-row is-on" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Only registered learners get the link</div>
+              <div class="text-body-sm text-light-on-surface-variant">We keep the URL hidden publicly and share it only after registration.</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
+          </div>
         </div>
       </div>
 
-      <!-- In-Person Venue Block -->
-      <div id="inperson-block" class="flex flex-col gap-gutter-md">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-          <div>
-            <label for="post-loc" class="prompt-label">Neighborhood, campus, or city</label>
-            <input id="post-loc" name="location" type="text" class="editorial-input-line" value="{{.Prefill.Location}}" placeholder="e.g. Indiranagar, Bengaluru">
-          </div>
-          <div>
-            <label for="detail-maps" class="prompt-label">Google Maps link</label>
-            <input id="detail-maps" name="detail_maps_url" type="url" class="editorial-input-line" placeholder="https://maps.google.com/...">
-          </div>
-        </div>
+      <!-- Section 2: Audience (Mandatory) -->
+      <div class="deep-section">
+        <span class="deep-section-title">2 · Audience</span>
         <div>
-          <label for="detail-addr" class="prompt-label">Detailed exact address (building, floor, landmark)</label>
-          <input id="detail-addr" name="detail_exact_address" type="text" class="editorial-input-line" placeholder="e.g. 2nd Floor, Community Innovation Hub, 100 Feet Rd">
+          <label for="elig-custom-inp" class="prompt-label">Who should apply? * (select tags or type &amp; press Enter)</label>
+          <input id="elig-custom-inp" type="text" class="editorial-input-line" placeholder="Type a custom audience &amp; press Enter (e.g. B.Com 2nd Year)">
+          <div class="chip-row" id="elig-tag-bank"></div>
         </div>
-      </div>
-
-      <!-- Online Platform Block -->
-      <div id="online-block" hidden class="flex flex-col gap-gutter-md">
-        <div>
-          <span class="prompt-label">Which platform are you using?</span>
-          <input type="hidden" id="detail-platform" name="detail_online_platform" value="Zoom">
-          <div class="chip-row" id="platform-chips">
-            <button type="button" class="suggest-chip is-picked" data-plat="Zoom">Zoom</button>
-            <button type="button" class="suggest-chip" data-plat="Google Meet">Google Meet</button>
-            <button type="button" class="suggest-chip" data-plat="Microsoft Teams">Microsoft Teams</button>
-            <button type="button" class="suggest-chip" data-plat="Discord">Discord</button>
-            <button type="button" class="suggest-chip" data-plat="Other">Other</button>
-          </div>
-          <div id="platform-other-wrap" hidden class="mt-gutter-sm">
-            <input id="platform-other-input" type="text" class="editorial-input-line" placeholder="Type platform name (e.g. Jitsi, Webex)">
-          </div>
-        </div>
-        <div>
-          <label for="detail-meetlink" class="prompt-label">Session / meeting link</label>
-          <input id="detail-meetlink" name="detail_meeting_link" type="url" class="editorial-input-line" placeholder="https://zoom.us/j/... or https://meet.google.com/...">
-        </div>
-        <input type="hidden" id="detail-regonly" name="detail_link_registered_only" value="yes">
-        <div id="regonly-toggle" class="toggle-row is-on" role="switch" aria-checked="true" tabindex="0">
-          <div>
-            <div class="font-bold text-body-sm">Only registered learners get the link</div>
-            <div class="text-body-sm text-light-on-surface-variant">We keep the URL hidden publicly and share it only after registration.</div>
-          </div>
-          <div class="toggle-switch" aria-hidden="true"></div>
-        </div>
-      </div>
-
-      <!-- Who Should Apply (Multi-tag Builder with Inverted Green Selected State) -->
-      <div>
-        <label for="elig-custom-inp" class="prompt-label">Who should apply? (select tags or type &amp; press Enter)</label>
-        <input id="elig-custom-inp" type="text" class="editorial-input-line" placeholder="Type a custom audience &amp; press Enter (e.g. B.Com 2nd Year)">
-        <div class="chip-row" id="elig-tag-bank"></div>
       </div>
 
       <!-- SKILLS-SPECIFIC SCHEDULE & DEEP DIVE -->
-      <div id="skills-deep-block" class="flex flex-col gap-gutter-md pt-gutter-sm border-t">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+      <div id="skills-deep-block" class="flex flex-col gap-gutter-md">
+        <!-- Section 3: Schedule (Single-day vs Multi-day) -->
+        <div class="deep-section">
+          <span class="deep-section-title">3 · Schedule</span>
+          <div class="chip-row" id="skills-span-chips" style="margin-top:0;">
+            <button type="button" class="suggest-chip is-picked" data-span="single">Single-Day Session</button>
+            <button type="button" class="suggest-chip" data-span="multi">Multi-Day / Ongoing</button>
+          </div>
+
+          <div id="skills-single-date-wrap">
+            <label for="skills-single-date" class="prompt-label">Session date</label>
+            <input id="skills-single-date" type="date" class="editorial-input-line">
+          </div>
+
+          <div id="skills-multi-date-wrap" hidden class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div>
+                <label for="skills-start" class="prompt-label">Start date</label>
+                <input id="skills-start" name="detail_start_date" type="date" class="editorial-input-line">
+              </div>
+              <div>
+                <label for="skills-end" class="prompt-label">End date</label>
+                <input id="skills-end" name="detail_end_date" type="date" class="editorial-input-line">
+              </div>
+            </div>
+            <div>
+              <span class="prompt-label">Class days each week</span>
+              <input type="hidden" id="skills-days-val" name="detail_days_of_week" value="">
+              <div class="day-dots-row" id="skills-day-dots">
+                <button type="button" class="day-dot" data-day="Mon">Mon</button>
+                <button type="button" class="day-dot" data-day="Tue">Tue</button>
+                <button type="button" class="day-dot" data-day="Wed">Wed</button>
+                <button type="button" class="day-dot" data-day="Thu">Thu</button>
+                <button type="button" class="day-dot" data-day="Fri">Fri</button>
+                <button type="button" class="day-dot" data-day="Sat">Sat</button>
+                <button type="button" class="day-dot" data-day="Sun">Sun</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Level, Capacity & Requirements -->
+        <div class="deep-section">
+          <span class="deep-section-title">4 · Level, Capacity &amp; Tools</span>
+          <div class="level-slider-box" style="background: var(--surface-lowest);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="prompt-label" style="margin:0;">Skill Level</span>
+              <strong class="font-headline text-title-md" id="skill-level-label" style="color: var(--primary);">Foundational (2 / 5)</strong>
+            </div>
+            <input type="hidden" id="skill-level-val" name="detail_skill_level" value="Foundational">
+            <input id="skill-level-range" type="range" min="1" max="5" step="1" value="2" class="level-slider">
+            <div class="level-ticks">
+              <span>Absolute Beginner</span>
+              <span>Foundational</span>
+              <span>Intermediate</span>
+              <span>Advanced</span>
+              <span>Specialist</span>
+            </div>
+          </div>
+
           <div>
-            <label for="skills-weeks" class="prompt-label">Number of weeks</label>
-            <input id="skills-weeks" name="detail_weeks" type="number" min="1" max="104" class="editorial-input-line" placeholder="e.g. 6">
+            <label for="skills-batch" class="prompt-label">Cohort / batch size (max learners, optional)</label>
+            <input id="skills-batch" name="detail_batch_size" type="number" min="1" max="5000" class="editorial-input-line" placeholder="e.g. 25">
           </div>
+
           <div>
-            <label for="skills-start" class="prompt-label">Start date</label>
-            <input id="skills-start" name="detail_start_date" type="date" class="editorial-input-line">
+            <label for="prereq-custom-inp" class="prompt-label">Prerequisites (optional — select or type &amp; press Enter)</label>
+            <input type="hidden" id="prereq-val" name="detail_prerequisites" value="">
+            <input id="prereq-custom-inp" type="text" class="editorial-input-line" placeholder="Type prerequisite &amp; press Enter (e.g. Basic Spreadsheet)">
+            <div class="chip-row" id="prereq-tag-bank"></div>
           </div>
+
           <div>
-            <label for="skills-end" class="prompt-label">End date</label>
-            <input id="skills-end" name="detail_end_date" type="date" class="editorial-input-line">
+            <label for="tools-custom-inp" class="prompt-label">Laptop or tools needed (optional — select or type &amp; press Enter)</label>
+            <input type="hidden" id="tools-val" name="detail_tools_needed" value="">
+            <input id="tools-custom-inp" type="text" class="editorial-input-line" placeholder="Type tool &amp; press Enter (e.g. Figma Free Account)">
+            <div class="chip-row" id="tools-tag-bank"></div>
           </div>
         </div>
 
-        <div>
-          <span class="prompt-label">Class days each week</span>
-          <input type="hidden" id="skills-days-val" name="detail_days_of_week" value="">
-          <div class="day-dots-row" id="skills-day-dots">
-            <button type="button" class="day-dot" data-day="Mon" title="Monday">M</button>
-            <button type="button" class="day-dot" data-day="Tue" title="Tuesday">T</button>
-            <button type="button" class="day-dot" data-day="Wed" title="Wednesday">W</button>
-            <button type="button" class="day-dot" data-day="Thu" title="Thursday">T</button>
-            <button type="button" class="day-dot" data-day="Fri" title="Friday">F</button>
-            <button type="button" class="day-dot" data-day="Sat" title="Saturday">S</button>
-            <button type="button" class="day-dot" data-day="Sun" title="Sunday">S</button>
+        <!-- Section 5: Certificate -->
+        <div class="deep-section">
+          <span class="deep-section-title">5 · Certificate</span>
+          <div id="skills-cert-toggle" class="toggle-row is-on" style="background: var(--surface-lowest);" role="switch" aria-checked="true" tabindex="0">
+            <div>
+              <div class="font-bold text-body-sm">Certificate awarded?</div>
+              <div class="text-body-sm text-light-on-surface-variant" id="skills-cert-desc">Yes — choose certificate type below</div>
+            </div>
+            <div class="toggle-switch" aria-hidden="true"></div>
           </div>
-        </div>
 
-        <!-- Certificate Yes/No Toggle -->
-        <div id="skills-cert-toggle" class="toggle-row is-on" role="switch" aria-checked="true" tabindex="0">
-          <div>
-            <div class="font-bold text-body-sm">Certificate awarded on completion?</div>
-            <div class="text-body-sm text-light-on-surface-variant" id="skills-cert-desc">Yes — Completion Certificate Included</div>
+          <div id="skills-cert-options" class="flex flex-col gap-gutter-md">
+            <div>
+              <label for="skills-cert-type" class="prompt-label">Certificate type</label>
+              <select id="skills-cert-type" style="width:100%;">
+                <option value="Completion Certificate">Completion Certificate</option>
+                <option value="Participation Certificate">Participation Certificate</option>
+                <option value="Merit / Performance Certificate">Merit / Performance Certificate</option>
+                <option value="Graded Assessment Certificate">Graded Assessment Certificate</option>
+                <option value="Industry / Govt Recognized">Industry / Govt Recognized</option>
+              </select>
+            </div>
+            <div id="skills-cert-verified-toggle" class="toggle-row" style="background: var(--surface-lowest);" role="switch" aria-checked="false" tabindex="0">
+              <div>
+                <div class="font-bold text-body-sm">Verified / Accredited Certificate?</div>
+                <div class="text-body-sm text-light-on-surface-variant">Includes verifiable credential ID or partner accreditation</div>
+              </div>
+              <div class="toggle-switch" aria-hidden="true"></div>
+            </div>
           </div>
-          <div class="toggle-switch" aria-hidden="true"></div>
-        </div>
-
-        <!-- 5-Tier Skill Level Slider -->
-        <div class="level-slider-box">
-          <div class="flex items-center justify-between gap-2">
-            <span class="prompt-label" style="margin:0;">Skill Level</span>
-            <strong class="font-headline text-title-md" id="skill-level-label" style="color: var(--primary);">Foundational (2 / 5)</strong>
-          </div>
-          <input type="hidden" id="skill-level-val" name="detail_skill_level" value="Foundational">
-          <input id="skill-level-range" type="range" min="1" max="5" step="1" value="2" class="level-slider">
-          <div class="level-ticks">
-            <span>Absolute Beginner</span>
-            <span>Foundational</span>
-            <span>Intermediate</span>
-            <span>Advanced</span>
-            <span>Specialist</span>
-          </div>
-        </div>
-
-        <!-- Batch Size (Number) -->
-        <div>
-          <label for="skills-batch" class="prompt-label">Cohort / batch size (max learners)</label>
-          <input id="skills-batch" name="detail_batch_size" type="number" min="1" max="5000" class="editorial-input-line" placeholder="e.g. 25">
-        </div>
-
-        <!-- Prerequisites Tag-Builder -->
-        <div>
-          <label for="prereq-custom-inp" class="prompt-label">Prerequisites (select or type &amp; press Enter)</label>
-          <input type="hidden" id="prereq-val" name="detail_prerequisites" value="">
-          <input id="prereq-custom-inp" type="text" class="editorial-input-line" placeholder="Type prerequisite &amp; press Enter (e.g. Basic Spreadsheet)">
-          <div class="chip-row" id="prereq-tag-bank"></div>
-        </div>
-
-        <!-- Tools / Laptop Tag-Builder -->
-        <div>
-          <label for="tools-custom-inp" class="prompt-label">Laptop or tools needed (select or type &amp; press Enter)</label>
-          <input type="hidden" id="tools-val" name="detail_tools_needed" value="">
-          <input id="tools-custom-inp" type="text" class="editorial-input-line" placeholder="Type tool &amp; press Enter (e.g. Figma Free Account)">
-          <div class="chip-row" id="tools-tag-bank"></div>
         </div>
       </div>
 
@@ -1014,24 +1072,48 @@
   var toolsBuilder = createTagBuilder('tools-tag-bank', 'tools-custom-inp', document.getElementById('tools-val'),
     ['No Laptop Needed', 'Bring Laptop', 'Smartphone Enough', 'Lab Systems Provided', 'Notebook & Pen']);
 
-  // Skills Day Dots & Schedule Auto-Summary
+  // Skills Single-Day vs Multi-Day Schedule & Auto-Summary
+  var skillsSpan = 'single';
   var selectedDays = {};
   function syncSkillsSchedule() {
     if (catInput.value !== 'skill-development') return;
+    var startInp = document.getElementById('skills-start');
+    var endInp = document.getElementById('skills-end');
+    var singleInp = document.getElementById('skills-single-date');
+    var daysVal = document.getElementById('skills-days-val');
+
+    if (skillsSpan === 'single') {
+      var d1 = singleInp ? singleInp.value : '';
+      if (startInp) startInp.value = d1;
+      if (endInp) endInp.value = '';
+      if (daysVal) daysVal.value = '';
+      document.getElementById('post-dur').value = d1 ? ('Single-day · ' + d1) : 'Single-day session';
+      return;
+    }
+
     var order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     var pickedDays = order.filter(function (d) { return !!selectedDays[d]; });
-    document.getElementById('skills-days-val').value = pickedDays.join(', ');
+    if (daysVal) daysVal.value = pickedDays.join(', ');
 
-    var w = document.getElementById('skills-weeks').value.trim();
-    var sd = document.getElementById('skills-start').value;
-    var ed = document.getElementById('skills-end').value;
+    var sd = startInp ? startInp.value : '';
+    var ed = endInp ? endInp.value : '';
     var parts = [];
-    if (w) parts.push(w + (w === '1' ? ' week' : ' weeks'));
     if (pickedDays.length) parts.push(pickedDays.join('/'));
     if (sd && ed) parts.push(sd + ' to ' + ed);
     else if (sd) parts.push('Starts ' + sd);
     document.getElementById('post-dur').value = parts.join(' · ');
   }
+
+  document.querySelectorAll('#skills-span-chips .suggest-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      skillsSpan = ch.getAttribute('data-span');
+      document.querySelectorAll('#skills-span-chips .suggest-chip').forEach(function (s) { s.classList.remove('is-picked'); });
+      ch.classList.add('is-picked');
+      document.getElementById('skills-single-date-wrap').hidden = (skillsSpan !== 'single');
+      document.getElementById('skills-multi-date-wrap').hidden = (skillsSpan !== 'multi');
+      syncSkillsSchedule();
+    });
+  });
 
   document.querySelectorAll('#skills-day-dots .day-dot').forEach(function (dot) {
     dot.addEventListener('click', function () {
@@ -1041,24 +1123,52 @@
       syncSkillsSchedule();
     });
   });
-  ['skills-weeks', 'skills-start', 'skills-end'].forEach(function (id) {
+  ['skills-single-date', 'skills-start', 'skills-end'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', syncSkillsSchedule);
   });
 
-  // Certificate Yes/No Toggle
+  // Certificate Yes/No Toggle + Type Dropdown + Verified Toggle
   var certToggle = document.getElementById('skills-cert-toggle');
+  var certOptions = document.getElementById('skills-cert-options');
+  var certTypeSel = document.getElementById('skills-cert-type');
+  var certVerifiedToggle = document.getElementById('skills-cert-verified-toggle');
   var certInput = document.getElementById('post-cert');
   var certDesc = document.getElementById('skills-cert-desc');
+
+  function syncCertificate() {
+    if (!certToggle || !certInput) return;
+    var hasCert = certToggle.classList.contains('is-on');
+    if (certOptions) certOptions.hidden = !hasCert;
+    if (!hasCert) {
+      certInput.value = 'No Certificate';
+      if (certDesc) certDesc.textContent = 'No certificate awarded';
+      return;
+    }
+    var cType = certTypeSel ? certTypeSel.value : 'Completion Certificate';
+    var isVer = certVerifiedToggle && certVerifiedToggle.classList.contains('is-on');
+    certInput.value = isVer ? (cType + ' (Verified)') : cType;
+    if (certDesc) certDesc.textContent = 'Yes — ' + certInput.value;
+  }
+
   if (certToggle) {
     certToggle.addEventListener('click', function () {
       var on = !certToggle.classList.contains('is-on');
       certToggle.classList.toggle('is-on', on);
       certToggle.setAttribute('aria-checked', on ? 'true' : 'false');
-      certInput.value = on ? 'Completion Certificate Included' : 'No Certificate';
-      if (certDesc) certDesc.textContent = on ? 'Yes — Completion Certificate Included' : 'No certificate awarded';
+      syncCertificate();
     });
   }
+  if (certTypeSel) certTypeSel.addEventListener('change', syncCertificate);
+  if (certVerifiedToggle) {
+    certVerifiedToggle.addEventListener('click', function () {
+      var on = !certVerifiedToggle.classList.contains('is-on');
+      certVerifiedToggle.classList.toggle('is-on', on);
+      certVerifiedToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      syncCertificate();
+    });
+  }
+  syncCertificate();
 
   // Skill Level 5-Tier Slider
   var lvlRange = document.getElementById('skill-level-range');
