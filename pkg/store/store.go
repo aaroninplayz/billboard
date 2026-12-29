@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"thebillboard/pkg/db"
@@ -15,15 +16,33 @@ import (
 var ErrNotFound = errors.New("not found")
 var ErrMaxRenewals = errors.New("maximum renewals reached (3)")
 
+type boardCacheEntry struct {
+	items     []models.Opportunity
+	total     int
+	expiresAt time.Time
+}
+
 // Store wraps database queries for The Billboard (PostgreSQL or SQLite).
 type Store struct {
-	db   *sql.DB
-	isPG bool
+	db      *sql.DB
+	isPG    bool
+	cacheMu sync.RWMutex
+	cache   map[string]boardCacheEntry
 }
 
 // New creates a Store backed by conn.
 func New(conn *sql.DB) *Store {
-	return &Store{db: conn, isPG: db.IsPostgres(conn)}
+	return &Store{
+		db:    conn,
+		isPG:  db.IsPostgres(conn),
+		cache: make(map[string]boardCacheEntry),
+	}
+}
+
+func (s *Store) invalidateBoardCache() {
+	s.cacheMu.Lock()
+	s.cache = make(map[string]boardCacheEntry)
+	s.cacheMu.Unlock()
 }
 
 // DB returns the underlying database handle.
@@ -184,6 +203,16 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	}
 
 	whereSQL := strings.Join(where, " AND ")
+	cacheKey := fmt.Sprintf("%s|%s|%s|%s|%d", f.Category, f.Mode, f.PayType, strings.ToLower(strings.TrimSpace(f.Location)), f.Page)
+	s.cacheMu.RLock()
+	if ent, ok := s.cache[cacheKey]; ok && time.Now().Before(ent.expiresAt) {
+		out := make([]models.Opportunity, len(ent.items))
+		copy(out, ent.items)
+		s.cacheMu.RUnlock()
+		return out, ent.total, nil
+	}
+	s.cacheMu.RUnlock()
+
 	var total int
 	countSQL := fmt.Sprintf(`SELECT COUNT(*) FROM opportunities WHERE %s`, whereSQL)
 	if err := s.queryRow(ctx, countSQL, args...).Scan(&total); err != nil {
@@ -200,7 +229,15 @@ func (s *Store) ListPublicOpportunities(ctx context.Context, f models.Opportunit
 	query := fmt.Sprintf(`SELECT %s FROM opportunities WHERE %s %s LIMIT ? OFFSET ?`,
 		oppSelectCols, whereSQL, orderSQL)
 	queryArgs := append(append([]any{}, args...), pageSize, offset)
-	return s.execOppPageQuery(ctx, query, queryArgs, "", page, total)
+	list, total, err := s.execOppPageQuery(ctx, query, queryArgs, "", page, total)
+	if err == nil {
+		s.cacheMu.Lock()
+		cp := make([]models.Opportunity, len(list))
+		copy(cp, list)
+		s.cache[cacheKey] = boardCacheEntry{items: cp, total: total, expiresAt: time.Now().Add(60 * time.Second)}
+		s.cacheMu.Unlock()
+	}
+	return list, total, err
 }
 
 func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []any, q string, page, total int) ([]models.Opportunity, int, error) {
@@ -226,6 +263,16 @@ func (s *Store) execOppPageQuery(ctx context.Context, query string, queryArgs []
 		_, _ = s.exec(ctx, `INSERT INTO search_logs (query, results_count) VALUES (?, ?)`, strings.ToLower(q), total)
 	}
 	return list, total, nil
+}
+
+// GetPublicOpportunityReadOnly returns a live opportunity without incrementing views_count (used for prefetching).
+func (s *Store) GetPublicOpportunityReadOnly(ctx context.Context, id int64) (models.Opportunity, error) {
+	row := s.queryRow(ctx, fmt.Sprintf(`SELECT %s FROM opportunities WHERE id = ? AND status = 'live'`, oppSelectCols), id)
+	o, err := scanOpp(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, ErrNotFound
+	}
+	return o, err
 }
 
 // GetPublicOpportunity returns a live opportunity and atomically increments its view count in one round-trip.
@@ -306,6 +353,7 @@ func (s *Store) FlagOpportunity(ctx context.Context, id int64, reason string) er
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 
@@ -409,6 +457,7 @@ func (s *Store) DeleteApplicationByToken(ctx context.Context, token string, appI
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 
@@ -429,6 +478,9 @@ func (s *Store) RenewOpportunity(ctx context.Context, token string) error {
 		SET status = 'live', renewals_count = renewals_count + 1, expires_at = ?, grace_until = ?, reminded_7d = 0, reminded_1d = 0
 		WHERE manage_token = ?
 	`, exp, grace, token)
+	if err == nil {
+		s.invalidateBoardCache()
+	}
 	return err
 }
 
@@ -442,6 +494,7 @@ func (s *Store) CloseOpportunityByToken(ctx context.Context, token string) error
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 
@@ -459,6 +512,7 @@ func (s *Store) UpdateOpportunityByToken(ctx context.Context, token string, titl
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 
@@ -515,6 +569,7 @@ func (s *Store) ApproveOpportunity(ctx context.Context, id int64) (models.Opport
 	}
 	o.Status = models.StatusLive
 	o.ExpiresAt = &exp
+	s.invalidateBoardCache()
 	return o, nil
 }
 
@@ -528,6 +583,7 @@ func (s *Store) RejectOpportunity(ctx context.Context, id int64, reason string) 
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 
@@ -565,6 +621,7 @@ func (s *Store) AdminCloseListing(ctx context.Context, id int64) error {
 	if n == 0 {
 		return ErrNotFound
 	}
+	s.invalidateBoardCache()
 	return nil
 }
 

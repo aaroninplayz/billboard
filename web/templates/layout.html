@@ -458,17 +458,38 @@
       }
 
       function prefetchRoutes() {
-        var routes = ['/', '/post', '/manage/resend', '/terms', '/privacy'];
-        routes.forEach(function (r) {
-          if (r !== window.location.pathname && !pageCache[r]) {
-            fetchPage(r).catch(function () {});
+        var routes = [
+          '/',
+          '/post',
+          '/manage/resend',
+          '/terms',
+          '/privacy',
+          '/?q=&mode=all&pay=all&location=&category=skill-development',
+          '/?q=&mode=all&pay=all&location=&category=vocational-training',
+          '/?q=&mode=all&pay=all&location=&category=internships',
+          '/?q=&mode=all&pay=all&location=&category=employment',
+          '/?q=&mode=all&pay=all&location=&category=events'
+        ];
+        // Also preload top 6 visible opportunity detail pages during the intro window
+        var oppLinks = document.querySelectorAll('#listings-container a.opp-card[href^="/opportunities/"]');
+        for (var i = 0; i < oppLinks.length && i < 6; i++) {
+          routes.push(oppLinks[i].getAttribute('href'));
+        }
+        routes.forEach(function (r, idx) {
+          if (r && r !== window.location.pathname && !pageCache[r]) {
+            setTimeout(function () {
+              fetchPage(r).catch(function () {});
+            }, idx * 140);
           }
         });
       }
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(prefetchRoutes, { timeout: 2500 });
+      if (document.documentElement.classList.contains('intro-active')) {
+        // Multitask behind the scenes right away while the 4.7s intro plays
+        setTimeout(prefetchRoutes, 250);
+      } else if ('requestIdleCallback' in window) {
+        requestIdleCallback(prefetchRoutes, { timeout: 2000 });
       } else {
-        setTimeout(prefetchRoutes, 1800);
+        setTimeout(prefetchRoutes, 1200);
       }
 
       function isTransitionableLink(a) {
